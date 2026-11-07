@@ -1,0 +1,44 @@
+// Shareable links: place, tab and units live in the query string.
+
+const TABS = ['now', 'forecast', 'maps', 'fire', 'earth', 'past', 'learn'];
+const UNITS = ['imperial', 'metric'];
+
+export function readUrlState(search = window.location.search) {
+  const p = new URLSearchParams(search);
+  const lat = Number.parseFloat(p.get('lat'));
+  const lon = Number.parseFloat(p.get('lon'));
+  const place =
+    Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
+      ? {
+          name: p.get('name') || 'Shared place',
+          admin1: p.get('admin1') || undefined,
+          country: p.get('country') || undefined,
+          countryCode: p.get('cc') || undefined,
+          latitude: lat,
+          longitude: lon,
+        }
+      : null;
+  return {
+    place,
+    tab: TABS.includes(p.get('tab')) ? p.get('tab') : null,
+    units: UNITS.includes(p.get('units')) ? p.get('units') : null,
+  };
+}
+
+export function writeUrlState({ place, tab, units, keep }) {
+  const p = new URLSearchParams();
+  // Keep sky-preview parameters (sky, time, temp, windy) while previewing.
+  if (keep) {
+    const old = new URLSearchParams(keep);
+    for (const k of ['sky', 'time', 'temp', 'windy']) if (old.get(k)) p.set(k, old.get(k));
+  }
+  p.set('name', place.name);
+  if (place.admin1) p.set('admin1', place.admin1);
+  if (place.country) p.set('country', place.country);
+  if (place.countryCode) p.set('cc', place.countryCode);
+  p.set('lat', place.latitude.toFixed(4));
+  p.set('lon', place.longitude.toFixed(4));
+  p.set('tab', tab);
+  p.set('units', units);
+  window.history.replaceState(null, '', `${window.location.pathname}?${p}`);
+}

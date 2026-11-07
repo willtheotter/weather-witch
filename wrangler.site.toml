@@ -1,0 +1,14 @@
+# The Weather Witch website, served from Cloudflare at weatherwitch.app.
+# Deploy with `npm run deploy` from this folder (it builds first).
+# The API Worker has its own config in worker/wrangler.toml.
+name = "weather-witch"
+compatibility_date = "2025-09-01"
+
+routes = [
+  { pattern = "weatherwitch.app", custom_domain = true },
+  { pattern = "www.weatherwitch.app", custom_domain = true }
+]
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"

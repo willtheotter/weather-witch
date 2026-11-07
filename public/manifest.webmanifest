@@ -1,0 +1,12 @@
+{
+  "name": "Weather Witch",
+  "short_name": "Weather Witch",
+  "description": "Current weather, forecasts, maps and weather history.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#211d3d",
+  "theme_color": "#211d3d",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

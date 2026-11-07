@@ -1,0 +1,428 @@
+// Legends, timelines and status text under the map, one panel per layer.
+import { WIND_BANDS } from './WindLayer.jsx';
+import TimelineBar, { hourLabel } from './Timeline.jsx';
+import { AIR_MIN_ZOOM } from './AirLayer.jsx';
+import { FLOOD_MIN_ZOOM, RIVER_MIN_ZOOM } from './WaterLayer.jsx';
+import { DROUGHT_LEVELS } from '../api/drought.js';
+import { FLOOD_LEVELS, FLOW_CLASSES, SNOW_LEVELS, SNOW_OFF_SEASON, STORAGE_LEVELS } from '../api/water.js';
+import { AQI_LEVELS } from '../api/air.js';
+import { QUAKE_AGES } from '../api/quakes.js';
+import { legendRows } from '../api/sampled.js';
+import { hasBackend } from '../api/backend.js';
+import { friendlyError } from '../api/errors.js';
+import { UNIT_SYSTEMS } from '../config.js';
+import { legendStops } from '../lib/colorScales.js';
+import { cToUser, metersToUserSnow, mmToUser, msToUser, precipDigits } from '../lib/units.js';
+import { round } from '../utils/format.js';
+
+const clock = (unixSeconds) => new Date(unixSeconds * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const NEEDS_BACKEND = 'needs the Weather Witch backend (see the README).';
+
+function Legend({ rows, round: roundKeys = false }) {
+  return (
+    <ul className="legend">
+      {rows.map((r) => (
+        <li key={r.label}>
+          <span className={r.ring ? 'key-ring' : 'key-swatch'} style={r.ring ? { '--ring': r.color } : { background: r.color, borderRadius: roundKeys ? '50%' : undefined }} />
+          {r.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function StatusLine({ status, what }) {
+  if (status?.loading) return <p className="aside">Sampling {what} across this view…</p>;
+  if (status?.error) return <p className="aside">The {what} layer is unavailable: {status.error.message}.</p>;
+  return <p className="aside">Pan or zoom to resample this view.</p>;
+}
+
+function ScaleLegend({ scale, format, status, what, note }) {
+  return (
+    <>
+      <ul className="legend">
+        {legendStops(scale).map((s) => (
+          <li key={s.value}>
+            <span className="key-swatch" style={{ background: s.css }} />
+            {format(s.value)}
+          </li>
+        ))}
+      </ul>
+      {note && <p className="aside">{note}</p>}
+      <StatusLine status={status} what={what} />
+    </>
+  );
+}
+
+function RainPanel({ rain, status, units }) {
+  const { radar, timeline, index, current, setStep, playing, setPlaying } = rain;
+  if (radar.loading) return <p className="aside">Loading radar…</p>;
+  if (!timeline.length || !current) {
+    return <p className="aside">{radar.error ? `Radar is unavailable: ${radar.error.message}.` : 'No radar frames are available right now.'}</p>;
+  }
+  const label = current.kind === 'forecast' ? `${clock(current.time)} forecast` : `${clock(current.time)} radar`;
+  return (
+    <>
+      <div className="radar-timeline">
+        <button type="button" className="play" onClick={() => setPlaying((p) => !p)}>
+          {playing ? 'Pause' : 'Play'}
+        </button>
+        <input
+          type="range"
+          min={0}
+          max={timeline.length - 1}
+          value={index}
+          aria-label="Map time"
+          aria-valuetext={label}
+          onChange={(e) => {
+            setPlaying(false);
+            setStep(Number(e.target.value));
+          }}
+        />
+        <output>{label}</output>
+      </div>
+      <ScaleLegend
+        scale="precipitation"
+        format={(v) => `${round(mmToUser(v, units), precipDigits(units))} ${UNIT_SYSTEMS[units].precip}/h`}
+        status={status}
+        what="forecast rain"
+        note="Slide left for the past two hours of radar, right for the next 12 hours of forecast rain. Radar has gaps over open ocean."
+      />
+    </>
+  );
+}
+
+function WindPanel({ status, units }) {
+  const unit = UNIT_SYSTEMS[units].wind;
+  let lower = 0;
+  return (
+    <>
+      <ul className="legend">
+        {WIND_BANDS.map((band) => {
+          const label =
+            band.max === Infinity
+              ? `${round(msToUser(lower, units))}+ ${unit}`
+              : `${round(msToUser(lower, units))}–${round(msToUser(band.max, units))} ${unit}`;
+          lower = band.max;
+          return (
+            <li key={label}>
+              <span className="key-swatch" style={{ background: band.color }} />
+              {label}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="aside">
+        {status?.loading && 'Sampling wind across this view…'}
+        {status?.error && `Wind data is unavailable: ${status.error.message}.`}
+        {status?.maxSpeed !== undefined &&
+          !status.loading &&
+          `Strongest wind in view: ${round(msToUser(status.maxSpeed, units))} ${unit}. Pan or zoom to resample.`}
+      </p>
+    </>
+  );
+}
+
+function FirePanel({ perimeters, hotspotStatus, incidentStatus }) {
+  const count = perimeters.data?.features?.length;
+  return (
+    <>
+      <ul className="legend">
+        <li>
+          <span className="key-swatch" style={{ background: '#ff6a3d' }} />
+          Active fire perimeter
+        </li>
+        <li>
+          <span className="key-swatch" style={{ background: '#ff6a3d', borderRadius: '50%', opacity: 0.7 }} />
+          Reported fire, sized by acres
+        </li>
+        {hasBackend && (
+          <li>
+            <span className="key-swatch" style={{ background: '#ff8c1a', borderRadius: '50%' }} />
+            Satellite heat detection, last 24 hours
+          </li>
+        )}
+      </ul>
+      <p className="aside">
+        {perimeters.loading && 'Loading active fire perimeters… '}
+        {perimeters.error && `Fire perimeters are unavailable: ${perimeters.error.message}. `}
+        {count !== undefined && `${count} active ${count === 1 ? 'perimeter' : 'perimeters'} in the US. `}
+        {hasBackend && hotspotStatus && `${hotspotStatus.count} heat detections in view. `}
+        {incidentStatus?.needsZoom && 'Zoom in to see reported fires. '}
+        {!incidentStatus?.needsZoom && incidentStatus?.count !== undefined && `${incidentStatus.count} reported fires in view. `}
+        Perimeters cover the United States and update through the day. Click a fire’s dot for its details and where the wind
+        will push it.
+      </p>
+    </>
+  );
+}
+
+function DroughtPanel({ drought, place }) {
+  return (
+    <>
+      <Legend rows={DROUGHT_LEVELS.map((l) => ({ label: l.label, color: l.color }))} />
+      <p className="aside">
+        {drought.loading && 'Loading the latest drought map… '}
+        {drought.error && `The drought map is unavailable: ${drought.error.message}. `}
+        Updated weekly on Thursdays. Covers the United States only
+        {place.countryCode && place.countryCode !== 'US' ? `, so ${place.name} isn’t shaded.` : '.'}
+      </p>
+    </>
+  );
+}
+
+function WaterPanel({ water, setWater, status, place }) {
+  if (!hasBackend) return <p className="aside">Reservoir and river levels {NEEDS_BACKEND}</p>;
+  const toggle = (key) => (e) => setWater((w) => ({ ...w, [key]: e.target.checked }));
+  const { reservoirs: res, rivers: riv, floods: fl } = status ?? {};
+  return (
+    <>
+      <div className="map-toggles" role="group" aria-label="Water layers">
+        {[
+          ['reservoirs', 'Reservoirs'],
+          ['rivers', 'River gauges'],
+          ['floods', 'Flood forecasts'],
+          ['waterways', 'Rivers and lakes outline'],
+        ].map(([key, label]) => (
+          <label key={key} className="map-check">
+            <input type="checkbox" checked={Boolean(water[key])} onChange={toggle(key)} />
+            {label}
+          </label>
+        ))}
+      </div>
+
+      {water.reservoirs && (
+        <>
+          <Legend rows={STORAGE_LEVELS.map((l) => ({ label: l.label, color: l.color, ring: true }))} />
+          <p className="aside">
+            Each ring is sized by how much the reservoir can hold; the solid center shows how full it is now.
+            {res?.loading && ' Loading reservoir storage…'}
+            {res?.error && ` Reservoir storage is unavailable: ${res.error.message}.`}
+            {res?.count !== undefined && ` ${res.count} reservoirs reporting.`}
+          </p>
+        </>
+      )}
+
+      {water.rivers && (
+        <>
+          <Legend rows={FLOW_CLASSES.map((c) => ({ label: c.label, color: c.color }))} round />
+          <p className="aside">
+            River dots compare each gauge’s latest flow with its history for today’s date.
+            {riv?.needsZoom && ` Zoom in to level ${RIVER_MIN_ZOOM} or closer to see river gauges.`}
+            {!riv?.needsZoom && riv?.loading && ' Checking river gauges in this view…'}
+            {!riv?.needsZoom && riv?.error && ` River gauges are unavailable: ${riv.error.message}.`}
+            {!riv?.needsZoom && riv?.count !== undefined && ` ${riv.count} gauges in view.`}
+            {riv?.truncated && ' Showing the largest rivers; zoom in for smaller streams.'}
+          </p>
+        </>
+      )}
+
+      {water.floods && (
+        <>
+          <Legend rows={FLOOD_LEVELS.map((l) => ({ label: l.label, color: l.color, ring: true }))} />
+          <p className="aside">
+            Rings are NWS river forecast points, colored by the highest level forecast over the coming days. Points with
+            no flooding expected are small dots.
+            {fl?.needsZoom && ` Zoom in to level ${FLOOD_MIN_ZOOM} or closer to see them.`}
+            {!fl?.needsZoom && fl?.loading && ' Loading river forecasts…'}
+            {!fl?.needsZoom && fl?.error && ` River forecasts are unavailable: ${fl.error.message}.`}
+            {!fl?.needsZoom && fl?.count !== undefined && ` ${fl.count} forecast points in view.`}
+          </p>
+        </>
+      )}
+
+      <p className="aside">
+        Reservoir storage comes from NRCS for the western US and California DWR for California. River flow comes from
+        USGS gauges, and flood forecasts from the National Weather Service. Natural lakes appear only where they’re
+        managed as reservoirs.
+        {place.countryCode && place.countryCode !== 'US' ? ' Water data covers the United States only.' : ''}
+      </p>
+    </>
+  );
+}
+
+function CloudsPanel() {
+  return (
+    <p className="aside">
+      Live infrared satellite imagery from GOES, updated about every 5 minutes. Brighter means colder, higher cloud tops,
+      so storms stand out, and it works day and night. The chart below shows the cloud forecast for the next two days.
+    </p>
+  );
+}
+
+function AlertsPanel({ status }) {
+  const types = status?.types ?? [];
+  return (
+    <>
+      {types.length > 0 && <Legend rows={types.slice(0, 14).map((t) => ({ label: `${t.type} (${t.count})`, color: t.color }))} />}
+      <p className="aside">
+        {status?.loading && 'Loading alerts in this view… '}
+        {status?.error && `Alerts are unavailable: ${status.error.message}. `}
+        {!status?.loading && !status?.error && !types.length && 'No watches, warnings or advisories in this view. '}
+        Click inside an alert to read the full National Weather Service message below. US only.
+      </p>
+    </>
+  );
+}
+
+function SampledPanel({ kind, status, hourly, imperial, note }) {
+  return (
+    <>
+      <TimelineBar times={hourly.times} timeline={hourly.timeline} label={hourLabel} />
+      <Legend rows={legendRows(kind, imperial)} />
+      {note && <p className="aside">{note}</p>}
+      <p className="aside">
+        {status?.loading && 'Sampling the forecast across this view… '}
+        {status?.error && `This layer is unavailable: ${friendlyError(status.error)}. `}
+        Pan or zoom to resample. Hover a cell for its value.
+      </p>
+    </>
+  );
+}
+
+function OceanPanel({ status, hourly, imperial, oceanVar, setOceanVar }) {
+  return (
+    <>
+      <div className="segmented" role="group" aria-label="Ocean layer">
+        {[
+          ['sst', 'Sea temperature'],
+          ['waves', 'Wave height'],
+        ].map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={oceanVar === id} onClick={() => setOceanVar(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <SampledPanel
+        kind={oceanVar}
+        status={status}
+        hourly={hourly}
+        imperial={imperial}
+        note="Ocean forecast from Open-Meteo’s marine models. Cells over land stay empty; the Ocean floor map style pairs well with this layer."
+      />
+    </>
+  );
+}
+
+function QuakesPanel({ status }) {
+  const big = status?.strongest;
+  return (
+    <>
+      <Legend rows={QUAKE_AGES.map((a) => ({ label: a.label, color: a.color }))} round />
+      <p className="aside">
+        {status?.loading && 'Loading earthquakes… '}
+        {status?.error && `Earthquakes are unavailable: ${status.error.message}. `}
+        {big && `Strongest in the past day: magnitude ${big.mag.toFixed(1)}, ${big.place}. `}
+        Circle size grows with magnitude. Shows every quake from the past day and magnitude 2.5 and up for the past
+        week, worldwide, from the USGS. Click a circle for felt reports and details.
+      </p>
+    </>
+  );
+}
+
+function SnowpackPanel({ status }) {
+  if (!hasBackend) return <p className="aside">Snowpack {NEEDS_BACKEND}</p>;
+  return (
+    <>
+      <Legend rows={[...SNOW_LEVELS, SNOW_OFF_SEASON].map((l) => ({ label: l.label, color: l.color }))} round />
+      <p className="aside">
+        {status?.loading && 'Loading snowpack… '}
+        {status?.error && `Snowpack is unavailable: ${status.error.message}. `}
+        {status?.count !== undefined && `${status.count} mountain sites reporting. `}
+        Water stored in the snow at NRCS SNOTEL sites, compared with the usual amount for the date. Western US only. Click a
+        site to see its whole season.
+      </p>
+    </>
+  );
+}
+
+function AirPanel({ status }) {
+  if (!hasBackend) return <p className="aside">Air monitors {NEEDS_BACKEND}</p>;
+  return (
+    <>
+      <Legend rows={AQI_LEVELS.map((l) => ({ label: l.label, color: l.color }))} round />
+      <p className="aside">
+        {status?.needsZoom && `Zoom in to level ${AIR_MIN_ZOOM} or closer to see air monitors. `}
+        {!status?.needsZoom && status?.loading && 'Loading air monitors… '}
+        {!status?.needsZoom && status?.error && `Air monitors are unavailable: ${status.error.message}. `}
+        {!status?.needsZoom && status?.count !== undefined && `${status.count} monitors in view. `}
+        Measured AQI from EPA AirNow ground monitors, the worse of PM2.5 and ozone. Compare with the modeled Smoke layer, or
+        click a monitor for its past day.
+      </p>
+    </>
+  );
+}
+
+/** The panel for whichever layer is showing. */
+export default function LayerPanel(props) {
+  const { layer, statuses: st, units, imperial, place, rain, hourly, perimeters, drought, water, setWater, oceanVar, setOceanVar } = props;
+  switch (layer) {
+    case 'rain':
+      return <RainPanel rain={rain} status={st.rainGrid} units={units} />;
+    case 'wind':
+      return <WindPanel status={st.wind} units={units} />;
+    case 'temperature':
+      return (
+        <>
+          <TimelineBar times={hourly.times} timeline={hourly.timeline} />
+          <ScaleLegend scale="temperature" status={st.temperature} format={(v) => `${round(cToUser(v, units))}°`} what="temperature" />
+        </>
+      );
+    case 'smoke':
+      return (
+        <>
+          <TimelineBar times={hourly.times} timeline={hourly.timeline} />
+          <ScaleLegend
+            scale="smoke"
+            status={st.smoke}
+            format={(v) => `${v}`}
+            what="smoke"
+            note="Fine particles (PM2.5) in µg/m³ from a forecast model. Above 35 is unhealthy for sensitive groups."
+          />
+        </>
+      );
+    case 'snow':
+      return (
+        <>
+          <TimelineBar times={hourly.times} timeline={hourly.timeline} />
+          <ScaleLegend
+            scale="snow"
+            status={st.snow}
+            format={(v) => `${round(metersToUserSnow(v, units), 1)} ${UNIT_SYSTEMS[units].snow}`}
+            what="snow depth"
+            note="Modeled snow on the ground. Mountain values are smoothed over the grid."
+          />
+        </>
+      );
+    case 'clouds':
+      return <CloudsPanel />;
+    case 'alerts':
+      return <AlertsPanel status={st.alerts} />;
+    case 'fires':
+      return <FirePanel perimeters={perimeters} hotspotStatus={st.hotspots} incidentStatus={st.fireIncidents} />;
+    case 'fireDanger':
+      return (
+        <SampledPanel
+          kind="fireDanger"
+          status={st.fireDanger}
+          hourly={hourly}
+          imperial={imperial}
+          note="How quickly a fire could spread from forecast temperature, humidity and wind (the Fosberg index). It doesn’t account for how dry the vegetation is, so read it alongside red flag warnings in the Alerts layer."
+        />
+      );
+    case 'air':
+      return <AirPanel status={st.air} />;
+    case 'water':
+      return <WaterPanel water={water} setWater={setWater} status={st.water} place={place} />;
+    case 'snowpack':
+      return <SnowpackPanel status={st.snowpack} />;
+    case 'drought':
+      return <DroughtPanel drought={drought} place={place} />;
+    case 'ocean':
+      return <OceanPanel status={st.ocean} hourly={hourly} imperial={imperial} oceanVar={oceanVar} setOceanVar={setOceanVar} />;
+    case 'quakes':
+      return <QuakesPanel status={st.quakes} />;
+    default:
+      return <p className="aside">Weather layers are off. Pick a map style above, and turn on relief shading to bring out the terrain.</p>;
+  }
+}

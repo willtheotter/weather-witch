@@ -1,0 +1,622 @@
+/* Map toolbar: style picker, relief, opacity, actions. */
+.map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1.25rem;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.map-field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.map-field select,
+.map-field input[type='range'] {
+  min-width: 9.5rem;
+}
+
+.map-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.map-check:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.map-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.map-note {
+  margin: 0 0 0.5rem;
+}
+
+.map-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.map-probe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+/* Reservoir legend key: a ring with a filled core, like the map markers. */
+.key-ring {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-right: 0.4rem;
+  vertical-align: -0.1rem;
+  border-radius: 50%;
+  border: 2px solid var(--ring);
+  background: radial-gradient(circle, var(--ring) 0 38%, transparent 40%);
+}
+
+.leaflet-tooltip strong {
+  font-weight: 600;
+}
+
+/* Full screen: map fills whatever the toolbar and panel leave. */
+.maps.is-fullscreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  overflow: auto;
+}
+
+.maps.is-fullscreen .map {
+  flex: 1 1 auto;
+  min-height: 60vh;
+  height: auto;
+}
+
+@media (max-width: 560px) {
+  .map-actions {
+    margin-left: 0;
+  }
+}
+
+/* Layer picker: three labeled groups plus "Map only". */
+.layer-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+
+.layer-group {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.layer-group-label {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+/* The map, its overlays and the details sheet share one positioned box. */
+.map-stage {
+  position: relative;
+}
+
+.map-3d {
+  overflow: hidden;
+}
+
+.map-loading {
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+/* Swipe comparison divider. */
+.swipe {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  z-index: 800;
+  pointer-events: none;
+}
+
+.swipe::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.swipe-grip {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: rgba(20, 24, 32, 0.75);
+  cursor: ew-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.swipe-grip::after {
+  content: '‹ ›';
+  color: #ffffff;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.swipe-grip:focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: 2px;
+}
+
+.swipe-label {
+  position: absolute;
+  top: 0.6rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.35rem;
+  background: rgba(20, 24, 32, 0.75);
+  color: #ffffff;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.swipe-label-left {
+  right: 0.6rem;
+}
+
+.swipe-label-right {
+  left: 0.6rem;
+}
+
+/* Details sheet: a plain panel on wide screens, a bottom sheet on phones. */
+.sheet-handle {
+  display: none;
+}
+
+/* Point inspector card. */
+.inspector {
+  margin-bottom: 1rem;
+}
+
+.inspector-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.inspector-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.inspector-grid {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0;
+}
+
+.inspector-row {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: 0.75rem;
+}
+
+.inspector-row dt {
+  opacity: 0.75;
+}
+
+.inspector-row dd {
+  margin: 0;
+}
+
+.inspector-chart {
+  margin: 0.5rem 0;
+}
+
+.inspector-alerts details {
+  margin: 0.4rem 0;
+}
+
+.inspector-alerts summary {
+  cursor: pointer;
+}
+
+.alert-text {
+  white-space: pre-line;
+  max-width: 70ch;
+}
+
+@media (max-width: 700px) {
+  .map-stage .leaflet-bottom {
+    bottom: 2.75rem;
+  }
+
+  .map-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    max-height: 70%;
+    overflow: auto;
+    border-radius: 0.75rem 0.75rem 0 0;
+    background: var(--sheet-bg, #1b1f27);
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.3);
+    transform: translateY(calc(100% - 2.75rem));
+    transition: transform 0.25s ease;
+  }
+
+  .map-sheet.is-open {
+    transform: none;
+  }
+
+  .sheet-handle {
+    display: block;
+    position: sticky;
+    top: 0;
+    width: 100%;
+    min-height: 2.75rem;
+    border: 0;
+    border-radius: 0.75rem 0.75rem 0 0;
+    background: inherit;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .sheet-handle::before {
+    content: '';
+    display: block;
+    width: 2.5rem;
+    height: 0.25rem;
+    margin: 0 auto 0.3rem;
+    border-radius: 1rem;
+    background: currentColor;
+    opacity: 0.4;
+  }
+
+  .sheet-body {
+    padding: 0 1rem 1rem;
+  }
+
+  .inspector-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .maps.is-fullscreen .map-sheet {
+    max-height: 60%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-sheet {
+    transition: none;
+  }
+}
+
+/* Water details card. */
+.water-details .inspector-head p {
+  margin: 0.15rem 0 0;
+}
+
+.water-details a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.water-hydrograph {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  margin: 0.5rem 0;
+  border-radius: 0.4rem;
+  background: #ffffff;
+}
+
+/* Chart under the map. */
+.layer-chart {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(127, 127, 127, 0.25);
+}
+
+.layer-chart h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+.layer-chart-summary {
+  margin: 0 0 0.75rem;
+  max-width: 70ch;
+}
+
+/* Inline buttons that read like links (nearest reservoir in the inspector). */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* The smoothed forecast grids (fire danger, ocean). */
+.leaflet-image-layer.sampled-grid {
+  image-rendering: auto;
+}
+
+/* ---------- Toolbar: controls that match the layer pills ---------- */
+.map-toolbar select,
+.tool-button {
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  border-radius: 999px;
+  padding: 0.4rem 0.85rem;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.map-toolbar select {
+  appearance: none;
+  padding-right: 2rem;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 1.05rem) 55%, calc(100% - 0.75rem) 55%;
+  background-size: 0.3rem 0.3rem;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.tool-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tool-button:hover:not(:disabled),
+.map-toolbar select:hover {
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* Pressed buttons invert to a dark pill, like the selected layer. */
+.tool-button[aria-pressed='true'] {
+  color: #ffffff;
+  background: #1c2433;
+  border-color: #1c2433;
+}
+
+.tool-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tool-button:focus-visible,
+.map-toolbar select:focus-visible {
+  outline: 2px solid var(--ww-ember, #e8743a);
+  outline-offset: 2px;
+}
+
+.map-check input,
+.map-toolbar input[type='range'] {
+  accent-color: var(--ww-ember, #e8743a);
+}
+
+/* ---------- Map frame and wide-screen layout ---------- */
+.map-frame {
+  position: relative;
+}
+
+@media (min-width: 1200px) {
+  .map-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) minmax(300px, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .map-stage .map-sheet {
+    position: sticky;
+    top: 1rem;
+    max-height: 78vh;
+    overflow: auto;
+    padding-right: 0.25rem;
+  }
+
+  .map-stage .map-sheet .inspector-row {
+    grid-template-columns: 8rem 1fr;
+  }
+}
+
+/* ---------- "You are here" marker ---------- */
+.place-pin {
+  position: relative;
+}
+
+.place-pin-dot,
+.place-pin-pulse {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+}
+
+.place-pin-dot {
+  width: 12px;
+  height: 12px;
+  background: var(--ww-ember, #e8743a);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.place-pin-pulse {
+  width: 24px;
+  height: 24px;
+  background: var(--ww-ember, #e8743a);
+  opacity: 0.35;
+  animation: place-pulse 2.4s ease-out infinite;
+}
+
+@keyframes place-pulse {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+/* ---------- Floating legend ---------- */
+.map-legend {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 2.4rem;
+  z-index: 700;
+  max-width: 15rem;
+  padding: 0.45rem 0.65rem 0.55rem;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--ww-surface, #ffffff) 88%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  font-size: 0.8rem;
+}
+
+.map-legend.is-closed {
+  padding-bottom: 0.45rem;
+}
+
+.map-legend-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+}
+
+.map-legend ul {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  line-height: 1.2;
+}
+
+.map-legend .key-swatch,
+.map-legend .key-ring {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin: 0;
+}
+
+/* ---------- Cluster bubbles ---------- */
+.leaflet-tooltip.cluster-count {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  font-weight: 700;
+  font-size: 0.75rem;
+  color: #1c2433;
+  text-shadow: 0 0 3px rgba(255, 255, 255, 0.9);
+}
+
+.leaflet-tooltip.cluster-count::before {
+  display: none;
+}
+
+/* ---------- Small polish ---------- */
+.inspector-head h3 {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.is-loading {
+  width: 12rem;
+  border-radius: 0.3rem;
+  color: transparent;
+  background: linear-gradient(90deg, rgba(127, 127, 127, 0.12) 25%, rgba(127, 127, 127, 0.25) 50%, rgba(127, 127, 127, 0.12) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .map-legend {
+    display: none;
+  }
+
+  .tool-button {
+    padding: 0.4rem 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place-pin-pulse,
+  .is-loading {
+    animation: none;
+  }
+}
+
+/* Shown instead of the map if something in it crashes. */
+.map-error {
+  padding: 1.25rem;
+}
+
+.map-error-text {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: rgba(127, 127, 127, 0.12);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+}

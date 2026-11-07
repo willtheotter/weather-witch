@@ -1,0 +1,151 @@
+import { useState } from 'react';
+import { LESSONS, SOURCES, UNITS } from '../data/curriculum.js';
+import { usePersistentState } from '../hooks/usePersistentState.js';
+import { emptyProgress, nextLesson, overallProgress, unitProgress } from '../lib/study.js';
+import LessonView from '../components/study/LessonView.jsx';
+import Glossary from '../components/study/Glossary.jsx';
+import Flashcards from '../components/study/Flashcards.jsx';
+import PracticeTest from '../components/study/PracticeTest.jsx';
+
+const VIEWS = [
+  { id: 'course', label: 'Lessons' },
+  { id: 'flashcards', label: 'Flashcards' },
+  { id: 'practice', label: 'Practice test' },
+  { id: 'glossary', label: 'Glossary' },
+  { id: 'sources', label: 'Further reading' },
+];
+
+export default function LearnSection({ place, units, weather, onNavigate }) {
+  const [progress, setProgress] = usePersistentState('study-progress', emptyProgress);
+  const [view, setView] = useState('course');
+  const [lessonId, setLessonId] = useState(null);
+
+  const open = (id) => {
+    setLessonId(id);
+    setView('course');
+    setProgress((p) => ({ ...p, lastLesson: id }));
+    window.scrollTo({ top: 0 });
+  };
+
+  const overall = overallProgress(progress);
+  const upNext = progress.lastLesson && !progress.completed[progress.lastLesson] ? progress.lastLesson : nextLesson(progress);
+
+  return (
+    <section className="learn" aria-label="Environmental science study">
+      <div className="segmented segmented-wrap" role="group" aria-label="Study view">
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            aria-pressed={view === v.id}
+            onClick={() => {
+              setView(v.id);
+              if (v.id === 'course') setLessonId(null);
+            }}
+          >
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      {view === 'course' && lessonId && (
+        <LessonView
+          lessonId={lessonId}
+          progress={progress}
+          setProgress={setProgress}
+          onOpen={open}
+          onBack={() => setLessonId(null)}
+          place={place}
+          units={units}
+          weather={weather}
+          onNavigate={onNavigate}
+        />
+      )}
+
+      {view === 'course' && !lessonId && (
+        <div className="course">
+          <h2>Environmental science</h2>
+          <p className="history-lead">
+            Nine short lessons on how the air, water, oceans, climate, fire and living things work, each with a live lab using
+            today’s real data for {place.name}.
+          </p>
+          <div className="course-progress">
+            <span className="progress-bar" aria-hidden="true">
+              <span style={{ width: `${(overall.done / overall.total) * 100}%` }} />
+            </span>
+            <span>
+              {overall.done} of {overall.total} lessons complete
+            </span>
+            {upNext && (
+              <button type="button" className="play" onClick={() => open(upNext)}>
+                {overall.done === 0 && !progress.lastLesson ? 'Start the first lesson' : `Continue: ${LESSONS[upNext].title}`}
+              </button>
+            )}
+          </div>
+
+          {UNITS.map((unit) => {
+            const p = unitProgress(progress, unit);
+            return (
+              <section key={unit.id} className="unit">
+                <h3>
+                  {unit.title} <span className="aside">{p.done}/{p.total}</span>
+                </h3>
+                <ol className="lesson-list">
+                  {unit.lessons.map((id) => (
+                    <li key={id}>
+                      <button type="button" onClick={() => open(id)}>
+                        <span className={`lesson-check ${progress.completed[id] ? 'is-done' : ''}`} aria-hidden="true">
+                          {progress.completed[id] ? '✓' : ''}
+                        </span>
+                        <span className="lesson-title">{LESSONS[id].title}</span>
+                        <span className="aside">
+                          {LESSONS[id].minutes} min
+                          {progress.best[id] !== undefined && `, best quiz ${Math.round(progress.best[id] * 100)}%`}
+                          {progress.completed[id] && <span className="visually-hidden">, completed</span>}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            );
+          })}
+
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              if (window.confirm('Reset all lesson progress, quiz scores and flashcard levels?')) setProgress(emptyProgress());
+            }}
+          >
+            Reset progress
+          </button>
+          <p className="aside">Progress is saved on this device.</p>
+        </div>
+      )}
+
+      {view === 'flashcards' && <Flashcards progress={progress} setProgress={setProgress} />}
+      {view === 'practice' && <PracticeTest progress={progress} />}
+      {view === 'glossary' && <Glossary onOpen={open} />}
+      {view === 'sources' && (
+        <div className="sources">
+          <h2>Further reading</h2>
+          <p className="aside">Free, reliable resources from the agencies whose data powers Weather Witch.</p>
+          <ul className="source-list">
+            {SOURCES.map((s) => (
+              <li key={s.url}>
+                <a href={s.url} target="_blank" rel="noreferrer">
+                  {s.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p>
+            The Environment tab’s <button type="button" className="link-button" onClick={() => onNavigate('earth')}>How it works</button>{' '}
+            section has short explainers on Santa Anas, the marine layer, atmospheric rivers and more.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,256 @@
+/* The live sky. Every layer is decorative and sits behind the app. */
+
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  animation: scene-in 1.2s ease-out both;
+}
+
+@keyframes scene-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.scene-horizon {
+  position: absolute;
+  inset: 0;
+}
+
+/* Sun */
+
+.scene-sun {
+  position: absolute;
+  top: 7vh;
+  right: 9vw;
+  width: clamp(7rem, 14vw, 11rem);
+  aspect-ratio: 1;
+}
+
+.temp-hot .scene-sun { width: clamp(8.5rem, 17vw, 13rem); }
+.temp-cold .scene-sun,
+.temp-freezing .scene-sun { width: clamp(6rem, 11vw, 9rem); }
+
+.sun-disc {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, #fffdf2 0%, #fff1b8 45%, #ffd36e 100%);
+  box-shadow: 0 0 60px 20px rgba(255, 226, 140, 0.55), 0 0 160px 70px rgba(255, 214, 120, 0.25);
+  animation: sun-breathe 9s ease-in-out infinite;
+}
+
+.temp-hot .sun-disc {
+  background: radial-gradient(circle at 45% 40%, #fffaf0 0%, #ffd98a 45%, #ffad4d 100%);
+  box-shadow: 0 0 70px 26px rgba(255, 190, 100, 0.6), 0 0 200px 100px rgba(255, 170, 80, 0.3);
+}
+
+.temp-cold .sun-disc,
+.temp-freezing .sun-disc {
+  background: radial-gradient(circle at 45% 40%, #ffffff 0%, #fbf6df 60%, #efe6c4 100%);
+  box-shadow: 0 0 50px 14px rgba(255, 250, 225, 0.5), 0 0 120px 40px rgba(240, 245, 255, 0.25);
+}
+
+.sun-rays {
+  position: absolute;
+  inset: -35%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 236, 170, 0.22) 0deg 6deg, transparent 6deg 22deg);
+  mask: radial-gradient(circle, black 30%, transparent 70%);
+  animation: sun-turn 120s linear infinite;
+}
+
+.scene-dawn .scene-sun,
+.scene-dusk .scene-sun {
+  top: auto;
+  bottom: 18vh;
+}
+
+.scene-dawn .sun-disc,
+.scene-dusk .sun-disc {
+  background: radial-gradient(circle at 45% 40%, #fff3d6 0%, #ffbf7a 50%, #ff8a4c 100%);
+  box-shadow: 0 0 80px 30px rgba(255, 150, 90, 0.5);
+}
+
+.scene-partly-cloudy .scene-sun { opacity: 0.9; }
+
+@keyframes sun-turn { to { transform: rotate(360deg); } }
+@keyframes sun-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+/* Moon and stars */
+
+.scene-moon {
+  position: absolute;
+  top: 8vh;
+  right: 11vw;
+  width: clamp(5rem, 9vw, 7.5rem);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 0 28px rgba(255, 246, 210, 0.35));
+}
+
+.scene-stars {
+  position: absolute;
+  inset: 0;
+}
+
+.scene-stars span {
+  position: absolute;
+  border-radius: 50%;
+  background: #fffbe8;
+  opacity: 0.8;
+  animation: twinkle ease-in-out infinite;
+}
+
+.scene-partly-cloudy .scene-stars { opacity: 0.6; }
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 0.25; transform: scale(0.7); }
+}
+
+/* Clouds */
+
+.scene-cloud {
+  position: absolute;
+  left: 0;
+  animation: cloud-drift linear infinite;
+  will-change: transform;
+}
+
+.scene-cloud svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: blur(1.5px);
+}
+
+.cloud-body { fill: rgba(255, 255, 255, 0.92); }
+.cloud-shade { fill: rgba(170, 185, 205, 0.45); }
+
+.scene-cloud.is-dark .cloud-body { fill: rgba(92, 102, 118, 0.88); }
+.scene-cloud.is-dark .cloud-shade { fill: rgba(40, 46, 58, 0.6); }
+
+.scene-night .scene-cloud .cloud-body { fill: rgba(70, 76, 98, 0.75); }
+.scene-night .scene-cloud .cloud-shade { fill: rgba(20, 24, 40, 0.5); }
+
+.scene-overcast .cloud-body { fill: rgba(225, 229, 234, 0.9); }
+.scene-dawn .cloud-body,
+.scene-dusk .cloud-body { fill: rgba(255, 205, 190, 0.75); }
+
+@keyframes cloud-drift {
+  from { transform: translateX(-45vw); }
+  to { transform: translateX(120vw); }
+}
+
+.scene-deck {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 55vh;
+  background: linear-gradient(180deg, rgba(200, 206, 214, 0.75), transparent);
+}
+
+.scene-deck.is-dark {
+  background: linear-gradient(180deg, rgba(40, 46, 56, 0.85), transparent);
+}
+
+/* Fog */
+
+.scene-fog span {
+  position: absolute;
+  left: -20%;
+  width: 140%;
+  height: 22vh;
+  border-radius: 50%;
+  background: rgba(240, 242, 244, 0.55);
+  filter: blur(30px);
+  animation: fog-drift 40s ease-in-out infinite alternate;
+}
+
+.scene-fog span:nth-child(1) { top: 20vh; }
+.scene-fog span:nth-child(2) { top: 45vh; animation-duration: 55s; animation-delay: -12s; }
+.scene-fog span:nth-child(3) { top: 70vh; animation-duration: 47s; animation-delay: -25s; }
+
+.scene-night .scene-fog span { background: rgba(120, 128, 140, 0.35); }
+
+@keyframes fog-drift {
+  from { transform: translateX(-6%); }
+  to { transform: translateX(6%); }
+}
+
+/* Heat shimmer and frost */
+
+.scene-heat {
+  position: absolute;
+  inset: auto 0 0;
+  height: 30vh;
+  background: linear-gradient(0deg, rgba(255, 170, 90, 0.35), transparent);
+  filter: blur(6px);
+  animation: heat-wave 3.5s ease-in-out infinite alternate;
+  transform-origin: bottom;
+}
+
+@keyframes heat-wave {
+  from { transform: scaleY(1) skewX(0deg); opacity: 0.8; }
+  to { transform: scaleY(1.08) skewX(1.5deg); opacity: 1; }
+}
+
+.scene-frost {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(235, 247, 255, 0.55), transparent 35%),
+    radial-gradient(ellipse at 100% 0%, rgba(235, 247, 255, 0.45), transparent 30%),
+    radial-gradient(ellipse at 0% 100%, rgba(235, 247, 255, 0.45), transparent 30%),
+    radial-gradient(ellipse at 100% 100%, rgba(235, 247, 255, 0.55), transparent 35%);
+}
+
+/* Rain, snow and lightning */
+
+.scene-precip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.scene-flash {
+  position: absolute;
+  inset: 0;
+  background: rgba(225, 230, 255, 0.55);
+  animation: flash 0.45s ease-out forwards;
+}
+
+@keyframes flash {
+  0% { opacity: 0; }
+  10% { opacity: 1; }
+  25% { opacity: 0.2; }
+  35% { opacity: 0.8; }
+  100% { opacity: 0; }
+}
+
+.scene-bolt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.scene-bolt polyline {
+  fill: none;
+  stroke: #f4f2ff;
+  stroke-width: 0.35;
+  filter: drop-shadow(0 0 1.5px #c9c6ff);
+  animation: flash 0.45s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene,
+  .scene * {
+    animation: none !important;
+  }
+}

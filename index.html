@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#211d3d" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#e9e7f3" media="(prefers-color-scheme: light)" />
+    <meta name="description" content="Current weather, forecasts, maps and weather history, made for Los Angeles and usable anywhere." />
+    <title>Weather Witch</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- Start connecting to the map and data servers before the app asks for them. -->
+    <link rel="preconnect" href="https://api.weatherwitch.app" crossorigin />
+    <link rel="preconnect" href="https://api.open-meteo.com" crossorigin />
+    <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin />
+    <link rel="dns-prefetch" href="https://tilecache.rainviewer.com" />
+    <link rel="dns-prefetch" href="https://mesonet.agron.iastate.edu" />
+    <link rel="dns-prefetch" href="https://basemap.nationalmap.gov" />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

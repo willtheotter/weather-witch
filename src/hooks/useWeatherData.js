@@ -1,0 +1,65 @@
+import { useMemo } from 'react';
+import { useAsync } from './useAsync.js';
+import {
+  getAirQuality,
+  getClimateRecord,
+  getForecast,
+  getModelComparison,
+  getRecentPrecip,
+} from '../api/openMeteo.js';
+import { getAlerts } from '../api/nws.js';
+import { getEnsembleDaily } from '../api/ensemble.js';
+import { dailyEnsemble } from '../lib/ensemble.js';
+import { modelConfidence } from '../lib/confidence.js';
+import { parseRecord, recordInUnits, todayInContext } from '../lib/climate.js';
+import { detectSignals } from '../lib/signals.js';
+
+/**
+ * Everything the app knows about one place, fetched in parallel.
+ * `refresh` changes every few minutes so data stays current while open.
+ */
+export function useWeatherData(place, units, refresh) {
+  const where = [place.latitude, place.longitude];
+  // Places from geolocation have no country code; ask the NWS anyway.
+  const maybeUS = place.countryCode === 'US' || place.countryCode === undefined;
+
+  const forecast = useAsync(() => getForecast(place, units), [...where, units, refresh]);
+  const models = useAsync(() => getModelComparison(place, units), [...where, units]);
+  const alerts = useAsync(() => (maybeUS ? getAlerts(place) : Promise.resolve(null)), [...where, maybeUS, refresh]);
+  const air = useAsync(() => getAirQuality(place), [...where, refresh]);
+  const climate = useAsync(() => getClimateRecord(place).then(parseRecord), where);
+  const recent = useAsync(() => getRecentPrecip(place), where);
+  const ensemble = useAsync(() => getEnsembleDaily(place, units), [...where, units]);
+  const ensembleDays = useMemo(() => dailyEnsemble(ensemble.data), [ensemble.data]);
+
+  const confidence = useMemo(() => (models.data ? modelConfidence(models.data, units) : []), [models.data, units]);
+  const climateInUnits = useMemo(() => recordInUnits(climate.data, units), [climate.data, units]);
+
+  const signals = useMemo(
+    () => (forecast.data ? detectSignals(place, forecast.data, units, alerts.data) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [forecast.data, alerts.data, units, place.latitude, place.longitude]
+  );
+
+  const context = useMemo(() => {
+    if (!forecast.data || !climateInUnits) return null;
+    const today = forecast.data.daily.time[0];
+    return todayInContext(climateInUnits, today.slice(5, 10), forecast.data.daily.temperature_2m_max[0]);
+  }, [forecast.data, climateInUnits]);
+
+  return {
+    forecast,
+    models,
+    alerts,
+    air,
+    climate,
+    climateInUnits,
+    recent,
+    ensemble,
+    ensembleDays,
+    confidence,
+    signals,
+    context,
+    maybeUS,
+  };
+}
