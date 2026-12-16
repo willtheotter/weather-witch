@@ -10,7 +10,7 @@ const PastSection = lazy(() => import('./sections/PastSection.jsx'));
 const HazardsSection = lazy(() => import('./sections/HazardsSection.jsx'));
 const EnvironmentSection = lazy(() => import('./sections/EnvironmentSection.jsx'));
 const LearnSection = lazy(() => import('./sections/LearnSection.jsx'));
-import { DEFAULT_PLACE } from './config.js';
+import { DEFAULT_PLACE, UNIT_SYSTEMS } from './config.js';
 import { usePersistentState } from './hooks/usePersistentState.js';
 import { pageColors, useResolvedTheme, useThemeColors } from './hooks/useTheme.js';
 import TimeHeader from './components/TimeHeader.jsx';
@@ -19,6 +19,7 @@ import { useWeatherWatch } from './hooks/useWeatherWatch.js';
 import { useRegion } from './hooks/useRegion.js';
 import { useSavedPlaces } from './places/useSavedPlaces.js';
 import { readUrlState, writeUrlState } from './lib/urlState.js';
+import { pageMeta } from './lib/pageMeta.js';
 import { sceneFrom, sceneOverride } from './lib/scene.js';
 import WeatherScene from './components/scene/WeatherScene.jsx';
 import SkyHero from './components/SkyHero.jsx';
@@ -68,6 +69,14 @@ export default function App() {
     setStoredUnits(units);
     writeUrlState({ place, tab, units, keep: previewScene ? preview : null });
   }, [place, tab, units, setStoredPlace, setStoredUnits]);
+
+  // Tab title and description follow the place, page and current weather.
+  const current = weather.forecast.data?.current;
+  useEffect(() => {
+    const { title, description } = pageMeta({ place, tab, current, tempUnit: UNIT_SYSTEMS[units].temp });
+    document.title = title;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', description);
+  }, [place, tab, current, units]);
 
   useEffect(() => {
     const id = setInterval(() => setRefresh((n) => n + 1), REFRESH_MS);
