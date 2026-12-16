@@ -14,6 +14,7 @@ import { DEFAULT_PLACE, UNIT_SYSTEMS } from './config.js';
 import { usePersistentState } from './hooks/usePersistentState.js';
 import { pageColors, useResolvedTheme, useThemeColors } from './hooks/useTheme.js';
 import TimeHeader from './components/TimeHeader.jsx';
+import { Loading } from './components/Status.jsx';
 import { prefetchForecast, useWeatherData } from './hooks/useWeatherData.js';
 import { useWeatherWatch } from './hooks/useWeatherWatch.js';
 import { useRegion } from './hooks/useRegion.js';
@@ -139,7 +140,7 @@ export default function App() {
         )}
 
         <main className="sheet">
-          <Suspense fallback={<p className="status">Opening the page…</p>}>
+          <Suspense fallback={<Loading>Opening the page…</Loading>}>
           {tab === 'now' && (
             <PresentSection
               place={place}

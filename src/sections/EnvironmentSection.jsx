@@ -6,6 +6,7 @@ import ExplainersView from './environment/ExplainersView.jsx';
 import EnvOverview from '../components/environment/EnvOverview.jsx';
 import ViewBoundary from '../components/ViewBoundary.jsx';
 import { usePersistentState } from '../hooks/usePersistentState.js';
+import { scrollBehavior } from '../lib/motion.js';
 
 const VIEWS = [
   { id: 'air', label: 'Air', glyph: '≋' },
@@ -26,7 +27,7 @@ export default function EnvironmentSection({ place, units, weather, colors, regi
   const current = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
   const choose = (id) => {
     setView(id);
-    document.getElementById('env-views')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('env-views')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   };
 
   return (

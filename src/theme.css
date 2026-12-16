@@ -238,9 +238,6 @@ h3 {
   text-decoration-color: var(--brass);
 }
 
-:focus-visible {
-  outline-color: var(--brass);
-}
 
 /* ---------- The astrolabe: the one bold moment ---------- */
 
@@ -690,4 +687,21 @@ html:not([data-sky]) .app :is(.now > .reading-card, .now > .sky-reading, .foreca
   .now {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Keyboard focus: a brass ring with a pale halo, so it shows on any sky,
+   card or map (the halo carries it on dark and blue, the brass on pale).
+   It must beat every component's own shadow and outline, hence !important. */
+:focus-visible {
+  outline: 2px solid var(--brass) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 6px rgba(255, 251, 236, 0.85) !important;
+}
+
+/* Inside rows that scroll sideways the ring would be clipped, so draw it
+   inside the button instead. */
+.more-tabs .tab:focus-visible,
+.segmented button:focus-visible {
+  outline-offset: -2px !important;
+  box-shadow: inset 0 0 0 5px rgba(255, 251, 236, 0.6) !important;
 }

@@ -11,8 +11,9 @@ import {
   WorldEvents,
   useEonet,
 } from './disasters/panels.jsx';
+import { scrollBehavior } from '../lib/motion.js';
 
-const jump = (id) => document.getElementById(`hz-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+const jump = (id) => document.getElementById(`hz-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 
 /**
  * Natural Disasters: every hazard that matters in this region, most important
