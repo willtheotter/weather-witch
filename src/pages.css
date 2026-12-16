@@ -140,26 +140,40 @@
   }
 }
 
-/* ---------- Present: alerts ---------- */
+/* ---------- Now: pinned alerts ---------- */
+/* One line tall whatever it says (checking / none / the top alert), so the
+   page below never moves when alerts load. */
 .alerts-banner {
   display: grid;
   gap: 0.5rem;
-  margin-bottom: 1.5rem;
+  min-height: 2.75rem;
+  margin: 0.75rem 0 0;
+  align-content: center;
 }
 
 .alert-item {
   border-left: 4px solid var(--alert);
   border-radius: 0.6rem;
-  padding: 0.65rem 0.9rem;
-  background: color-mix(in srgb, var(--alert) 12%, color-mix(in srgb, var(--surface) 70%, transparent));
+  padding: 0.55rem 0.9rem;
+  background: color-mix(in srgb, var(--alert) 14%, color-mix(in srgb, var(--surface) 85%, transparent));
 }
 
 .alert-item summary {
   cursor: pointer;
+  min-height: 1.6rem;
 }
 
 .alert-item summary strong {
   font-size: 1.05rem;
+}
+
+.alert-icon {
+  margin-right: 0.45rem;
+  font-weight: 700;
+}
+
+.alert-item .alert-icon {
+  color: var(--alert);
 }
 
 .alert-headline {
@@ -177,7 +191,13 @@
 }
 
 .alerts-none {
-  margin: 0 0 1rem;
+  margin: 0;
+  color: var(--mist);
+  font-size: 0.95rem;
+}
+
+.alert-more {
+  justify-self: start;
 }
 
 /* ---------- Present: since your last visit ---------- */

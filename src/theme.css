@@ -241,10 +241,11 @@ h3 {
 /* ---------- The astrolabe: the one bold moment ---------- */
 
 .sky-hero {
+  --hero-min: clamp(16rem, 34vw, 26rem);
   position: relative;
   isolation: isolate;
   max-width: none;
-  min-height: clamp(16rem, 34vw, 26rem);
+  min-height: var(--hero-min);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -261,7 +262,9 @@ h3 {
   content: '';
   position: absolute;
   z-index: -1;
-  top: 50%;
+  /* Centred on the hero's minimum height, not its actual height, so the
+     rings stay put when a longer phrase makes the hero taller. */
+  top: calc(var(--hero-min) / 2);
   right: clamp(-5rem, -3vw, 0rem);
   width: clamp(17rem, 40vw, 31rem);
   aspect-ratio: 1;
@@ -300,6 +303,14 @@ h3 {
 
 .sky-phrase {
   text-wrap: balance;
+}
+
+/* On phones the phrase takes one line or two depending on the weather:
+   always hold two, so the page below doesn't move when it arrives. */
+@media (max-width: 760px) {
+  .sky-phrase {
+    min-height: 2.04em;
+  }
 }
 
 /* The temperature as the dial's reading. */
@@ -716,17 +727,17 @@ html[data-sky][data-theme='light'] {
   background: #8fbfe6;
 }
 
-html[data-sky][data-theme='light'] :is(.masthead, .place-bar, .time-bar, .more-nav, .time-header, .sky-hero) :is(.link-button, .tab, .time-header-summary, .time-motto) {
+html[data-sky][data-theme='light'] :is(.masthead, .place-bar, .time-bar, .more-nav, .time-header, .sky-hero, .alerts-banner) :is(.link-button, .tab, .time-header-summary, .time-motto, .alerts-none) {
   color: var(--moonlight);
 }
 
-html[data-sky][data-theme='light'] :is(.wordmark, .place-name, .tab, .place-bar .link-button, .search .link-button, .time-header, .sky-hero) {
+html[data-sky][data-theme='light'] :is(.wordmark, .place-name, .tab, .place-bar .link-button, .search .link-button, .time-header, .sky-hero, .alerts-none, .alert-more) {
   text-shadow:
     0 0 1px rgba(246, 249, 252, 0.95),
     0 0 6px rgba(246, 249, 252, 0.7);
 }
 
-html[data-sky][data-theme='dark'] :is(.wordmark, .place-name, .tab, .place-bar .link-button, .search .link-button, .time-header, .sky-hero) {
+html[data-sky][data-theme='dark'] :is(.wordmark, .place-name, .tab, .place-bar .link-button, .search .link-button, .time-header, .sky-hero, .alerts-none, .alert-more) {
   text-shadow:
     0 0 1px rgba(10, 14, 22, 0.9),
     0 0 6px rgba(10, 14, 22, 0.65);
@@ -867,7 +878,7 @@ html[data-sky][data-theme='dark'] :is(.wordmark, .place-name, .tab, .place-bar .
 /* ---------- Present layout ----------
    Conditions and the hazard check share a row; everything else runs the
    full width, so no card sits beside an empty half-row. */
-.now > :is(.since-visit, .alerts-banner, .compare, .sky-reading, .star-signs, .history) {
+.now > :is(.since-visit, .compare, .sky-reading, .star-signs, .history) {
   grid-column: 1 / -1;
 }
 

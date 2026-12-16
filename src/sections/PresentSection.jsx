@@ -4,7 +4,6 @@ import { compass, formatClock, round } from '../utils/format.js';
 import { moonPhase } from '../utils/moon.js';
 import { precipDigits } from '../lib/units.js';
 import { ErrorNote, Loading } from '../components/Status.jsx';
-import AlertsBanner from '../components/AlertsBanner.jsx';
 import RainNowcast from '../components/RainNowcast.jsx';
 import HourlyStrip from '../components/HourlyStrip.jsx';
 import DaylightArc from '../components/DaylightArc.jsx';
@@ -62,7 +61,6 @@ export default function PresentSection({ place, units, weather, region, saved, o
         </p>
       )}
 
-      <AlertsBanner alerts={alerts} region={region} place={place} />
       <RainNowcast place={place} units={units} refresh={refresh} />
       <SinceLastVisit place={place} forecast={forecast.data} alerts={alerts.data} />
 

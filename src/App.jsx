@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import Header from './components/Header.jsx';
 import PlaceBar from './components/PlaceBar.jsx';
 import TimeNav, { TimeBar, normalizeTab, timeOf } from './components/TimeNav.jsx';
+import AlertsBanner from './components/AlertsBanner.jsx';
 import PresentSection from './sections/PresentSection.jsx';
 // Now loads with the app; every other page loads the first time it's opened.
 const ForecastSection = lazy(() => import('./sections/ForecastSection.jsx'));
@@ -130,6 +131,9 @@ export default function App() {
 
         <TimeBar tab={tab} onTab={navigate} />
         <TimeNav tab={tab} onTab={navigate} />
+
+        {/* Active alerts come first on Now, in a slot that never changes height. */}
+        {tab === 'now' && <AlertsBanner alerts={weather.alerts} region={region} place={place} />}
 
         {time !== 'other' && <TimeHeader time={time} place={place} weather={weather} region={region} compact={time === 'present'} />}
 
