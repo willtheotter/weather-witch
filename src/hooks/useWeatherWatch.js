@@ -22,7 +22,7 @@ function writeSeen(seen) {
 
 export async function notify(title, body, tag) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const options = { body, tag, icon: '/icon.svg' };
+  const options = { body, tag, icon: '/icon-192.png' };
   const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
   if (registration) registration.showNotification(title, options);
   else new Notification(title, options);

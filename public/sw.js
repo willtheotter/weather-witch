@@ -3,7 +3,7 @@
 //    API answers stay available without a connection.
 //  - Push: alerts arrive even when the app is closed. Pushes carry no data;
 //    they wake this worker, which fetches the queued messages from the API.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL = `ww-shell-${VERSION}`;
 const ASSETS = `ww-assets-${VERSION}`;
 const TILES = 'ww-tiles';
@@ -17,7 +17,7 @@ const MAX_TILES = 400;
 const MAX_DATA = 120;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(['/', '/index.html', '/icon.svg'])));
+  event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(['/', '/index.html', '/icon.svg', '/icon-192.png'])));
   self.skipWaiting();
 });
 
@@ -134,7 +134,7 @@ async function showPending() {
   if (!messages.length) messages = [{ title: 'Weather Witch', body: 'New weather alerts for your places.', tag: 'ww-generic', url: '/' }];
   await Promise.all(
     messages.map((m) =>
-      self.registration.showNotification(m.title, { body: m.body, tag: m.tag ?? undefined, icon: '/icon.svg', badge: '/icon.svg', data: { url: m.url ?? '/' } })
+      self.registration.showNotification(m.title, { body: m.body, tag: m.tag ?? undefined, icon: '/icon-192.png', badge: '/icon.svg', data: { url: m.url ?? '/' } })
     )
   );
 }
