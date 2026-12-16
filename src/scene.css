@@ -21,17 +21,20 @@
 
 /* Sun */
 
+/* One box size; hot and cold suns scale with transform, which never shifts
+   the layout when the forecast arrives and the scene changes. */
 .scene-sun {
   position: absolute;
   top: 7vh;
   right: 9vw;
   width: clamp(7rem, 14vw, 11rem);
   aspect-ratio: 1;
+  transform-origin: top right;
 }
 
-.temp-hot .scene-sun { width: clamp(8.5rem, 17vw, 13rem); }
+.temp-hot .scene-sun { transform: scale(1.18); }
 .temp-cold .scene-sun,
-.temp-freezing .scene-sun { width: clamp(6rem, 11vw, 9rem); }
+.temp-freezing .scene-sun { transform: scale(0.8); }
 
 .sun-disc {
   position: absolute;

@@ -34,18 +34,20 @@
     <link rel="dns-prefetch" href="https://mesonet.agron.iastate.edu" />
     <link rel="dns-prefetch" href="https://basemap.nationalmap.gov" />
 
-    <!-- The fonts load without holding up the first paint: text shows in the
-         fallback faces and swaps when they arrive (display=swap). -->
+    <!-- The fonts load without holding up the first paint. display=optional:
+         if they aren't ready within about 100ms the page keeps the fallback
+         faces for that visit instead of swapping mid-read (no layout shift);
+         they're cached for the next page. -->
     <link
       rel="preload"
       as="style"
-      href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=optional"
       onload="this.onload = null; this.rel = 'stylesheet'"
     />
     <noscript>
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap"
+        href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=optional"
       />
     </noscript>
   </head>

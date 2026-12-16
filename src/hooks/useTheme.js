@@ -21,24 +21,23 @@ export function useResolvedTheme(preference, scene) {
   const resolved = live ? scene?.tone ?? (systemLight ? 'light' : 'dark') : preference;
   const sky = live && scene ? skyFor(scene) : null;
 
-  const hasSky = Boolean(sky);
   const accent = sky?.accent;
   const topColor = sky?.stops[0];
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = resolved;
-    if (hasSky) {
-      root.dataset.sky = 'live';
-      root.style.setProperty('--ember', accent);
-    } else {
-      delete root.dataset.sky;
-      root.style.removeProperty('--ember');
-    }
+    // Set as soon as Live sky is chosen, not when the scene arrives: the
+    // panels' sky styling changes their padding, so waiting would shift the
+    // page once the forecast loads.
+    if (live) root.dataset.sky = 'live';
+    else delete root.dataset.sky;
+    if (accent) root.style.setProperty('--ember', accent);
+    else root.style.removeProperty('--ember');
     const meta = document.querySelectorAll('meta[name="theme-color"]');
     meta.forEach((m) => {
       if (topColor) m.setAttribute('content', topColor);
     });
-  }, [resolved, hasSky, accent, topColor]);
+  }, [resolved, live, accent, topColor]);
 
   return resolved;
 }

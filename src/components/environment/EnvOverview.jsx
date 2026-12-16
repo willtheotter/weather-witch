@@ -14,7 +14,8 @@ function Card({ title, value, sub, tone = 'calm', onClick }) {
       <button type="button" className={`hazard-tile tone-${tone}`} onClick={onClick}>
         <span className="hazard-title">{title}</span>
         <strong className="hazard-value">{value ?? '…'}</strong>
-        {sub && <span className="hazard-sub">{sub}</span>}
+        {/* Always present, so a card keeps its height when its value arrives. */}
+        <span className="hazard-sub">{sub || '\u00a0'}</span>
       </button>
     </li>
   );

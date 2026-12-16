@@ -20,6 +20,7 @@ function summaryFor(time, { place, weather, region }) {
     return `Every day in ${place.name} since 1940: records, big events, the climate trend and your own dates.`;
   }
   if (time === 'present') {
+    if (region && region.settled === false) return `Reading the land around ${place.name}…`;
     const top = region?.top?.map((h) => h.label.toLowerCase()) ?? [];
     return `${region?.label ?? place.name}${top.length ? `. Watching for ${top.slice(0, 3).join(', ')}.` : '.'}`;
   }

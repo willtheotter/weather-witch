@@ -26,7 +26,8 @@ function Tile({ title, value, sub, tone = 'calm', onOpen, loading }) {
             value
           )}
         </strong>
-        {sub && <span className="hazard-sub">{sub}</span>}
+        {/* Always present, so a tile keeps its height when its value arrives. */}
+        <span className="hazard-sub">{sub || '\u00a0'}</span>
         <span className="visually-hidden">. Open on the map.</span>
       </button>
     </li>

@@ -307,7 +307,20 @@
   }
 }
 
-/* ---------- Natural disasters ---------- */
+/* ---------- Disasters ---------- */
+/* Disasters while the region is still being read: about a screen of space,
+   so the footer doesn't jump up and back. */
+.hazards-intro .reserving {
+  min-height: 100vh;
+}
+
+/* Space held for a list that's still loading (see ReservedRows). */
+.event-list.reserved {
+  visibility: hidden;
+}
+.history-lead.status {
+  min-height: 4.5em;
+}
 .hazard-section {
   margin: 0 0 2.75rem;
   padding-top: 1.5rem;
@@ -495,6 +508,20 @@
   margin: 0;
   color: var(--mist);
   max-width: 62ch;
+}
+
+/* On phones the summary wraps to one or two lines depending on the region's
+   wording, which can change once the elevation is known: hold two lines. */
+@media (max-width: 720px) {
+  .time-header-summary {
+    line-height: 1.4;
+    min-height: 2.8em;
+  }
+}
+
+/* Stand-in content that only holds space while data loads. */
+.reserved {
+  visibility: hidden;
 }
 
 /* ---------- Status messages ---------- */

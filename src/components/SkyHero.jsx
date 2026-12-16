@@ -5,9 +5,18 @@ import { compass, formatClock, round } from '../utils/format.js';
 export default function SkyHero({ forecast, scene, units, previewing, onEndPreview }) {
   const u = UNIT_SYSTEMS[units];
   if (!forecast.data) {
+    // Same shape as the loaded hero (invisible stand-in lines), so the
+    // heading doesn't move when the numbers arrive.
     return (
       <section className="sky-hero" aria-live="polite">
         <h2 className="sky-phrase">{forecast.error ? 'The sky is hidden right now' : 'Reading the sky…'}</h2>
+        <p className="sky-temps reserved" aria-hidden="true">
+          <span className="sky-now">00{u.temp}</span>
+          <span>Feels like 00°. High 00°, low 00°.</span>
+        </p>
+        <p className="sky-details reserved" aria-hidden="true">
+          Wind 0 {u.wind}.
+        </p>
       </section>
     );
   }

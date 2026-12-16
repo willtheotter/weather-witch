@@ -1,4 +1,5 @@
 import FireSection from './FireSection.jsx';
+import { Loading } from '../components/Status.jsx';
 import {
   DroughtPanel,
   EarthquakePanel,
@@ -48,23 +49,36 @@ export default function HazardsSection({ region, onOpenMap, ...props }) {
 
   return (
     <div className="disasters">
+      {/* The heading doesn't depend on the region, so it paints right away. */}
       <section className="hazards-intro" aria-label="Hazards for this region">
-        <h2>Natural disasters for {region.label}</h2>
-        <p className="aside">Ordered by how much each one matters here. Tap a hazard to jump to it.</p>
-        <ul className="hazard-chips">
-          {main.map((h) => (
-            <li key={h.id}>
-              <button type="button" className={`hazard-chip level-${h.level}`} onClick={() => jump(h.id)} title={h.why}>
-                {h.label}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <h2>Disasters near {place.name}</h2>
+        {region.settled ? (
+          <>
+            <p className="aside">
+              {region.label}: ordered by how much each one matters here. Tap a hazard to jump to it.
+            </p>
+            <ul className="hazard-chips">
+              {main.map((h) => (
+                <li key={h.id}>
+                  <button type="button" className={`hazard-chip level-${h.level}`} onClick={() => jump(h.id)} title={h.why}>
+                    {h.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          // Until the elevation lookup finishes, the ranking is a guess that
+          // would reorder (and move everything) a moment later: hold the space.
+          <div className="reserving">
+            <Loading>Reading the land around {place.name}…</Loading>
+          </div>
+        )}
       </section>
 
-      {main.map(body)}
+      {region.settled && main.map(body)}
 
-      {rare.length > 0 && (
+      {region.settled && rare.length > 0 && (
         <details className="hazard-rare">
           <summary>Less likely here: {rare.map((h) => h.label.toLowerCase()).join(', ')}</summary>
           {rare.map(body)}

@@ -88,6 +88,26 @@ export function Preparedness({ hazardId }) {
   );
 }
 
+/**
+ * Invisible stand-ins shaped like the event list, so the page below doesn't
+ * jump when the real rows arrive.
+ */
+function ReservedRows({ rows }) {
+  return (
+    <ol className="event-list reserved" aria-hidden="true">
+      {Array.from({ length: rows }, (_, i) => (
+        <li key={i}>
+          <button type="button" tabIndex={-1} disabled>
+            <span className="event-mag">0.0</span>
+            <span className="event-name">&nbsp;</span>
+            <span className="aside">&nbsp;</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Recent earthquakes within 500 km, plus the strongest anywhere this week. */
 export function EarthquakePanel({ place, units, onOpenMap }) {
   const imperial = units === 'imperial';
@@ -102,7 +122,12 @@ export function EarthquakePanel({ place, units, onOpenMap }) {
 
   return (
     <div className="hazard-body">
-      {quakes.loading && <p className="status">Checking the USGS feed…</p>}
+      {quakes.loading && (
+        <>
+          <p className="status history-lead">Checking the USGS feed…</p>
+          <ReservedRows rows={10} />
+        </>
+      )}
       {quakes.error && <p className="aside">Earthquake data is unavailable right now.</p>}
       {quakes.data && (
         <p className="history-lead">
