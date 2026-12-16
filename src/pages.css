@@ -21,8 +21,24 @@
 }
 
 /* ---------- Navigation ---------- */
-.time-nav {
-  margin-top: 1.5rem;
+/* Past / Now / Future: pinned to the top of the screen on every page. Its
+   height never changes, so nothing below it moves. */
+:root {
+  --bar-h: 3.5rem;
+  /* In-page jump links land below the pinned bar, not under it. */
+  scroll-padding-top: calc(var(--bar-h) + 1rem);
+}
+
+.time-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1100;
+  margin: 1.25rem calc(-1 * clamp(0.5rem, 2vw, 1rem)) 0;
+  padding: 0.4rem clamp(0.5rem, 2vw, 1rem);
+  background: color-mix(in srgb, var(--night) 72%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-radius: 0 0 var(--radius-leaf, 0.5rem) var(--radius-leaf, 0.5rem);
 }
 
 .time-cards,
@@ -35,28 +51,26 @@
 .time-cards {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .time-card {
   width: 100%;
-  display: grid;
-  justify-items: start;
-  gap: 0.1rem;
-  padding: 0.85rem 1rem;
+  min-height: 2.75rem; /* 44px tap target */
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.45rem 0.85rem;
   border: 1px solid var(--line);
   border-radius: 1rem;
   background: color-mix(in srgb, var(--surface) 55%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
   color: var(--moonlight);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
 
 .time-card:hover {
-  transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--moonlight) 30%, transparent);
 }
 
@@ -79,47 +93,50 @@
 .time-card[aria-current='page'] {
   border-color: var(--card);
   background: color-mix(in srgb, var(--card) 16%, color-mix(in srgb, var(--surface) 60%, transparent));
-  box-shadow: 0 0 0 1px var(--card), 0 6px 24px color-mix(in srgb, var(--card) 22%, transparent);
 }
 
 .time-glyph {
-  font-size: 1.3rem;
+  font-size: 1.1rem;
   line-height: 1;
   color: var(--card);
 }
 
 .time-label {
   font-family: var(--display);
-  font-size: 1.45rem;
+  font-size: 1.3rem;
   line-height: 1.1;
 }
 
 .time-motto {
+  margin-left: auto;
   font-size: 0.82rem;
   color: var(--mist);
   font-style: italic;
+  white-space: nowrap;
 }
 
-.more-tabs {
-  margin-top: 1rem;
+.more-nav {
+  margin-top: 0.75rem;
 }
 
 .more-tabs .tab[aria-current='page'] {
   border-bottom-color: var(--time);
 }
 
-@media (max-width: 560px) {
+/* Narrow screens: just the glyph and the word, centered. */
+@media (max-width: 720px) {
   .time-cards {
-    gap: 0.5rem;
+    gap: 0.4rem;
   }
   .time-card {
-    padding: 0.65rem 0.7rem;
+    justify-content: center;
+    padding: 0.45rem 0.5rem;
   }
   .time-label {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
   }
   .time-motto {
-    font-size: 0.72rem;
+    display: none;
   }
 }
 

@@ -1,4 +1,4 @@
-// The building blocks of the Natural Disasters page, one per hazard.
+// The building blocks of the Disasters page, one per hazard.
 import { useAsync } from '../../hooks/useAsync.js';
 import { getQuakes, quakeAge } from '../../api/quakes.js';
 import { getFloodGauges, getRiverGauges, FLOOD_BY_STATUS, FLOW_CLASSES } from '../../api/water.js';

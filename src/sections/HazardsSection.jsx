@@ -16,7 +16,7 @@ import { scrollBehavior } from '../lib/motion.js';
 const jump = (id) => document.getElementById(`hz-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 
 /**
- * Natural Disasters: every hazard that matters in this region, most important
+ * Disasters: every hazard that matters in this region, most important
  * first. Each section has live alerts, current conditions, events NASA is
  * tracking nearby and how to prepare. Hazards that rarely affect this place
  * are folded away at the end.

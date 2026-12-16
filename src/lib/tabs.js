@@ -3,13 +3,13 @@
 
 export const TIME_TABS = [
   { id: 'past', label: 'Past', motto: 'What was', glyph: '☾' },
-  { id: 'now', label: 'Present', motto: 'What is', glyph: '○' },
+  { id: 'now', label: 'Now', motto: 'What is', glyph: '○' },
   { id: 'forecast', label: 'Future', motto: 'What will be', glyph: '☽' },
 ];
 
 export const MORE_TABS = [
   { id: 'maps', label: 'Maps' },
-  { id: 'hazards', label: 'Natural Disasters' },
+  { id: 'hazards', label: 'Disasters' },
   { id: 'earth', label: 'Environment' },
   { id: 'learn', label: 'Learn' },
 ];

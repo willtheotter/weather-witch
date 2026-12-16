@@ -169,7 +169,7 @@ export default function LiveLab({ lab, place, units, weather, onNavigate, region
     case 'fire': {
       const fire = weather.signals.find((s) => s.id === 'fire-weather');
       return (
-        <Lab title="today’s fire weather" onNavigate={onNavigate} tab="hazards" cta="Open Natural Disasters" {...maps} layer="fireDanger" mapCta="See fire danger on the map">
+        <Lab title="today’s fire weather" onNavigate={onNavigate} tab="hazards" cta="Open Disasters" {...maps} layer="fireDanger" mapCta="See fire danger on the map">
           <p>{fire ? fire.summary : 'Fire weather is loading.'}</p>
           <p className="aside">Which side of the fire behavior triangle does this index measure, and which two does it leave out?</p>
         </Lab>
@@ -179,10 +179,10 @@ export default function LiveLab({ lab, place, units, weather, onNavigate, region
       const hi = f.daily.temperature_2m_max[0];
       const lo = f.daily.temperature_2m_min[0];
       return (
-        <Lab title="microclimates" onNavigate={onNavigate} tab="now" cta="Compare nearby places on the Present page" {...maps} layer="temperature" mapCta="See temperatures across the region">
+        <Lab title="microclimates" onNavigate={onNavigate} tab="now" cta="Compare nearby places on the Now page" {...maps} layer="temperature" mapCta="See temperatures across the region">
           <p>
             Today {place.name} ranges from {round(lo)}° to {round(hi)}°, a {round(hi - lo)}° swing.
-            {' '}The Present page compares nearby high and low ground side by side. Which
+            {' '}The Now page compares nearby high and low ground side by side. Which
             habitats near you would favor heat-tolerant plants, and which cool, foggy ones?
           </p>
         </Lab>

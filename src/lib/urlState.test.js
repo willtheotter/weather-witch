@@ -24,7 +24,7 @@ describe('readUrlState', () => {
     expect(tabOf(`?${LA}&tab=environment`)).toBe('earth');
   });
 
-  it('falls back to Present for unknown or missing tabs', () => {
+  it('falls back to Now for unknown or missing tabs', () => {
     expect(tabOf(`?${LA}&tab=nope`)).toBe('now');
     expect(tabOf(`?${LA}`)).toBe('now');
   });

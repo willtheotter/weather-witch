@@ -137,7 +137,6 @@ h3 {
   border: 0;
   border-top: 2px solid color-mix(in srgb, var(--card) 45%, transparent);
   background: color-mix(in srgb, var(--surface) 35%, transparent);
-  padding: 0.9rem 1rem 0.85rem;
 }
 
 .time-card:hover {
@@ -152,7 +151,7 @@ h3 {
 }
 
 .time-card .time-glyph {
-  font-size: 1.6rem;
+  font-size: 1.2rem;
 }
 
 .time-card[aria-current='page'] .time-glyph {
@@ -160,7 +159,7 @@ h3 {
 }
 
 .time-label {
-  font-size: 1.6rem;
+  font-size: 1.35rem;
 }
 
 /* Secondary tabs and in-page switches: index tabs with an ink underline. */
@@ -717,7 +716,7 @@ html[data-sky][data-theme='light'] {
   background: #8fbfe6;
 }
 
-html[data-sky][data-theme='light'] :is(.masthead, .place-bar, .time-nav, .time-header, .sky-hero) :is(.link-button, .tab, .time-header-summary, .time-motto) {
+html[data-sky][data-theme='light'] :is(.masthead, .place-bar, .time-bar, .more-nav, .time-header, .sky-hero) :is(.link-button, .tab, .time-header-summary, .time-motto) {
   color: var(--moonlight);
 }
 

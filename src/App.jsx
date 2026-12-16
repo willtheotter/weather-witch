@@ -1,9 +1,9 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import Header from './components/Header.jsx';
 import PlaceBar from './components/PlaceBar.jsx';
-import TimeNav, { normalizeTab, timeOf } from './components/TimeNav.jsx';
+import TimeNav, { TimeBar, normalizeTab, timeOf } from './components/TimeNav.jsx';
 import PresentSection from './sections/PresentSection.jsx';
-// Present loads with the app; every other page loads the first time it's opened.
+// Now loads with the app; every other page loads the first time it's opened.
 const ForecastSection = lazy(() => import('./sections/ForecastSection.jsx'));
 const MapsSection = lazy(() => import('./sections/MapsSection.jsx'));
 const PastSection = lazy(() => import('./sections/PastSection.jsx'));
@@ -128,6 +128,7 @@ export default function App() {
           theme={themePref} onTheme={setThemePref} />
         <PlaceBar place={place} saved={saved} onPlace={choosePlace} />
 
+        <TimeBar tab={tab} onTab={navigate} />
         <TimeNav tab={tab} onTab={navigate} />
 
         {time !== 'other' && <TimeHeader time={time} place={place} weather={weather} region={region} compact={time === 'present'} />}
