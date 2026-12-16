@@ -7,6 +7,8 @@ import { ErrorNote, Loading } from '../components/Status.jsx';
 import AlertsBanner from '../components/AlertsBanner.jsx';
 import RainNowcast from '../components/RainNowcast.jsx';
 import HourlyStrip from '../components/HourlyStrip.jsx';
+import DaylightArc from '../components/DaylightArc.jsx';
+import { daylight, uvLevel } from '../lib/daylight.js';
 import SinceLastVisit from '../components/SinceLastVisit.jsx';
 import HazardTiles from '../components/HazardTiles.jsx';
 import SignalsPanel from '../components/SignalsPanel.jsx';
@@ -19,11 +21,11 @@ import ComparePlaces from '../components/ComparePlaces.jsx';
 const SkyReading = lazy(() => import('../components/sky/SkyReading.jsx'));
 const StarSigns = lazy(() => import('../components/sky/StarSigns.jsx'));
 
-function Reading({ term, value, note }) {
+function Reading({ term, value, note, tone }) {
   return (
     <div className="reading">
       <dt>{term}</dt>
-      <dd>
+      <dd className={tone ? `tone-${tone}` : undefined}>
         {value}
         {note && <small>{note}</small>}
       </dd>
@@ -47,6 +49,8 @@ export default function PresentSection({ place, units, weather, region, saved, o
 
   const { current: c, daily: d } = forecast.data;
   const moon = moonPhase();
+  const day = daylight(forecast.data);
+  const uv = uvLevel(d.uv_index_max[0]);
   const pressure = units === 'imperial' ? `${round(c.pressure_msl * 0.02953, 2)} inHg` : `${round(c.pressure_msl)} hPa`;
 
   return (
@@ -62,7 +66,10 @@ export default function PresentSection({ place, units, weather, region, saved, o
       <RainNowcast place={place} units={units} refresh={refresh} />
       <SinceLastVisit place={place} forecast={forecast.data} alerts={alerts.data} />
 
-      <section aria-label="Conditions">
+      <HourlyStrip forecast={forecast.data} />
+
+      <section className="conditions" aria-labelledby="conditions-title">
+        <h2 id="conditions-title">Conditions</h2>
         <dl className="readings">
           <Reading
             term="Wind"
@@ -76,15 +83,17 @@ export default function PresentSection({ place, units, weather, region, saved, o
           />
           <Reading term="Humidity" value={`${round(c.relative_humidity_2m)}%`} note={`Cloud cover ${c.cloud_cover}%`} />
           <Reading term="Pressure" value={pressure} />
-          <Reading term="UV index" value={round(d.uv_index_max[0])} note="Today’s peak" />
+          <Reading term="UV index" value={round(d.uv_index_max[0])} note={uv ? `${uv.label}, today’s peak` : 'Today’s peak'} tone={uv && `uv-${uv.tone}`} />
           <Reading term="Moon" value={moon.label} note={`${moon.illumination}% lit`} />
         </dl>
-        <p className="almanac">
-          Sunrise {formatClock(d.sunrise[0])}, sunset {formatClock(d.sunset[0])}. <span aria-hidden="true">{moon.glyph}</span>
-        </p>
+        {day ? (
+          <DaylightArc day={day} />
+        ) : (
+          <p className="almanac">
+            Sunrise {formatClock(d.sunrise[0])}, sunset {formatClock(d.sunset[0])}.
+          </p>
+        )}
       </section>
-
-      <HourlyStrip forecast={forecast.data} />
 
       <HazardTiles place={place} region={region} weather={weather} units={units} onOpenMap={onOpenMap} />
       <SignalsPanel signals={signals} />

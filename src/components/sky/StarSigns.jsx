@@ -3,6 +3,7 @@ import { tonight } from '../../lib/sky.js';
 import { constellationsUp, eveningMoment, zodiacNow } from '../../lib/zodiac.js';
 import { clock } from './skyFormat.js';
 import './sky.css';
+import { usePersistentState } from '../../hooks/usePersistentState.js';
 
 /** One line per body: its sign, and the real constellation behind it. */
 export function ZodiacTable({ rows, compact = false }) {
@@ -49,6 +50,8 @@ export default function StarSigns({ place, forecast }) {
   const sun = rows[0];
   const moon = rows[1];
   const retro = rows.filter((r) => r.retrograde);
+  // Long, so it starts folded; remembers if you open it.
+  const [open, setOpen] = usePersistentState('fold.star-signs', false);
 
   return (
     <section className="star-signs" aria-label="Star signs and constellations">
@@ -57,6 +60,8 @@ export default function StarSigns({ place, forecast }) {
         The Sun is in {sun.sign.glyph} {sun.sign.name} and the Moon in {moon.sign.glyph} {moon.sign.name}.
         {retro.length > 0 && ` ${retro.map((r) => r.name).join(' and ')} ${retro.length === 1 ? 'is' : 'are'} retrograde.`}
       </p>
+      <details className="fold" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary>{open ? 'Hide' : 'Show'} the zodiac table and tonight’s constellations</summary>
       <ZodiacTable rows={rows} />
       <p className="aside">
         Astrology’s signs were fixed about 2,000 years ago. Since then Earth’s slow wobble has shifted the sky about 24°, so the Sun usually
@@ -77,6 +82,7 @@ export default function StarSigns({ place, forecast }) {
           </li>
         ))}
       </ul>
+      </details>
     </section>
   );
 }

@@ -864,3 +864,100 @@ html[data-sky][data-theme='dark'] :is(.wordmark, .place-name, .tab, .place-bar .
 .hourly-dry {
   margin: 0.25rem 0 0;
 }
+
+/* ---------- Present layout ----------
+   Conditions and the hazard check share a row; everything else runs the
+   full width, so no card sits beside an empty half-row. */
+.now > :is(.since-visit, .alerts-banner, .compare, .sky-reading, .star-signs, .history) {
+  grid-column: 1 / -1;
+}
+
+/* Daylight: the sun's arc from sunrise to sunset. */
+.daylight {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dotted color-mix(in srgb, var(--moonlight) 30%, transparent);
+}
+
+.daylight-arc {
+  display: block;
+  width: min(100%, 15rem);
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.daylight-horizon {
+  stroke: color-mix(in srgb, var(--moonlight) 30%, transparent);
+  stroke-width: 1;
+}
+
+.daylight-path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--brass) 35%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+
+.daylight-done {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.daylight-sun {
+  fill: var(--brass);
+  stroke: color-mix(in srgb, var(--surface) 80%, transparent);
+  stroke-width: 2;
+}
+
+.daylight-text {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.35rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.daylight-length {
+  font-family: var(--display);
+  font-style: italic;
+  color: var(--mist);
+  text-align: center;
+}
+
+/* UV: a small coloured mark before the number, by WHO category. */
+.readings .reading dd[class*='tone-uv-']::before {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  vertical-align: 0.05em;
+  background: var(--uv);
+}
+.tone-uv-low { --uv: #4caf50; }
+.tone-uv-moderate { --uv: #e6c229; }
+.tone-uv-high { --uv: #f08a24; }
+.tone-uv-very-high { --uv: #d9412b; }
+.tone-uv-extreme { --uv: #8e44ad; }
+
+/* Folded sections: a quiet link-like summary. */
+.fold > summary {
+  cursor: pointer;
+  width: fit-content;
+  margin: 0.25rem 0 0.5rem;
+  color: var(--brass);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--brass) 45%, transparent);
+  text-underline-offset: 3px;
+}
+
+/* The hazard check's heading sits inside a wrapper; trim it like other
+   card headings so it lines up with Conditions beside it. */
+.hazard-check > .region-card > h2:first-child {
+  margin-top: 0;
+}
