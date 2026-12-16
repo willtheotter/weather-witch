@@ -156,8 +156,7 @@ export default function App() {
               weather={weather}
               region={region}
               saved={saved}
-              onPlace={choosePlace}
-              onOpenMap={openMap}
+              onNavigate={navigate}
               notifications={notifications}
               onNotifications={setNotifications}
               refresh={refresh}
@@ -165,7 +164,7 @@ export default function App() {
           )}
           {tab === 'forecast' && <ForecastSection place={place} units={units} weather={weather} colors={timeColors} region={region} onOpenTimeline={() => navigate('learn', 'history')} />}
           {tab === 'maps' && (
-            <MapsSection place={place} units={units} theme={theme} colors={colors} savedPlaces={saved.places} onPlace={choosePlace} />
+            <MapsSection place={place} units={units} theme={theme} colors={colors} saved={saved} savedPlaces={saved.places} onPlace={choosePlace} />
           )}
           {tab === 'hazards' && (
             <HazardsSection

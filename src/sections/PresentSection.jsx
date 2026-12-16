@@ -1,24 +1,17 @@
-import { Suspense, lazy } from 'react';
+import { useEffect, useState } from 'react';
 import { UNIT_SYSTEMS } from '../config.js';
 import { compass, formatClock, round } from '../utils/format.js';
 import { moonPhase } from '../utils/moon.js';
 import { precipDigits } from '../lib/units.js';
 import { ErrorNote, Loading } from '../components/Status.jsx';
 import RainNowcast from '../components/RainNowcast.jsx';
-import HourlyStrip from '../components/HourlyStrip.jsx';
 import DaylightArc from '../components/DaylightArc.jsx';
 import { daylight, uvLevel } from '../lib/daylight.js';
+import { localClock } from '../lib/time.js';
 import SinceLastVisit from '../components/SinceLastVisit.jsx';
-import HazardTiles from '../components/HazardTiles.jsx';
-import SignalsPanel from '../components/SignalsPanel.jsx';
-import MicroclimateStrip from '../components/MicroclimateStrip.jsx';
-import TodayInHistory from '../components/TodayInHistory.jsx';
 import NotificationToggle from '../components/NotificationToggle.jsx';
-import ComparePlaces from '../components/ComparePlaces.jsx';
 
 // The astronomy library loads only when this section appears.
-const SkyReading = lazy(() => import('../components/sky/SkyReading.jsx'));
-const StarSigns = lazy(() => import('../components/sky/StarSigns.jsx'));
 
 function Reading({ term, value, note, tone }) {
   return (
@@ -32,15 +25,55 @@ function Reading({ term, value, note, tone }) {
   );
 }
 
+/** The place's clock, ticking each minute. */
+function LocalTime({ offsetSeconds }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  return localClock(offsetSeconds, now);
+}
+
+/** Where to go next: a line from the past and one from the future. */
+function TimeLinks({ forecast, weather, units, onNavigate }) {
+  const d = forecast.daily;
+  const u = UNIT_SYSTEMS[units];
+  const hottest = weather.context?.records?.hottest;
+  return (
+    <nav className="time-links" aria-label="Past and future">
+      <button type="button" className="time-link time-link-past" onClick={() => onNavigate('past')}>
+        <span className="time-link-label">Past weather</span>
+        <span className="time-link-note">
+          {hottest ? `Record high for today: ${round(hottest.value)}${u.temp} in ${hottest.year}` : 'Records, big events and every day since 1940'}
+        </span>
+        <span className="time-link-arrow" aria-hidden="true">
+          →
+        </span>
+      </button>
+      <button type="button" className="time-link time-link-future" onClick={() => onNavigate('forecast')}>
+        <span className="time-link-label">Forecast</span>
+        <span className="time-link-note">
+          {d.time.length > 1
+            ? `Tomorrow: high ${round(d.temperature_2m_max[1])}°, low ${round(d.temperature_2m_min[1])}°`
+            : 'Hourly, the next two weeks and the season'}
+        </span>
+        <span className="time-link-arrow" aria-hidden="true">
+          →
+        </span>
+      </button>
+    </nav>
+  );
+}
+
 /**
- * Present: what is, right here, right now. In order of urgency:
- * official alerts, rain in the next hour, what changed since your last visit,
- * the conditions, the hazards that matter in this region, local signals,
- * nearby places and today against history. (The witch's reading lives on
- * Future now, since it's a forecast.)
+ * Now: the current weather, readable in seconds. Alerts are pinned above the
+ * hero (see AlertsBanner in App); then rain in the next hours, what changed
+ * since the last visit, right now, today at a glance, and the way to the
+ * past and the future. Hourly detail lives on Future, history on Past.
  */
-export default function PresentSection({ place, units, weather, region, saved, onPlace, onOpenMap, notifications, onNotifications, refresh }) {
-  const { forecast, alerts, signals } = weather;
+export default function PresentSection({ place, units, weather, saved, onNavigate, notifications, onNotifications, refresh }) {
+  const { forecast, alerts } = weather;
   const u = UNIT_SYSTEMS[units];
 
   if (forecast.error) return <ErrorNote error={forecast.error} what="current weather" />;
@@ -64,25 +97,32 @@ export default function PresentSection({ place, units, weather, region, saved, o
       <RainNowcast place={place} units={units} refresh={refresh} />
       <SinceLastVisit place={place} forecast={forecast.data} alerts={alerts.data} />
 
-      <HourlyStrip forecast={forecast.data} />
-
       <section className="conditions" aria-labelledby="conditions-title">
-        <h2 id="conditions-title">Conditions</h2>
+        <h2 id="conditions-title">Right now</h2>
         <dl className="readings">
+          <Reading term="Local time" value={<LocalTime offsetSeconds={forecast.data.utc_offset_seconds} />} note={place.name} />
           <Reading
             term="Wind"
             value={`${round(c.wind_speed_10m)} ${u.wind} ${compass(c.wind_direction_10m)}`}
             note={`Gusts to ${round(c.wind_gusts_10m)} ${u.wind}`}
           />
+          <Reading term="Humidity" value={`${round(c.relative_humidity_2m)}%`} note={`Cloud cover ${c.cloud_cover}%`} />
+          <Reading term="Pressure" value={pressure} />
+          <Reading term="Moon" value={moon.label} note={`${moon.illumination}% lit`} />
+        </dl>
+      </section>
+
+      <section className="today-glance" aria-labelledby="today-title">
+        <h2 id="today-title">Today at a glance</h2>
+        <dl className="readings">
+          <Reading term="High and low" value={`${round(d.temperature_2m_max[0])}° / ${round(d.temperature_2m_min[0])}°`} />
           <Reading
-            term="Rain today"
+            term="Rain"
             value={`${d.precipitation_probability_max[0] ?? 0}% chance`}
             note={`${round(d.precipitation_sum[0], precipDigits(units))} ${u.precip} expected`}
           />
-          <Reading term="Humidity" value={`${round(c.relative_humidity_2m)}%`} note={`Cloud cover ${c.cloud_cover}%`} />
-          <Reading term="Pressure" value={pressure} />
+          <Reading term="Strongest gust" value={`${round(d.wind_gusts_10m_max[0])} ${u.wind}`} />
           <Reading term="UV index" value={round(d.uv_index_max[0])} note={uv ? `${uv.label}, today’s peak` : 'Today’s peak'} tone={uv && `uv-${uv.tone}`} />
-          <Reading term="Moon" value={moon.label} note={`${moon.illumination}% lit`} />
         </dl>
         {day ? (
           <DaylightArc day={day} />
@@ -93,15 +133,8 @@ export default function PresentSection({ place, units, weather, region, saved, o
         )}
       </section>
 
-      <HazardTiles place={place} region={region} weather={weather} units={units} onOpenMap={onOpenMap} />
-      <SignalsPanel signals={signals} />
-      <ComparePlaces place={place} saved={saved} units={units} onPlace={onPlace} />
-      <MicroclimateStrip place={place} units={units} onPlace={onPlace} />
-      <Suspense fallback={<p className="status">Reading the stars…</p>}>
-        <SkyReading place={place} forecast={forecast.data} />
-        <StarSigns place={place} forecast={forecast.data} />
-      </Suspense>
-      <TodayInHistory weather={weather} units={units} />
+      <TimeLinks forecast={forecast.data} weather={weather} units={units} onNavigate={onNavigate} />
+
       <NotificationToggle enabled={notifications} onChange={onNotifications} place={place} savedPlaces={saved?.places ?? []} />
     </div>
   );

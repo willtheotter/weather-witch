@@ -1,4 +1,6 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import ComparePlaces from '../components/ComparePlaces.jsx';
+import MicroclimateStrip from '../components/MicroclimateStrip.jsx';
 import L from 'leaflet';
 import { MapContainer, Marker, ScaleControl, TileLayer, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -822,9 +824,18 @@ class MapErrorBoundary extends Component {
 }
 
 export default function MapsSection(props) {
+  const { place, units, saved, onPlace } = props;
   return (
-    <MapErrorBoundary>
-      <MapsSectionInner {...props} />
-    </MapErrorBoundary>
+    <>
+      <MapErrorBoundary>
+        <MapsSectionInner {...props} />
+      </MapErrorBoundary>
+      {/* Places side by side and temperatures across the area: the map's
+          neighbours, moved here from Now. */}
+      <div className="maps-extras">
+        {saved && <ComparePlaces place={place} saved={saved} units={units} onPlace={onPlace} />}
+        <MicroclimateStrip place={place} units={units} onPlace={onPlace} />
+      </div>
+    </>
   );
 }

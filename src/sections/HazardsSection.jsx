@@ -1,5 +1,6 @@
 import FireSection from './FireSection.jsx';
 import { Loading } from '../components/Status.jsx';
+import HazardTiles from '../components/HazardTiles.jsx';
 import {
   DroughtPanel,
   EarthquakePanel,
@@ -75,6 +76,8 @@ export default function HazardsSection({ region, onOpenMap, ...props }) {
           </div>
         )}
       </section>
+
+      {region.settled && <HazardTiles place={place} region={region} weather={weather} units={units} onOpenMap={onOpenMap} />}
 
       {region.settled && main.map(body)}
 

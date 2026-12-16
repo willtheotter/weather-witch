@@ -389,6 +389,8 @@ html[data-sky] .app :is(
   .forecast > section,
   .forecast > details,
   .sheet > .maps,
+  .maps-extras > section,
+  .past > section.history,
   .fire > section,
   .environment > div:not(.segmented),
   .past > div:not(.segmented),
@@ -878,8 +880,84 @@ html[data-sky][data-theme='dark'] :is(.wordmark, .place-name, .tab, .place-bar .
 /* ---------- Present layout ----------
    Conditions and the hazard check share a row; everything else runs the
    full width, so no card sits beside an empty half-row. */
-.now > :is(.since-visit, .compare, .sky-reading, .star-signs, .history) {
+.now > :is(.since-visit, .time-links, .notify, .status, .nowcast) {
   grid-column: 1 / -1;
+  max-width: none;
+}
+
+/* Right now and Today at a glance sit side by side, equal height. */
+.now {
+  align-items: stretch;
+}
+
+/* The way to Past and Future: two large, plain links. */
+.time-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.time-link {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  padding: 1rem 2.75rem 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--card, var(--brass));
+  border-radius: var(--radius-leaf, 0.5rem);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--moonlight);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.time-link-past {
+  --card: #c9a26b;
+}
+.time-link-future {
+  --card: #a99bff;
+}
+:root[data-theme='light'] .time-link-past {
+  --card: #8a6326;
+}
+:root[data-theme='light'] .time-link-future {
+  --card: #5b49c9;
+}
+
+.time-link:hover {
+  border-color: var(--card);
+}
+
+.time-link-label {
+  font-family: var(--display);
+  font-size: 1.35rem;
+}
+
+.time-link-note {
+  color: var(--mist);
+  font-size: 0.92rem;
+}
+
+.time-link-arrow {
+  position: absolute;
+  right: 1.1rem;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 1.3rem;
+  color: var(--card);
+}
+
+html[data-sky] .time-link {
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+@media (max-width: 760px) {
+  .time-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Daylight: the sun's arc from sunrise to sunset. */

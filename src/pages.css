@@ -995,3 +995,10 @@
   color: var(--mist);
   font-size: 0.75rem;
 }
+
+/* Maps: the blocks below the map (places side by side, area temperatures). */
+.maps-extras {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}

@@ -11,9 +11,13 @@ import SantaAnaOutlook from '../components/SantaAnaOutlook.jsx';
 import TrackRecord, { biasByLead } from '../components/TrackRecord.jsx';
 import SeasonOutlook from '../components/SeasonOutlook.jsx';
 import WitchReading from '../components/WitchReading.jsx';
+import HourlyStrip from '../components/HourlyStrip.jsx';
+import SignalsPanel from '../components/SignalsPanel.jsx';
 import BestTimePlanner from '../components/BestTimePlanner.jsx';
 import { TimelineTeaser } from '../components/ForecastTimeline.jsx';
 
+const SkyReading = lazy(() => import('../components/sky/SkyReading.jsx'));
+const StarSigns = lazy(() => import('../components/sky/StarSigns.jsx'));
 const SkyAhead = lazy(() => import('../components/sky/SkyAhead.jsx'));
 const ConstellationsAhead = lazy(() => import('../components/sky/ConstellationsAhead.jsx'));
 const AlmanacSheet = lazy(() => import('../components/almanac/AlmanacSheet.jsx'));
@@ -68,6 +72,8 @@ export default function ForecastSection({ place, units, weather, colors, onOpenT
   return (
     <section className="forecast" aria-label="Forecast">
       <WitchReading place={place} weather={weather} units={units} />
+      <HourlyStrip forecast={forecast.data} />
+      <SignalsPanel signals={weather.signals} />
 
       <section aria-label="Next 48 hours">
       <h2>Next 48 hours</h2>
@@ -149,6 +155,10 @@ export default function ForecastSection({ place, units, weather, colors, onOpenT
       <SantaAnaOutlook place={place} />
       <TrackRecord track={track} units={units} adjust={adjust} onAdjust={setAdjust} />
       <SeasonOutlook place={place} weather={weather} />
+      <Suspense fallback={<p className="status">Reading the stars…</p>}>
+        <SkyReading place={place} forecast={forecast.data} />
+        <StarSigns place={place} forecast={forecast.data} />
+      </Suspense>
       <Suspense fallback={<p className="status">Charting the stars ahead…</p>}>
         <SkyAhead place={place} forecast={forecast.data} />
         <ConstellationsAhead place={place} forecast={forecast.data} />

@@ -7,6 +7,7 @@ import AnalogsView from './past/AnalogsView.jsx';
 import HistoryMapsView from './past/HistoryMapsView.jsx';
 import YourDates from './past/YourDates.jsx';
 import AlertHistory from '../components/AlertHistory.jsx';
+import TodayInHistory from '../components/TodayInHistory.jsx';
 
 const SkyOnDate = lazy(() => import('../components/sky/SkyOnDate.jsx'));
 import { getArchive } from '../api/openMeteo.js';
@@ -48,7 +49,13 @@ export default function PastSection({ place, units, weather, colors, theme, regi
           </button>
         ))}
       </div>
-      {view === 'today' && <OnThisDay place={place} units={units} weather={weather} />}
+      {view === 'today' && (
+        <>
+          <OnThisDay place={place} units={units} weather={weather} />
+          {/* Below, not above: it waits for the forecast, and arriving here moves nothing. */}
+          {weather.forecast.data && <TodayInHistory weather={weather} units={units} />}
+        </>
+      )}
       {view === 'extremes' && <ExtremesView place={place} units={units} weather={weather} colors={colors} theme={theme} />}
       {view === 'events' && <EventsView place={place} units={units} weather={weather} colors={colors} theme={theme} />}
       {view === 'analogs' && <AnalogsView place={place} units={units} weather={weather} />}
