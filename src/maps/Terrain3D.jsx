@@ -198,7 +198,7 @@ export default function Terrain3D({
     if (ready.current) mapRef.current?.setTerrain({ source: 'dem', exaggeration });
   }, [exaggeration]);
 
-  useEffect(sync, [rasters, polygons, points]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(sync, [rasters, polygons, points]);
 
   // Slow orbit around the center; any drag, touch or scroll stops it.
   useEffect(() => {

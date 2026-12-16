@@ -19,7 +19,7 @@ const dayLabel = (iso) => new Date(iso).toLocaleDateString([], { month: 'short',
 /** Every official alert recorded here over the past year: totals by kind, then a timeline. */
 export default function AlertHistory({ place, region }) {
   const history = useAsync(() => getAlertHistory(place), [place.latitude, place.longitude]);
-  const alerts = history.data?.alerts ?? [];
+  const alerts = useMemo(() => history.data?.alerts ?? [], [history.data]);
 
   const byEvent = useMemo(() => {
     const counts = new Map();

@@ -8,8 +8,8 @@ import './sky.css';
 export default function ConstellationsAhead({ place, forecast }) {
   const tz = forecast?.timezone;
   const now = useMemo(() => new Date(), []);
-  const evening = useMemo(() => eveningMoment(tonight(place, now), now), [place.latitude, place.longitude, now]);
-  const ahead = useMemo(() => constellationsAhead(place, evening), [place.latitude, place.longitude, evening]);
+  const evening = useMemo(() => eveningMoment(tonight(place, now), now), [place, now]);
+  const ahead = useMemo(() => constellationsAhead(place, evening), [place, evening]);
   const sun = useMemo(() => sunIngresses(now, 3), [now]);
   const moon = useMemo(() => moonIngresses(now, 7), [now]);
   const retro = useMemo(() => retrogradeEvents(now, 180), [now]);

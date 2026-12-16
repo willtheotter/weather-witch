@@ -189,7 +189,7 @@ function OnThisDay({ place, units, weather }) {
 function EventsView({ place, units, weather, colors, theme }) {
   const nearby = useAsync(() => getEventsNear(place), [place.latitude, place.longitude]);
   const nearbyEvents = nearby.data?.events ?? [];
-  const notable = useMemo(() => notableEventsNear(place), [place.latitude, place.longitude]);
+  const notable = useMemo(() => notableEventsNear(place), [place]);
 
   // The top entry of each record list (hottest day, wettest storm, windiest
   // day…) becomes an event, so every place in the world has a few to explore.

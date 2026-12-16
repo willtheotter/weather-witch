@@ -21,21 +21,24 @@ export function useResolvedTheme(preference, scene) {
   const resolved = live ? scene?.tone ?? (systemLight ? 'light' : 'dark') : preference;
   const sky = live && scene ? skyFor(scene) : null;
 
+  const hasSky = Boolean(sky);
+  const accent = sky?.accent;
+  const topColor = sky?.stops[0];
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = resolved;
-    if (sky) {
+    if (hasSky) {
       root.dataset.sky = 'live';
-      root.style.setProperty('--ember', sky.accent);
+      root.style.setProperty('--ember', accent);
     } else {
       delete root.dataset.sky;
       root.style.removeProperty('--ember');
     }
     const meta = document.querySelectorAll('meta[name="theme-color"]');
     meta.forEach((m) => {
-      if (sky) m.setAttribute('content', sky.stops[0]);
+      if (topColor) m.setAttribute('content', topColor);
     });
-  }, [resolved, sky?.accent, sky?.stops[0]]);
+  }, [resolved, hasSky, accent, topColor]);
 
   return resolved;
 }

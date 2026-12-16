@@ -31,7 +31,7 @@ function readingFor(sky, clouds) {
 /** Present: tonight's moon, planets, meteors and darkness, as a "star reading". */
 export default function SkyReading({ place, forecast }) {
   const tz = forecast?.timezone;
-  const sky = useMemo(() => tonight(place), [place.latitude, place.longitude]);
+  const sky = useMemo(() => tonight(place), [place]);
   const clouds = cloudsTonight(sky, forecast);
 
   return (

@@ -244,7 +244,7 @@ export default function AlmanacSheet({ place, units, weather }) {
 
   const al = useMemo(
     () => buildAlmanac(place, year, month, { record: weather.climateInUnits, offsetSeconds, wetDay: units === 'imperial' ? 0.01 : 0.25 }),
-    [place.latitude, place.longitude, year, month, weather.climateInUnits, offsetSeconds, units]
+    [place, year, month, weather.climateInUnits, offsetSeconds, units]
   );
 
   // Printing shows only the copy of the almanac placed outside the app.

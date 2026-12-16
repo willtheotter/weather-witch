@@ -45,8 +45,8 @@ export default function StarSigns({ place, forecast }) {
   const tz = forecast?.timezone;
   const now = useMemo(() => new Date(), []);
   const rows = useMemo(() => zodiacNow(now), [now]);
-  const evening = useMemo(() => eveningMoment(tonight(place, now), now), [place.latitude, place.longitude, now]);
-  const up = useMemo(() => constellationsUp(place, evening), [place.latitude, place.longitude, evening]);
+  const evening = useMemo(() => eveningMoment(tonight(place, now), now), [place, now]);
+  const up = useMemo(() => constellationsUp(place, evening), [place, evening]);
   const sun = rows[0];
   const moon = rows[1];
   const retro = rows.filter((r) => r.retrograde);

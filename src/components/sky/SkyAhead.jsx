@@ -22,7 +22,7 @@ function EventList({ events, tz, long = false }) {
 /** Future: what the sky has coming, from full moons to eclipses years away. */
 export default function SkyAhead({ place, forecast }) {
   const tz = forecast?.timezone;
-  const ahead = useMemo(() => skyAhead(place), [place.latitude, place.longitude]);
+  const ahead = useMemo(() => skyAhead(place), [place]);
   return (
     <section className="sky-ahead" aria-label="The sky ahead">
       <h2>The stars ahead</h2>

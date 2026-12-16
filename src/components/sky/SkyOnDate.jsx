@@ -22,13 +22,13 @@ export default function SkyOnDate({ place, forecast }) {
   const [date, setDate] = useState(yourDates[0]?.date ?? fallback);
   const [showAll, setShowAll] = useState(false);
 
-  const sky = useMemo(() => (date ? tonight(place, noonAt(date, offset)) : null), [date, place.latitude, place.longitude, offset]);
+  const sky = useMemo(() => (date ? tonight(place, noonAt(date, offset)) : null), [date, place, offset]);
   const signs = useMemo(() => (date ? zodiacNow(noonAt(date, offset)).filter((r) => r.name === 'Sun' || r.name === 'Moon') : null), [date, offset]);
   const eclipses = useMemo(() => {
     const from = new Date(Date.UTC(1950, 0, 1));
     const to = new Date();
     return [...lunarEclipsesSeen(place, from, to), ...solarEclipsesSeen(place, from, to)].sort((a, b) => b.date - a.date);
-  }, [place.latitude, place.longitude]);
+  }, [place]);
   const shown = showAll ? eclipses : eclipses.slice(0, 12);
 
   return (

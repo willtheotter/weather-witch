@@ -8,7 +8,6 @@ import {
   Cell,
   ComposedChart,
   Line,
-  ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
   Scatter,
