@@ -3,6 +3,8 @@
 # The API Worker has its own config in worker/wrangler.toml.
 name = "weather-witch"
 compatibility_date = "2025-09-01"
+# Writes link-preview tags (Open Graph) for shared links to a place.
+main = "site/worker.js"
 
 routes = [
   { pattern = "weatherwitch.app", custom_domain = true },
@@ -11,4 +13,8 @@ routes = [
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
 not_found_handling = "single-page-application"
+# Only the page itself goes through the Worker; every other file is served
+# straight from the assets.
+run_worker_first = ["/", "/index.html"]

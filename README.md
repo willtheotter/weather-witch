@@ -152,6 +152,13 @@ cd worker && npm run deploy   # publishes the API Worker
 values are built into the site. The site's config is `wrangler.site.toml`; the API's is
 `worker/wrangler.toml`.
 
+The site runs a small Worker (`site/worker.js`) in front of the built files. For a shared link to a
+place it writes the page title, description and Open Graph tags, so link previews in Slack, iMessage
+and social apps name the place. Only `/` goes through it; every other file is served directly. To try
+it locally: `npm run build`, then `worker/node_modules/.bin/wrangler dev --config wrangler.site.toml`.
+The app icons and the preview image (`public/og-image.png`) are rendered from `public/icon.svg` by
+`node scripts/make-icons.mjs`.
+
 ### Load NOAA storm history
 
 ```bash

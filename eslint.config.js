@@ -1,6 +1,6 @@
-// ESLint for the web app: the browser code in src/, the service worker, and
-// the Node scripts. The Worker in worker/ is its own package and isn't linted
-// here.
+// ESLint for the web app: the browser code in src/, the service worker, the
+// site Worker in site/, and the Node scripts. The API Worker in worker/ is
+// its own package and isn't linted here.
 import js from '@eslint/js';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
@@ -45,6 +45,16 @@ export default [
   {
     files: ['public/sw.js'],
     languageOptions: { sourceType: 'script', globals: globals.serviceworker },
+  },
+
+  // The site Worker (Cloudflare Workers runtime).
+  {
+    files: ['site/**/*.js'],
+    languageOptions: { globals: { ...globals.serviceworker, HTMLRewriter: 'readonly' } },
+  },
+  {
+    files: ['site/**/*.test.js'],
+    languageOptions: { globals: globals.node },
   },
 
   // Node scripts and config.
