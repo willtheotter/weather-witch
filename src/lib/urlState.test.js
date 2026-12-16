@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { readUrlState } from './urlState.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { readUrlState, writeUrlState } from './urlState.js';
 import { normalizeTab } from '../components/TimeNav.jsx';
 
 const LA = 'name=Los+Angeles&admin1=California&country=United+States&cc=US&lat=34.0522&lon=-118.2437';
@@ -33,5 +33,45 @@ describe('readUrlState', () => {
     const s = readUrlState('?lat=123&lon=0&units=kelvin');
     expect(s.place).toBeNull();
     expect(s.units).toBeNull();
+  });
+});
+
+describe('writeUrlState', () => {
+  let written;
+  beforeEach(() => {
+    written = null;
+    globalThis.window = {
+      location: { pathname: '/' },
+      history: { replaceState: (_state, _title, url) => (written = url) },
+    };
+  });
+  afterEach(() => {
+    delete globalThis.window;
+  });
+
+  const denver = { name: 'Denver', admin1: 'Colorado', country: 'United States', countryCode: 'US', latitude: 39.739236, longitude: -104.984862 };
+
+  it('writes every shared-link parameter', () => {
+    writeUrlState({ place: denver, tab: 'hazards', units: 'metric' });
+    expect(written).toBe('/?name=Denver&admin1=Colorado&country=United+States&cc=US&lat=39.7392&lon=-104.9849&tab=hazards&units=metric');
+  });
+
+  it('round-trips through readUrlState', () => {
+    writeUrlState({ place: denver, tab: 'forecast', units: 'imperial' });
+    const back = readUrlState(written.slice(1));
+    expect(back.place).toMatchObject({ name: 'Denver', admin1: 'Colorado', country: 'United States', countryCode: 'US', latitude: 39.7392, longitude: -104.9849 });
+    expect(back.tab).toBe('forecast');
+    expect(back.units).toBe('imperial');
+  });
+
+  it('leaves out region and country when a place has none', () => {
+    writeUrlState({ place: { name: 'Here', latitude: 1, longitude: 2 }, tab: 'now', units: 'imperial' });
+    expect(written).toBe('/?name=Here&lat=1.0000&lon=2.0000&tab=now&units=imperial');
+  });
+
+  it('keeps sky-preview parameters only while previewing', () => {
+    writeUrlState({ place: denver, tab: 'now', units: 'imperial', keep: '?sky=storm&time=night&junk=1' });
+    expect(written).toMatch(/^\/\?sky=storm&time=night&name=Denver/);
+    expect(written).not.toContain('junk');
   });
 });
