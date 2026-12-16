@@ -647,3 +647,47 @@ html:not([data-sky]) .app :is(.now > .reading-card, .now > .sky-reading, .foreca
 .timeline-era-head h3 {
   font-size: 1.6rem;
 }
+
+/* Phones: the wordmark and every control don't fit on one line at 375px.
+   Let the controls wrap under each other on the right, and keep the search
+   row (with "Use my location") inside the screen. */
+@media (max-width: 520px) {
+  .masthead {
+    gap: 0.75rem 1rem;
+  }
+
+  .wordmark {
+    font-size: 1.4rem;
+  }
+
+  .masthead-controls {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.4rem 0.6rem;
+    min-width: 0;
+  }
+
+  .search-row {
+    gap: 0.5rem;
+  }
+
+  /* Four short section links: wrap them rather than hide "Learn" off-screen. */
+  .more-tabs {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    column-gap: 1.25rem;
+  }
+}
+
+/* Long link-buttons (like "Notify me about alerts…") wrap instead of
+   widening the page, and the Present grid never grows past the screen. */
+.notify .link-button {
+  white-space: normal;
+  text-align: left;
+}
+
+@media (max-width: 760px) {
+  .now {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

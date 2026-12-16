@@ -975,3 +975,13 @@
     transition: none;
   }
 }
+
+/* Phones: layer buttons and map actions wrap inside the screen. */
+.layer-group {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.map-actions {
+  flex-wrap: wrap;
+}
