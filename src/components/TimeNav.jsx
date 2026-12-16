@@ -1,28 +1,8 @@
 // The main navigation: three time cards (what was, what is, what will be) and
 // a row for everything else.
-export const TIME_TABS = [
-  { id: 'past', label: 'Past', motto: 'What was', glyph: '☾' },
-  { id: 'now', label: 'Present', motto: 'What is', glyph: '○' },
-  { id: 'forecast', label: 'Future', motto: 'What will be', glyph: '☽' },
-];
+import { MORE_TABS, TIME_TABS, timeOf } from '../lib/tabs.js';
 
-export const MORE_TABS = [
-  { id: 'maps', label: 'Maps' },
-  { id: 'hazards', label: 'Natural Disasters' },
-  { id: 'earth', label: 'Environment' },
-  { id: 'learn', label: 'Learn' },
-];
-
-export const ALL_TABS = [...TIME_TABS, ...MORE_TABS];
-
-// Old links (?tab=fire) still land somewhere sensible.
-const ALIASES = { fire: 'hazards', present: 'now', future: 'forecast', environment: 'earth', disasters: 'hazards' };
-export const normalizeTab = (id) => {
-  const t = ALIASES[id] ?? id;
-  return ALL_TABS.some((x) => x.id === t) ? t : 'now';
-};
-
-export const timeOf = (tab) => (tab === 'past' ? 'past' : tab === 'now' ? 'present' : tab === 'forecast' ? 'future' : 'other');
+export { ALL_TABS, MORE_TABS, TIME_TABS, normalizeTab, timeOf } from '../lib/tabs.js';
 
 export default function TimeNav({ tab, onTab }) {
   return (
