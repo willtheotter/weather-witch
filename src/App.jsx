@@ -65,11 +65,14 @@ export default function App() {
   const time = timeOf(tab);
   const timeColors = useMemo(() => pageColors(colors, time, theme), [colors, time, theme]);
 
+  // Sky-preview parameters stay in the link only while previewing, so ending
+  // a preview also clears ?sky=… from the address bar.
+  const keepPreview = previewScene ? preview : null;
   useEffect(() => {
     setStoredPlace(place);
     setStoredUnits(units);
-    writeUrlState({ place, tab, units, keep: previewScene ? preview : null });
-  }, [place, tab, units, setStoredPlace, setStoredUnits]);
+    writeUrlState({ place, tab, units, keep: keepPreview });
+  }, [place, tab, units, keepPreview, setStoredPlace, setStoredUnits]);
 
   // Tab title and description follow the place, page and current weather.
   const current = weather.forecast.data?.current;
