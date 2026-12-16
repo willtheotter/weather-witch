@@ -1,0 +1,24 @@
+/* Disaster history. */
+
+.disaster-cards {
+  margin: 1rem 0 0.5rem;
+}
+
+.disaster-cards .hazard-tile {
+  border-left-width: 3px;
+}
+
+.disaster-ranked .event-name {
+  font-family: var(--display);
+  font-size: 1.05rem;
+}
+
+.disaster-overview h3,
+.storm-records h3 {
+  margin-top: 2rem;
+}
+
+.storm-records .map,
+.world-record .map {
+  margin: 1rem 0;
+}

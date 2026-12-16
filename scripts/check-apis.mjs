@@ -97,6 +97,9 @@ await check('Hazards', 'USGS earthquakes (week)', 'https://earthquake.usgs.gov/e
 await check('Hazards', 'NWS river forecasts (LA)', `https://mapservices.weather.noaa.gov/eventdriven/rest/services/water/riv_gauges/MapServer/15/query?where=1%3D1&geometry=${BOX.west},${BOX.south},${BOX.east},${BOX.north}&geometryType=esriGeometryEnvelope&inSR=4326&outFields=gaugelid,status&returnGeometry=false&f=json`, {
   note: (b) => count(b.features?.length, 'forecast points'),
 });
+await check('Hazards', 'NASA EONET world events', 'https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30&limit=50', {
+  note: (b) => count(b.events?.length, 'open events (first 50)'),
+});
 await check('Hazards', 'RainViewer radar index', 'https://api.rainviewer.com/public/weather-maps.json', { note: (b) => count(b.radar?.past?.length, 'radar frames') });
 
 // ---------- Map tiles (zoom 6 tile over Southern California) ----------

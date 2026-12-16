@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { getEnso, getSeasonalOutlook } from '../api/outlooks.js';
+import { ensoImpactFor, getEnso, getSeasonalOutlook } from '../api/outlooks.js';
 import { hasBackend } from '../api/backend.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { ensoComposites } from '../lib/climate.js';
@@ -27,6 +27,7 @@ export default function SeasonOutlook({ place, weather }) {
 
   const current = enso.data?.current;
   const phase = current?.phase;
+  const impact = ensoImpactFor(place, phase);
   const match = phase && composites?.phases?.[phase];
   const precipText = describeOutlook(outlook.data?.precipitation, 'precipitation');
   const tempText = describeOutlook(outlook.data?.temperature, 'temperatures');
@@ -43,6 +44,11 @@ export default function SeasonOutlook({ place, weather }) {
             ` In the ${match.count} ${phase === 'Neutral' ? 'neutral' : phase} winters since ${composites.firstYear}, ${place.name} averaged ${round(
               match.percentOfMean
             )}% of its usual season rain, and ${match.belowMedian} of ${match.count} were drier than a typical year.`}
+        </p>
+      )}
+      {impact && (
+        <p>
+          <strong>What it usually means here:</strong> in {impact.region}, {phase} {impact.text}.
         </p>
       )}
       {composites && (
@@ -74,7 +80,7 @@ export default function SeasonOutlook({ place, weather }) {
       {(enso.loading || weather.climate.loading) && hasBackend && <p className="status">Comparing past winters…</p>}
       <p className="aside">
         El Niño and La Niña tilt the odds; they don’t decide a season. Phases here use December–February index values,
-        a simplification of NOAA’s official definition.
+        a simplification of NOAA’s official definition{place.latitude < 0 ? ', and December–February is summer in the Southern Hemisphere' : ''}.
       </p>
     </section>
   );

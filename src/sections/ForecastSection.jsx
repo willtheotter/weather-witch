@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { UNIT_SYSTEMS } from '../config.js';
 import { describeWeather } from '../utils/weatherCodes.js';
@@ -9,6 +10,13 @@ import EnsemblePanel from '../components/EnsemblePanel.jsx';
 import SantaAnaOutlook from '../components/SantaAnaOutlook.jsx';
 import TrackRecord, { biasByLead } from '../components/TrackRecord.jsx';
 import SeasonOutlook from '../components/SeasonOutlook.jsx';
+import WitchReading from '../components/WitchReading.jsx';
+import BestTimePlanner from '../components/BestTimePlanner.jsx';
+import { TimelineTeaser } from '../components/ForecastTimeline.jsx';
+
+const SkyAhead = lazy(() => import('../components/sky/SkyAhead.jsx'));
+const ConstellationsAhead = lazy(() => import('../components/sky/ConstellationsAhead.jsx'));
+const AlmanacSheet = lazy(() => import('../components/almanac/AlmanacSheet.jsx'));
 import { getTrackRecord } from '../api/backend.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { usePersistentState } from '../hooks/usePersistentState.js';
@@ -30,7 +38,7 @@ function HourTooltip({ active, payload, unit }) {
 
 const CONFIDENCE_MARK = { high: '●●●', medium: '●●○', low: '●○○', limited: '○○○' };
 
-export default function ForecastSection({ place, units, weather, colors }) {
+export default function ForecastSection({ place, units, weather, colors, onOpenTimeline }) {
   const { forecast, confidence, models, ensemble, ensembleDays } = weather;
   const u = UNIT_SYSTEMS[units];
   const track = useAsync(() => getTrackRecord(place), [place.latitude, place.longitude]);
@@ -59,6 +67,8 @@ export default function ForecastSection({ place, units, weather, colors }) {
 
   return (
     <section className="forecast" aria-label="Forecast">
+      <WitchReading place={place} weather={weather} units={units} />
+
       <section aria-label="Next 48 hours">
       <h2>Next 48 hours</h2>
       <div className="chart">
@@ -79,6 +89,8 @@ export default function ForecastSection({ place, units, weather, colors }) {
         <span className="key-swatch" style={{ background: colors.rain }} /> Chance of rain
       </p>
       </section>
+
+      <BestTimePlanner forecast={forecast.data} units={units} />
 
       <section aria-label="Next 16 days">
       <h2>Next 16 days</h2>
@@ -133,9 +145,18 @@ export default function ForecastSection({ place, units, weather, colors }) {
       <ModelCheck confidence={confidence} models={models} units={units} />
       </section>
       <EnsemblePanel ensemble={ensemble} days={ensembleDays} units={units} colors={colors} />
+      {/* Local winds for this region: Santa Ana, Diablo, Chinook, mistral… (nothing where none apply). */}
       <SantaAnaOutlook place={place} />
       <TrackRecord track={track} units={units} adjust={adjust} onAdjust={setAdjust} />
       <SeasonOutlook place={place} weather={weather} />
+      <Suspense fallback={<p className="status">Charting the stars ahead…</p>}>
+        <SkyAhead place={place} forecast={forecast.data} />
+        <ConstellationsAhead place={place} forecast={forecast.data} />
+      </Suspense>
+      <Suspense fallback={<p className="status">Setting the almanac’s type…</p>}>
+        <AlmanacSheet place={place} units={units} weather={weather} />
+      </Suspense>
+      {onOpenTimeline && <TimelineTeaser onOpen={onOpenTimeline} />}
     </section>
   );
 }

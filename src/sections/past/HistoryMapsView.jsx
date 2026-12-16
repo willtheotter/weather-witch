@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import BaseTiles from '../../maps/BaseTiles.jsx';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CircleMarker, GeoJSON, MapContainer, Polyline, Tooltip as MapTooltip } from 'react-leaflet';
@@ -7,12 +7,29 @@ import { describeFire } from '../../api/fires.js';
 import { hasBackend } from '../../api/backend.js';
 import { DROUGHT_LEVELS } from '../../api/drought.js';
 import { useAsync } from '../../hooks/useAsync.js';
+import { getQuakeHistory } from '../../api/quakes.js';
+import { getDisasterHistory } from '../../api/disasters.js';
+import { summarizeEpisodes } from '../../lib/disasters.js';
+import DisasterOverview from './DisasterOverview.jsx';
+import StormRecords from './StormRecords.jsx';
+import WorldRecord from './WorldRecord.jsx';
+import './disasters.css';
 
+// Which history views make sense here: hurricanes only where they happen,
+// US-only archives only in the US, earthquakes and the overview everywhere.
 const MODES = [
-  { id: 'fires', label: 'Wildfires' },
-  { id: 'storms', label: 'Hurricanes' },
-  { id: 'drought', label: 'Drought' },
+  { id: 'overview', label: 'Overview', available: () => true, fixed: true },
+  { id: 'fires', label: 'Wildfires', hazard: 'wildfire', available: (r) => r.coverage.firePerimeters },
+  { id: 'storms', label: 'Hurricanes', hazard: 'hurricane', available: (r) => r.hazards.some((h) => h.id === 'hurricane') },
+  { id: 'tornado', label: 'Tornadoes', hazard: 'tornado', available: (r) => r.us, records: ['tornado'] },
+  { id: 'flood', label: 'Floods', hazard: 'flood', available: (r) => r.us, records: ['flood'] },
+  { id: 'heatcold', label: 'Heat and cold', hazard: ['heat', 'winter'], available: (r) => r.us, records: ['heat', 'winter'] },
+  { id: 'severe', label: 'Wind and hail', hazard: 'tornado', available: (r) => r.us, records: ['storm'] },
+  { id: 'quakes', label: 'Earthquakes', hazard: 'quakes', available: () => true },
+  { id: 'drought', label: 'Drought', hazard: 'drought', available: (r) => r.coverage.droughtMonitor },
+  { id: 'world', label: 'Worldwide record', available: (r) => !r.us },
 ];
+const LEVEL = { high: 3, medium: 2, low: 1 };
 const CATEGORY_COLORS = ['#7fb8d8', '#f1d36b', '#f0a54a', '#e8743a', '#d6402b', '#9b1d48'];
 
 function BaseMap({ place, theme, colors, zoom = 8, children }) {
@@ -179,21 +196,122 @@ function DroughtHistory({ place, colors }) {
   );
 }
 
-export default function HistoryMapsView({ place, theme, colors }) {
-  const [mode, setMode] = useState('fires');
+function QuakeHistory({ place, theme, colors, units }) {
+  const quakes = useAsync(() => getQuakeHistory(place), [place.latitude, place.longitude]);
+  const list = quakes.data ?? [];
+  const imperial = units === 'imperial';
+  const year = (ms) => new Date(ms).getUTCFullYear();
+  return (
+    <>
+      <BaseMap place={place} theme={theme} colors={colors} zoom={6}>
+        {list.map((q) => (
+          <CircleMarker
+            key={q.id}
+            center={[q.latitude, q.longitude]}
+            radius={Math.max(4, (q.mag - 4) * 6)}
+            pathOptions={{ color: 'rgba(0,0,0,0.5)', weight: 1, fillColor: '#e0302b', fillOpacity: 0.45 }}
+          >
+            <MapTooltip>
+              M{q.mag.toFixed(1)}, {year(q.time)}: {q.place}
+            </MapTooltip>
+          </CircleMarker>
+        ))}
+      </BaseMap>
+      {quakes.loading && <p className="status">Searching the USGS catalog back to 1900…</p>}
+      {quakes.error && <p className="aside">Earthquake history is unavailable right now.</p>}
+      {quakes.data && !list.length && (
+        <p className="aside">No magnitude 5 or larger earthquakes on record within {imperial ? '190 miles' : '300 km'} since 1900.</p>
+      )}
+      {list.length > 0 && (
+        <>
+          <p className="history-lead">
+            The strongest earthquake on record within {imperial ? '190 miles' : '300 km'} was magnitude {list[0].mag.toFixed(1)} in{' '}
+            {year(list[0].time)}, {list[0].place}.
+          </p>
+          <ol className="storm-list">
+            {list.slice(0, 12).map((q) => (
+              <li key={q.id}>
+                <a href={q.url} target="_blank" rel="noreferrer">
+                  M{q.mag.toFixed(1)} ({year(q.time)})
+                </a>{' '}
+                <span className="aside">{q.place}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      <p className="aside">Magnitude 5 and larger since 1900, from the USGS earthquake catalog. Older records are less complete.</p>
+    </>
+  );
+}
+
+export default function HistoryMapsView({ place, theme, colors, region, units }) {
+  // Show the views that work here; after the overview, in the order this region's hazards matter.
+  const modes = useMemo(() => {
+    if (!region) return MODES.filter((m) => m.id !== 'world');
+    const rank = (m) => {
+      const ids = Array.isArray(m.hazard) ? m.hazard : [m.hazard];
+      return Math.max(0, ...ids.map((id) => LEVEL[region.hazards.find((h) => h.id === id)?.level] ?? 0));
+    };
+    const available = MODES.filter((m) => m.available(region));
+    return [...available.filter((m) => m.fixed), ...available.filter((m) => !m.fixed).sort((a, b) => rank(b) - rank(a))];
+  }, [region]);
+  const [mode, setMode] = useState('overview');
+  useEffect(() => {
+    if (!modes.some((m) => m.id === mode)) setMode('overview');
+  }, [modes, mode]);
+
+  // Loaded once and shared by the overview and the storm-record views.
+  const us = region ? region.us : true;
+  const records = useAsync(() => (us ? getDisasterHistory(place) : Promise.resolve(null)), [place.latitude, place.longitude, us]);
+  const summary = useMemo(() => summarizeEpisodes(records.data?.episodes), [records.data]);
+  const quakes = useAsync(() => getQuakeHistory(place).catch(() => null), [place.latitude, place.longitude]);
+  const tracks = useAsync(() => (hasBackend && modes.some((m) => m.id === 'storms') ? getTracksNear(place).catch(() => null) : Promise.resolve(null)), [place.latitude, place.longitude, modes]);
+  const current = modes.find((m) => m.id === mode) ?? modes[0];
+
   return (
     <div className="history-maps">
-      <h2>Fire, storm and drought history near {place.name}</h2>
-      <div className="segmented" role="group" aria-label="History layer">
-        {MODES.map((m) => (
-          <button key={m.id} type="button" aria-pressed={m.id === mode} onClick={() => setMode(m.id)}>
+      <h2>Disaster history near {place.name}</h2>
+      <div className="segmented segmented-wrap" role="group" aria-label="History view">
+        {modes.map((m) => (
+          <button key={m.id} type="button" aria-pressed={m.id === current.id} onClick={() => setMode(m.id)}>
             {m.label}
           </button>
         ))}
       </div>
-      {mode === 'fires' && <FireHistory place={place} theme={theme} colors={colors} />}
-      {mode === 'storms' && <StormHistory place={place} theme={theme} colors={colors} />}
-      {mode === 'drought' && <DroughtHistory place={place} colors={colors} />}
+      {current.id === 'overview' && (
+        <DisasterOverview
+          place={place}
+          units={units}
+          colors={colors}
+          summary={summary}
+          quakes={quakes.data}
+          tracks={tracks.data}
+          loading={records.loading || quakes.loading}
+          onMode={(id) => setMode(modes.some((m) => m.id === id) ? id : 'overview')}
+        />
+      )}
+      {current.records && (
+        <StormRecords
+          place={place}
+          units={units}
+          theme={theme}
+          colors={colors}
+          episodes={records.data?.episodes}
+          kinds={current.records}
+          title={current.label}
+          loading={records.loading}
+          error={records.error}
+        />
+      )}
+      {current.id === 'fires' && <FireHistory place={place} theme={theme} colors={colors} />}
+      {current.id === 'storms' && <StormHistory place={place} theme={theme} colors={colors} />}
+      {current.id === 'quakes' && <QuakeHistory place={place} theme={theme} colors={colors} units={units} />}
+      {current.id === 'drought' && <DroughtHistory place={place} colors={colors} />}
+      {current.id === 'world' && <WorldRecord place={place} theme={theme} colors={colors} />}
+      {records.data?.truncated && current.records && (
+        <p className="aside">This area has so many records that only the 3,000 most severe are shown.</p>
+      )}
     </div>
   );
 }

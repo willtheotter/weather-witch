@@ -59,3 +59,31 @@ export function intensityLabel(value) {
   const [, roman, words] = INTENSITY.find(([min]) => value >= min - 0.5);
   return `${roman} (${words.toLowerCase()})`;
 }
+
+/**
+ * The largest earthquakes within radiusKm since 1900 (USGS catalog, worldwide),
+ * strongest first.
+ */
+export async function getQuakeHistory(place, { radiusKm = 300, minMagnitude = 5, limit = 40 } = {}) {
+  const data = await getJSON(
+    'https://earthquake.usgs.gov/fdsnws/event/1/query',
+    {
+      format: 'geojson',
+      starttime: '1900-01-01',
+      latitude: place.latitude.toFixed(3),
+      longitude: place.longitude.toFixed(3),
+      maxradiuskm: radiusKm,
+      minmagnitude: minMagnitude,
+      orderby: 'magnitude',
+      limit,
+    },
+    { ttl: 24 * 60 * 60 * 1000, retries: 1 }
+  );
+  return (data.features ?? [])
+    .map((f) => {
+      const p = f.properties ?? {};
+      const [lon, lat, depthKm] = f.geometry?.coordinates ?? [];
+      return { id: f.id, mag: p.mag, place: p.place, time: p.time, url: p.url, depthKm, latitude: lat, longitude: lon };
+    })
+    .filter((q) => Number.isFinite(q.mag) && Number.isFinite(q.latitude));
+}

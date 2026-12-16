@@ -9,9 +9,12 @@ import { handleDroughtHistory, handleTracksNear } from './history.js';
 import { handleEnso, handleOutlook } from './outlooks.js';
 import { handleGetPlaces, handlePutPlaces } from './places.js';
 import { handleProxy } from './proxy.js';
-import { handleReading } from './reading.js';
-import { handleVerification, runDailyTracking } from './tracking.js';
+import { handleAlertHistory, handleVerification, runDailyTracking } from './tracking.js';
+import { handlePush } from './push.js';
+import { runAlertWatch } from './alertWatch.js';
 import { handleMaps } from './maps.js';
+import { handleTropical } from './tropical.js';
+import { handleDisasterHistory } from './disasterHistory.js';
 
 const ROUTES = {
   '/co2': handleCo2,
@@ -22,9 +25,10 @@ const ROUTES = {
   '/events/on-this-day': handleEventsOnThisDay,
   '/fires/hotspots': handleHotspots,
   '/outlook': handleOutlook,
-  '/reading': handleReading,
   '/tracks/near': handleTracksNear,
   '/verification': handleVerification,
+  '/alerts/history': handleAlertHistory,
+  '/disasters/history': handleDisasterHistory,
 };
 
 async function route(request, env, ctx) {
@@ -37,10 +41,10 @@ async function route(request, env, ctx) {
       db: Boolean(env.DB),
       keys: {
         airnow: Boolean(env.AIRNOW_API_KEY),
-        anthropic: Boolean(env.ANTHROPIC_API_KEY),
         clerk: Boolean(env.CLERK_SECRET_KEY),
         firms: Boolean(env.FIRMS_MAP_KEY),
         openMeteo: Boolean(env.OPEN_METEO_API_KEY),
+        push: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
         usgs: Boolean(env.USGS_API_KEY),
       },
     });
@@ -52,6 +56,10 @@ async function route(request, env, ctx) {
   }
 
   if (pathname.startsWith('/om/')) return handleProxy(request, env, ctx);
+
+  if (pathname === '/tropical') return handleTropical(request, env, ctx);
+
+  if (pathname.startsWith('/push/')) return handlePush(request, env);
 
   if (pathname === '/places') {
     return request.method === 'GET' ? handleGetPlaces(request, env) : handlePutPlaces(request, env);
@@ -77,8 +85,17 @@ export default {
     }
   },
 
-  // Daily job: scores yesterday's predictions against what happened.
+  // Scheduled jobs (see [triggers] in wrangler.toml):
+  //   "0 14 * * *"    daily: scores past forecasts against what happened
+  //   "*/15 * * * *"  every 15 minutes: alerts and air quality for push
+  //                   notifications (and, on the hour, alert history for
+  //                   every tracked place)
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runDailyTracking(env));
+    if (event.cron === '0 14 * * *') {
+      ctx.waitUntil(runDailyTracking(env));
+      return;
+    }
+    const onTheHour = new Date(event.scheduledTime).getUTCMinutes() === 0;
+    ctx.waitUntil(runAlertWatch(env, { includeTracked: onTheHour }));
   },
 };

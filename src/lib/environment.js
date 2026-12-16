@@ -205,3 +205,68 @@ export function stripeColor(z) {
   }
   return `rgb(${Math.round(247 - 50 * t)}, ${Math.round(247 - 200 * t)}, ${Math.round(247 - 210 * t)})`;
 }
+
+/** Daily worst AQI from an hourly series: [{ date, aqi }] (dates before `today` only). */
+export function dailyMaxAqi(hourly, today) {
+  const byDay = new Map();
+  hourly?.time?.forEach((t, i) => {
+    const day = t.slice(0, 10);
+    const v = hourly.us_aqi?.[i];
+    if (day >= today || !isNum(v)) return;
+    byDay.set(day, Math.max(byDay.get(day) ?? 0, v));
+  });
+  return [...byDay.entries()].map(([date, aqi]) => ({ date, aqi }));
+}
+
+/** Counts of good, moderate and unhealthy days, and the worst day. */
+export function aqiSummary(days) {
+  if (!days.length) return null;
+  const worst = days.reduce((a, d) => (d.aqi > a.aqi ? d : a));
+  return {
+    days: days.length,
+    good: days.filter((d) => d.aqi <= 50).length,
+    moderate: days.filter((d) => d.aqi > 50 && d.aqi <= 100).length,
+    unhealthy: days.filter((d) => d.aqi > 100).length,
+    worst,
+  };
+}
+
+/** Sea temperature now against about 30 days ago (same units as the input). */
+export function seaTrend(hourly, nowIso) {
+  const sst = hourly?.sea_surface_temperature;
+  if (!sst) return null;
+  const i = hourly.time.findIndex((t) => t >= nowIso);
+  const now = sst[i >= 0 ? i : sst.length - 1];
+  const first = sst.findIndex(isNum);
+  if (!isNum(now) || first < 0) return null;
+  const days = Math.round((Date.parse(hourly.time[i >= 0 ? i : sst.length - 1]) - Date.parse(hourly.time[first])) / 86400000);
+  return days >= 7 ? { now, then: sst[first], change: now - sst[first], days } : null;
+}
+
+/** This year so far against the same dates in 1991–2020 (°C, from the stored record). */
+export function yearToDateAnomaly(record) {
+  if (!record?.dates?.length) return null;
+  const last = record.dates[record.dates.length - 1];
+  const year = Number(last.slice(0, 4));
+  const endMd = last.slice(5, 10);
+  const mean = (i) => (isNum(record.tmax[i]) && isNum(record.tmin[i]) ? (record.tmax[i] + record.tmin[i]) / 2 : null);
+  let now = 0;
+  let nowN = 0;
+  let base = 0;
+  let baseN = 0;
+  record.dates.forEach((date, i) => {
+    const y = Number(date.slice(0, 4));
+    if (date.slice(5, 10) > endMd) return;
+    const m = mean(i);
+    if (m === null) return;
+    if (y === year) {
+      now += m;
+      nowN += 1;
+    } else if (y >= 1991 && y <= 2020) {
+      base += m;
+      baseN += 1;
+    }
+  });
+  if (nowN < 30 || baseN < 30 * 20) return null;
+  return { year, through: last, anomaly: now / nowN - base / baseN, days: nowN };
+}

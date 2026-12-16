@@ -8,6 +8,7 @@ import { fosbergIndex, fireRating } from './fireWeather.js';
 import { fromMph, toF, toMph } from './units.js';
 import { currentHourIndex, whenLabel, windowLabel } from './time.js';
 import { dayName, formatClock, round } from '../utils/format.js';
+import { hourMatches, windEventsFor } from './windEvents.js';
 
 export const REGIONS = {
   socal: {
@@ -58,6 +59,33 @@ export function santaAna(forecast, units) {
       h.time[hits[0]],
       h.time[hits[hits.length - 1]]
     )}.`,
+  };
+}
+
+/** Any named local wind (Santa Ana, Diablo, Chinook…) over the next three days. */
+export function windEvent(forecast, units, event) {
+  const h = forecast.hourly;
+  const u = UNIT_SYSTEMS[units];
+  const hits = nextHours(forecast, 72).filter((i) =>
+    hourMatches(event, {
+      dir: h.wind_direction_10m[i],
+      gustMph: toMph(h.wind_gusts_10m[i], units),
+      rh: h.relative_humidity_2m[i],
+    })
+  );
+  const base = { id: event.id, title: event.name };
+  if (hits.length < 3) return { ...base, level: 'none', summary: `No ${event.name.replace(/^The /, '').toLowerCase()} pattern in the next three days.` };
+  const maxGustMph = Math.max(...hits.map((i) => toMph(h.wind_gusts_10m[i], units)));
+  const minRh = Math.min(...hits.map((i) => h.relative_humidity_2m[i]));
+  const dry = event.rhMax !== null;
+  return {
+    ...base,
+    level: maxGustMph >= 50 || (dry && minRh <= 10) ? 'high' : 'moderate',
+    startTime: h.time[hits[0]],
+    summary: `${dry ? 'Dry winds' : 'Winds'} gusting to ${round(fromMph(maxGustMph, units))} ${u.wind}${dry ? `, humidity as low as ${minRh}%` : ''}, ${windowLabel(
+      h.time[hits[0]],
+      h.time[hits[hits.length - 1]]
+    )}. ${event.what}`,
   };
 }
 
@@ -179,7 +207,8 @@ export function heatAndFreeze(forecast, units) {
 /** All signals that apply to this place, most important first. */
 export function detectSignals(place, forecast, units, alerts = []) {
   const signals = [];
-  if (inRegion(place, 'socal')) signals.push(santaAna(forecast, units));
+  // Named local winds for this region (Santa Ana in SoCal, Chinook on the Front Range…).
+  for (const event of windEventsFor(place)) signals.push(event.id === 'santa-ana' ? santaAna(forecast, units) : windEvent(forecast, units, event));
   signals.push(fireWeather(forecast, units));
   if (inRegion(place, 'californiaCoast')) signals.push(marineLayer(forecast));
   if (inRegion(place, 'greatLakes')) signals.push(lakeEffect(forecast, units));

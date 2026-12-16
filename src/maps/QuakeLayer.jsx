@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { CircleMarker, Tooltip } from 'react-leaflet';
+import L from 'leaflet';
+import { CircleMarker, Marker, Tooltip } from 'react-leaflet';
 import { getQuakes, quakeAge, quakeRadius } from '../api/quakes.js';
 import { useAsync } from '../hooks/useAsync.js';
 
@@ -9,6 +10,8 @@ const ago = (time) => {
   const hours = Math.round(minutes / 60);
   return hours < 48 ? `${hours} hr ago` : `${Math.round(hours / 24)} days ago`;
 };
+
+const ripple = L.divIcon({ className: 'quake-ripple', html: '<span></span><span></span>', iconSize: [60, 60], iconAnchor: [30, 30] });
 
 /** USGS earthquakes: size by magnitude, color by age. */
 export default function QuakeLayer({ imperial, onStatus, onSelect, selectedId }) {
@@ -21,7 +24,12 @@ export default function QuakeLayer({ imperial, onStatus, onSelect, selectedId })
     onStatus?.({ loading: quakes.loading, error: quakes.error, count: list.length, strongest, items: list });
   }, [onStatus, quakes.data, quakes.loading, quakes.error]);
 
-  return (quakes.data ?? []).map((q) => {
+  const recent = (quakes.data ?? []).filter((q) => Date.now() - q.time < 3.6e6);
+  const ripples = recent.map((q) => (
+    <Marker key={`ripple-${q.id}`} position={[q.latitude, q.longitude]} icon={ripple} interactive={false} keyboard={false} />
+  ));
+
+  const dots = (quakes.data ?? []).map((q) => {
     const age = quakeAge(q.time);
     const depth = imperial ? `${Math.round(q.depthKm * 0.621)} mi` : `${Math.round(q.depthKm)} km`;
     return (
@@ -46,4 +54,11 @@ export default function QuakeLayer({ imperial, onStatus, onSelect, selectedId })
       </CircleMarker>
     );
   });
+
+  return (
+    <>
+      {dots}
+      {ripples}
+    </>
+  );
 }

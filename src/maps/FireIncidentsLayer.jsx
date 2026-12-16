@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
-import { CircleMarker, Polyline, Tooltip } from 'react-leaflet';
+import { useEffect, useMemo } from 'react';
+import L from 'leaflet';
+import { CircleMarker, Marker, Polyline, Tooltip } from 'react-leaflet';
+import { useLeafletContext } from '@react-leaflet/core';
 import { getActiveIncidents } from '../api/wildfire.js';
 import { getFireOutlook } from '../api/fireOutlook.js';
 import { useAsync } from '../hooks/useAsync.js';
@@ -8,6 +10,16 @@ import { compass } from '../utils/format.js';
 import { useViewData } from './useViewData.js';
 
 export const FIRE_MIN_ZOOM = 4;
+
+// A soft, slowly breathing glow behind large fires that aren't contained yet.
+const glowCache = new Map();
+function glowIcon(acres) {
+  const size = Math.round(Math.min(90, 30 + Math.sqrt(acres) / 4));
+  if (!glowCache.has(size)) {
+    glowCache.set(size, L.divIcon({ className: 'fire-glow', html: '<span></span>', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }));
+  }
+  return glowCache.get(size);
+}
 
 function loadInView(view) {
   const lat = (view.north + view.south) / 2;
@@ -18,6 +30,9 @@ function loadInView(view) {
 
 /** Arrow showing where the wind will push the selected fire over the next 12 hours. */
 function SpreadArrow({ fire, spread }) {
+  // SVG so the dashes can move with CSS, which makes the arrow read as motion.
+  const context = useLeafletContext();
+  const svg = useMemo(() => L.svg({ pane: context.pane ?? 'overlayPane' }), [context.pane]);
   if (!spread?.steady) return null;
   const km = 6 + spread.speedMph * 0.8;
   const tip = destination(fire.latitude, fire.longitude, spread.toward, km);
@@ -26,8 +41,14 @@ function SpreadArrow({ fire, spread }) {
   const style = { color: '#ffd23f', weight: 3, opacity: 0.95 };
   return (
     <>
-      <Polyline positions={[[fire.latitude, fire.longitude], tip]} pathOptions={style} interactive={false} />
-      <Polyline positions={[left, tip, right]} pathOptions={style}>
+      <Polyline
+        positions={[[fire.latitude, fire.longitude], tip]}
+        renderer={svg}
+        className="spread-arrow-shaft"
+        pathOptions={{ ...style, dashArray: '10 8' }}
+        interactive={false}
+      />
+      <Polyline positions={[left, tip, right]} renderer={svg} pathOptions={style}>
         <Tooltip>Wind pushing toward the {compass(spread.toward)} over the next 12 hours</Tooltip>
       </Polyline>
     </>
@@ -47,6 +68,11 @@ export default function FireIncidentsLayer({ units, onSelect, selectedId, onStat
 
   return (
     <>
+      {fires
+        .filter((f) => (f.acres ?? 0) >= 1000 && !(f.contained >= 100))
+        .map((f) => (
+          <Marker key={`glow-${f.id}`} position={[f.latitude, f.longitude]} icon={glowIcon(f.acres)} interactive={false} keyboard={false} />
+        ))}
       {fires.map((f) => {
         const isSelected = f.id === selectedId;
         return (

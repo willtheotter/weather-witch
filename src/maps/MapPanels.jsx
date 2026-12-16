@@ -54,6 +54,23 @@ function ScaleLegend({ scale, format, status, what, note }) {
   );
 }
 
+/** A bar under the rain slider: the radar part, the forecast part, and where "now" is. */
+function TimelineSplit({ timeline, index }) {
+  const radarCount = timeline.filter((t) => t.kind === 'radar').length;
+  if (!radarCount || radarCount === timeline.length) return null;
+  const pct = (n) => `${(n / Math.max(timeline.length - 1, 1)) * 100}%`;
+  return (
+    <div className="timeline-split" aria-hidden="true">
+      <span className="timeline-split-radar" style={{ width: pct(radarCount - 1) }}>
+        Radar
+      </span>
+      <span className="timeline-split-forecast">Forecast</span>
+      <span className="timeline-split-now" style={{ left: pct(radarCount - 1) }} />
+      <span className="timeline-split-thumb" style={{ left: pct(index) }} />
+    </div>
+  );
+}
+
 function RainPanel({ rain, status, units }) {
   const { radar, timeline, index, current, setStep, playing, setPlaying } = rain;
   if (radar.loading) return <p className="aside">Loading radar…</p>;
@@ -81,6 +98,7 @@ function RainPanel({ rain, status, units }) {
         />
         <output>{label}</output>
       </div>
+      <TimelineSplit timeline={timeline} index={index} />
       <ScaleLegend
         scale="precipitation"
         format={(v) => `${round(mmToUser(v, units), precipDigits(units))} ${UNIT_SYSTEMS[units].precip}/h`}
@@ -265,11 +283,11 @@ function AlertsPanel({ status }) {
   );
 }
 
-function SampledPanel({ kind, status, hourly, imperial, note }) {
+function SampledPanel({ kind, status, hourly, imperial, note, palette }) {
   return (
     <>
       <TimelineBar times={hourly.times} timeline={hourly.timeline} label={hourLabel} />
-      <Legend rows={legendRows(kind, imperial)} />
+      <Legend rows={legendRows(kind, imperial, palette)} />
       {note && <p className="aside">{note}</p>}
       <p className="aside">
         {status?.loading && 'Sampling the forecast across this view… '}
@@ -280,7 +298,7 @@ function SampledPanel({ kind, status, hourly, imperial, note }) {
   );
 }
 
-function OceanPanel({ status, hourly, imperial, oceanVar, setOceanVar }) {
+function OceanPanel({ status, hourly, imperial, oceanVar, setOceanVar, palette }) {
   return (
     <>
       <div className="segmented" role="group" aria-label="Ocean layer">
@@ -298,6 +316,7 @@ function OceanPanel({ status, hourly, imperial, oceanVar, setOceanVar }) {
         status={status}
         hourly={hourly}
         imperial={imperial}
+        palette={palette}
         note="Ocean forecast from Open-Meteo’s marine models. Cells over land stay empty; the Ocean floor map style pairs well with this layer."
       />
     </>
@@ -355,7 +374,7 @@ function AirPanel({ status }) {
 
 /** The panel for whichever layer is showing. */
 export default function LayerPanel(props) {
-  const { layer, statuses: st, units, imperial, place, rain, hourly, perimeters, drought, water, setWater, oceanVar, setOceanVar } = props;
+  const { layer, statuses: st, units, imperial, place, rain, hourly, perimeters, drought, water, setWater, oceanVar, setOceanVar, palette } = props;
   switch (layer) {
     case 'rain':
       return <RainPanel rain={rain} status={st.rainGrid} units={units} />;
@@ -407,6 +426,7 @@ export default function LayerPanel(props) {
           status={st.fireDanger}
           hourly={hourly}
           imperial={imperial}
+          palette={palette}
           note="How quickly a fire could spread from forecast temperature, humidity and wind (the Fosberg index). It doesn’t account for how dry the vegetation is, so read it alongside red flag warnings in the Alerts layer."
         />
       );
@@ -419,7 +439,7 @@ export default function LayerPanel(props) {
     case 'drought':
       return <DroughtPanel drought={drought} place={place} />;
     case 'ocean':
-      return <OceanPanel status={st.ocean} hourly={hourly} imperial={imperial} oceanVar={oceanVar} setOceanVar={setOceanVar} />;
+      return <OceanPanel status={st.ocean} hourly={hourly} imperial={imperial} oceanVar={oceanVar} setOceanVar={setOceanVar} palette={palette} />;
     case 'quakes':
       return <QuakesPanel status={st.quakes} />;
     default:

@@ -175,7 +175,7 @@ export default function WeatherScene({ scene }) {
       {layers.stars && <Stars />}
       {layers.moon && <Moon />}
       {layers.sun && (
-        <div className="scene-sun">
+        <div className="scene-sun" style={layers.haze === 'smoke' ? { filter: 'sepia(0.9) saturate(2.4) hue-rotate(-18deg)', opacity: 0.8 } : layers.haze === 'dust' ? { filter: 'sepia(0.6)', opacity: 0.75 } : undefined}>
           <div className="sun-rays" />
           <div className="sun-disc" />
         </div>
@@ -189,9 +189,24 @@ export default function WeatherScene({ scene }) {
           <span />
         </div>
       )}
+      {layers.haze && (
+        <div
+          className="scene-haze"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            background:
+              layers.haze === 'smoke'
+                ? 'linear-gradient(180deg, rgba(150, 95, 55, 0.18) 0%, rgba(190, 110, 50, 0.35) 70%, rgba(205, 120, 60, 0.45) 100%)'
+                : 'linear-gradient(180deg, rgba(200, 170, 120, 0.15) 0%, rgba(210, 180, 125, 0.35) 70%, rgba(215, 185, 130, 0.45) 100%)',
+          }}
+        />
+      )}
       {layers.heat && <div className="scene-heat" />}
       {layers.frost && <div className="scene-frost" />}
       {layers.rain && <Precipitation kind="rain" intensity={layers.rain} drift={scene.drift} windy={scene.windy} night={scene.isNight} />}
+      {layers.sleet && <Precipitation kind="sleet" drift={scene.drift} windy={scene.windy} night={scene.isNight} />}
       {layers.snow && <Precipitation kind="snow" drift={scene.drift} windy={scene.windy} night={scene.isNight} />}
       {layers.lightning && <Lightning />}
     </div>

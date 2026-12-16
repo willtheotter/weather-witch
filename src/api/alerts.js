@@ -6,7 +6,7 @@ const MINUTE = 60 * 1000;
 // zone-based ones (the NWS GIS service already joins the zone outlines).
 const WWA = 'https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query';
 
-export async function getAlertsInView({ south, west, north, east, width = 800 }) {
+export async function getAlertsInView({ south, west, north, east, width = 800 }, { signal } = {}) {
   // Simplify outlines to roughly one pixel at the current zoom.
   const offset = Math.max((east - west) / width, 0.0005);
   return getJSON(
@@ -23,7 +23,7 @@ export async function getAlertsInView({ south, west, north, east, width = 800 })
       geometryPrecision: 4,
       f: 'geojson',
     },
-    { ttl: 2 * MINUTE }
+    { ttl: 2 * MINUTE, signal }
   );
 }
 

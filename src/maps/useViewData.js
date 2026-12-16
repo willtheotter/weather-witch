@@ -41,13 +41,16 @@ export function useViewData(load, { minZoom = 0, enabled = true, key = '' } = {}
       return undefined;
     }
     let live = true;
+    // Panning again cancels the request for the old view (see api/http.js).
+    const controller = new AbortController();
     setState((s) => ({ ...s, loading: true, error: null }));
-    Promise.resolve(load(view)).then(
+    Promise.resolve(load(view, { signal: controller.signal })).then(
       (data) => live && setState({ data, loading: false, error: null }),
-      (error) => live && setState({ data: null, loading: false, error })
+      (error) => live && error?.name !== 'AbortError' && setState({ data: null, loading: false, error })
     );
     return () => {
       live = false;
+      controller.abort();
     };
   }, [want, want ? view : null, key]); // eslint-disable-line react-hooks/exhaustive-deps
 

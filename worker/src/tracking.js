@@ -139,3 +139,38 @@ export async function handleVerification(request, env) {
 
   return json({ location: key, since: since?.since ?? null, leads: results ?? [] }, 200, { 'Cache-Control': 'public, max-age=3600' });
 }
+
+/**
+ * GET /alerts/history?lat&lon&name: official alerts recorded here over the
+ * past year. Asking also registers the place, so its history starts building.
+ */
+export async function handleAlertHistory(request, env) {
+  const url = new URL(request.url);
+  const lat = numberParam(url, 'lat', { min: -90, max: 90 });
+  const lon = numberParam(url, 'lon', { min: -180, max: 180 });
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw httpError(400, 'Invalid location');
+  const name = (url.searchParams.get('name') ?? '').slice(0, 80) || null;
+  const key = keyFor(lat, lon);
+
+  await env.DB.prepare(
+    `INSERT INTO weather_tracked_locations (location_key, name, latitude, longitude, last_requested)
+     VALUES (?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(location_key) DO UPDATE SET
+       last_requested = MAX(weather_tracked_locations.last_requested, excluded.last_requested)`
+  )
+    .bind(key, name, Number(lat.toFixed(4)), Number(lon.toFixed(4)))
+    .run();
+
+  const { results } = await env.DB.prepare(
+    `SELECT alert_id AS id, event, severity, headline, onset, ends, first_seen AS firstSeen
+       FROM weather_alert_history
+      WHERE location_key = ? AND first_seen >= datetime('now', '-365 days')
+      ORDER BY COALESCE(onset, first_seen) DESC
+      LIMIT 500`
+  )
+    .bind(key)
+    .all();
+  const since = await env.DB.prepare(`SELECT MIN(first_seen) AS since FROM weather_alert_history WHERE location_key = ?`).bind(key).first();
+
+  return json({ location: key, since: since?.since ?? null, alerts: results ?? [] }, 200, { 'Cache-Control': 'public, max-age=900' });
+}

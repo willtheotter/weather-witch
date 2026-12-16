@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ImageOverlay } from 'react-leaflet';
-import { SAMPLED, smoothColor } from '../api/sampled.js';
+import { SAMPLED, smoothColor, stopsFor } from '../api/sampled.js';
 import { useMapView } from './useViewData.js';
 
 const MAX_COLS = 12;
@@ -39,7 +39,7 @@ function lattice(view) {
  * blend into a gradient instead of showing as blocks. Empty cells (land, for the
  * ocean layers) stay transparent.
  */
-export default function SampledGridLayer({ kind, frame = 0, onStatus }) {
+export default function SampledGridLayer({ kind, frame = 0, palette = 'standard', onStatus }) {
   const view = useMapView();
   const def = SAMPLED[kind];
   const [state, setState] = useState({ grid: null, data: null, loading: true, error: null });
@@ -62,6 +62,7 @@ export default function SampledGridLayer({ kind, frame = 0, onStatus }) {
     onStatus?.({ loading: state.loading, error: state.error, times: state.data?.times ?? [] });
   }, [onStatus, state]);
 
+  const stops = useMemo(() => stopsFor(kind, palette), [kind, palette]);
   const times = state.data?.times ?? [];
   const i = Math.min(Math.max(frame, 0), Math.max(times.length - 1, 0));
 
@@ -77,14 +78,14 @@ export default function SampledGridLayer({ kind, frame = 0, onStatus }) {
     state.data.values.forEach((series, k) => {
       const v = series?.[i];
       if (v === null || v === undefined) return;
-      const [r, g, b] = smoothColor(def.stops, v);
+      const [r, g, b] = smoothColor(stops, v);
       image.data.set([r, g, b, 165], k * 4);
       any = true;
     });
     if (!any) return null;
     ctx.putImageData(image, 0, 0);
     return canvas.toDataURL();
-  }, [state.grid, state.data, i, def.stops]);
+  }, [state.grid, state.data, i, stops]);
 
   if (!url) return null;
   return <ImageOverlay url={url} bounds={state.grid.bounds} className="sampled-grid" interactive={false} />;

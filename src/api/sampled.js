@@ -124,11 +124,12 @@ export function colorFor(stops, value) {
 }
 
 /** Legend rows like "10–15°C" for numeric stops, or the stop label when it has one. */
-export function legendRows(kind, imperial) {
+export function legendRows(kind, imperial, palette = 'standard') {
   const def = SAMPLED[kind];
-  return def.stops.map((s, i) => {
+  const stops = stopsFor(kind, palette);
+  return stops.map((s, i) => {
     if (s.label) return { color: s.color, label: s.label };
-    const next = def.stops[i + 1];
+    const next = stops[i + 1];
     const fmt = (v) => {
       const c = def.convert(v, imperial);
       return Number.isInteger(c) || c >= 10 ? Math.round(c) : c.toFixed(1);
@@ -163,4 +164,19 @@ export function smoothColor(stops, value) {
     }
   }
   return hexToRgb(stops[stops.length - 1].color);
+}
+
+// Colorblind-safe versions (viridis family): they change in lightness as well as
+// hue, so they still read for red-green colorblindness. Darker = more extreme
+// for fire danger; dark-to-light = cold-to-warm for sea temperature.
+const SAFE = {
+  fireDanger: ['#fde725', '#5ec962', '#21918c', '#3b528b', '#440154'],
+  sst: ['#440154', '#443983', '#31688e', '#21918c', '#35b779', '#90d743', '#fde725'],
+};
+
+/** The color stops for a layer in the chosen palette ("standard" or "safe"). */
+export function stopsFor(kind, palette = 'standard') {
+  const stops = SAMPLED[kind].stops;
+  const safe = palette === 'safe' && SAFE[kind];
+  return safe ? stops.map((s, i) => ({ ...s, color: safe[i] ?? s.color })) : stops;
 }

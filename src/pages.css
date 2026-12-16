@@ -1,0 +1,932 @@
+/* Pages: the time-themed navigation and the Present page.
+   Uses the app's tokens (--ember, --mist, --line, --display) so it follows
+   every theme, including the live sky. */
+
+/* Each time page gets its own accent: candle-amber for the past, gold for the
+   present, violet for the future. */
+.app {
+  --time: var(--ember);
+}
+.app[data-time='past'] {
+  --time: #c9a26b;
+}
+.app[data-time='future'] {
+  --time: #a99bff;
+}
+:root[data-theme='light'] .app[data-time='past'] {
+  --time: #8a6326;
+}
+:root[data-theme='light'] .app[data-time='future'] {
+  --time: #5b49c9;
+}
+
+/* ---------- Navigation ---------- */
+.time-nav {
+  margin-top: 1.5rem;
+}
+
+.time-cards,
+.more-tabs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.time-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.time-card {
+  width: 100%;
+  display: grid;
+  justify-items: start;
+  gap: 0.1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--moonlight);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+}
+
+.time-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--moonlight) 30%, transparent);
+}
+
+.time-card-past {
+  --card: #c9a26b;
+}
+.time-card-present {
+  --card: var(--ember);
+}
+.time-card-future {
+  --card: #a99bff;
+}
+:root[data-theme='light'] .time-card-past {
+  --card: #8a6326;
+}
+:root[data-theme='light'] .time-card-future {
+  --card: #5b49c9;
+}
+
+.time-card[aria-current='page'] {
+  border-color: var(--card);
+  background: color-mix(in srgb, var(--card) 16%, color-mix(in srgb, var(--surface) 60%, transparent));
+  box-shadow: 0 0 0 1px var(--card), 0 6px 24px color-mix(in srgb, var(--card) 22%, transparent);
+}
+
+.time-glyph {
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--card);
+}
+
+.time-label {
+  font-family: var(--display);
+  font-size: 1.45rem;
+  line-height: 1.1;
+}
+
+.time-motto {
+  font-size: 0.82rem;
+  color: var(--mist);
+  font-style: italic;
+}
+
+.more-tabs {
+  margin-top: 1rem;
+}
+
+.more-tabs .tab[aria-current='page'] {
+  border-bottom-color: var(--time);
+}
+
+@media (max-width: 560px) {
+  .time-cards {
+    gap: 0.5rem;
+  }
+  .time-card {
+    padding: 0.65rem 0.7rem;
+  }
+  .time-label {
+    font-size: 1.2rem;
+  }
+  .time-motto {
+    font-size: 0.72rem;
+  }
+}
+
+/* ---------- Present: alerts ---------- */
+.alerts-banner {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.alert-item {
+  border-left: 4px solid var(--alert);
+  border-radius: 0.6rem;
+  padding: 0.65rem 0.9rem;
+  background: color-mix(in srgb, var(--alert) 12%, color-mix(in srgb, var(--surface) 70%, transparent));
+}
+
+.alert-item summary {
+  cursor: pointer;
+}
+
+.alert-item summary strong {
+  font-size: 1.05rem;
+}
+
+.alert-headline {
+  font-weight: 700;
+}
+
+.alert-text {
+  white-space: pre-line;
+  max-width: 70ch;
+}
+
+.alert-instruction {
+  border-top: 1px solid var(--line);
+  padding-top: 0.5rem;
+}
+
+.alerts-none {
+  margin: 0 0 1rem;
+}
+
+/* ---------- Present: since your last visit ---------- */
+.since-visit {
+  margin-bottom: 2rem;
+  padding: 1rem 1.2rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--time) 40%, transparent);
+  background: color-mix(in srgb, var(--time) 7%, transparent);
+}
+
+.since-visit h2 {
+  margin-top: 0;
+}
+
+.since-visit ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+}
+
+/* ---------- Present: hazard check ---------- */
+.hazard-check {
+  margin-bottom: 2.5rem;
+}
+
+.region-card h2 {
+  margin-bottom: 0.25rem;
+}
+
+.hazard-tiles {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+}
+
+.hazard-tile {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  color: var(--moonlight);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.hazard-tile:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--moonlight) 30%, transparent);
+}
+
+.hazard-title {
+  font-size: 0.8rem;
+  color: var(--mist);
+}
+
+.hazard-value {
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+
+.hazard-sub {
+  font-size: 0.82rem;
+  color: var(--mist);
+}
+
+.hazard-tile.tone-watch {
+  border-color: color-mix(in srgb, var(--ember) 60%, transparent);
+  background: color-mix(in srgb, var(--ember) 10%, color-mix(in srgb, var(--surface) 55%, transparent));
+}
+
+.hazard-tile.tone-alert {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, color-mix(in srgb, var(--surface) 55%, transparent));
+}
+
+/* ---------- Natural disasters intro ---------- */
+.hazards-intro {
+  margin-bottom: 2rem;
+}
+
+.hazard-chips {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hazard-chip {
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  color: var(--moonlight);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.hazard-chip.level-high {
+  border-color: color-mix(in srgb, var(--danger) 70%, transparent);
+}
+
+.hazard-chip.level-medium {
+  border-color: color-mix(in srgb, var(--ember) 60%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .time-card,
+  .hazard-tile {
+    transition: none;
+  }
+  .time-card:hover,
+  .hazard-tile:hover {
+    transform: none;
+  }
+}
+
+/* ---------- Natural disasters ---------- */
+.hazard-section {
+  margin: 0 0 2.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 1rem;
+}
+
+.hazard-head {
+  display: grid;
+  gap: 0.15rem;
+  margin-bottom: 0.75rem;
+}
+
+.hazard-head h2 {
+  margin: 0;
+}
+
+.hazard-head .link-button {
+  justify-self: start;
+}
+
+.hazard-level {
+  justify-self: start;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  border: 1px solid var(--line);
+}
+
+.hazard-level.level-high {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.hazard-level.level-medium {
+  border-color: var(--ember);
+  color: var(--ember);
+}
+
+.hazard-quiet {
+  color: var(--mist);
+  margin: 0.25rem 0 0.75rem;
+}
+
+.hazard-body {
+  margin: 0.75rem 0;
+}
+
+.hazard-body h3 {
+  margin-top: 1rem;
+}
+
+.event-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.event-list li,
+.event-list li > button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+  align-items: baseline;
+}
+
+.event-list li > button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  grid-column: 1 / -1;
+}
+
+.event-list .aside {
+  grid-column: 2;
+  margin: 0;
+}
+
+.event-list li:not(:has(.event-mag)) .event-name,
+.event-list li:not(:has(.event-mag)) .aside {
+  grid-column: 1 / -1;
+}
+
+.event-mag {
+  min-width: 2.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--dot, var(--moonlight));
+}
+
+.prep {
+  margin-top: 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
+}
+
+.prep summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.prep ul {
+  margin: 0.5rem 0;
+  padding-left: 1.2rem;
+}
+
+.hazard-rare {
+  margin: 1rem 0 2.5rem;
+}
+
+.hazard-rare > summary {
+  cursor: pointer;
+  color: var(--mist);
+}
+
+.hazard-chip.static {
+  cursor: default;
+}
+
+/* Live lab links: page and map side by side. */
+.lab-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 0.5rem 0 0;
+}
+
+/* ---------- Time-page header band ---------- */
+.time-header {
+  --band: var(--time);
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  margin: 1.25rem 0 0;
+  padding: 1.1rem 1.25rem;
+  border-radius: 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--band) 45%, transparent);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--band) 22%, transparent), transparent 60%),
+    color-mix(in srgb, var(--surface) 55%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.time-header.is-compact {
+  padding: 0.6rem 1rem;
+  align-items: center;
+}
+
+.time-header-glyph {
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--band);
+}
+
+.time-header.is-compact .time-header-glyph {
+  font-size: 1.4rem;
+}
+
+.time-header-motto {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--band);
+}
+
+.time-header-title {
+  margin: 0.1rem 0 0.2rem;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(1.6rem, 4vw, 2.3rem);
+  line-height: 1.1;
+}
+
+.time-header-summary {
+  margin: 0;
+  color: var(--mist);
+  max-width: 62ch;
+}
+
+/* ---------- Status messages ---------- */
+.status-moon {
+  display: inline-block;
+  animation: moon-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes moon-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.status-empty {
+  color: var(--mist);
+}
+
+/* ---------- Saved places on the map ---------- */
+.saved-pin {
+  background: none;
+  border: 0;
+}
+
+.saved-pin-body {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -100%);
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--line);
+  color: var(--moonlight);
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  font: 600 0.82rem var(--body);
+}
+
+.saved-pin-body small {
+  font-weight: 400;
+  font-size: 0.7rem;
+  color: var(--mist);
+}
+
+/* ---------- Compare places ---------- */
+.compare {
+  margin: 2.5rem 0;
+}
+
+.compare-cards {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.75rem;
+}
+
+.compare-card {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  color: var(--moonlight);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.compare-card.is-current {
+  border-color: color-mix(in srgb, var(--time) 60%, transparent);
+  cursor: default;
+}
+
+.compare-name {
+  font-weight: 700;
+}
+
+.compare-now {
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-detail {
+  font-size: 0.85rem;
+  color: var(--mist);
+}
+
+/* ---------- Hurricane tracker ---------- */
+.storm-cards {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.storm-card {
+  padding: 1rem 1.1rem;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 50%, transparent);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+
+.storm-card-head strong {
+  font-size: 1.2rem;
+}
+
+.storm-cone {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  margin: 0.5rem 0;
+  border-radius: 0.6rem;
+}
+
+/* ---------- Best time planner ---------- */
+.planner {
+  margin: 2.5rem 0;
+}
+
+.planner-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.planner-list li {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) 2fr;
+  gap: 0.25rem 1rem;
+  align-items: center;
+}
+
+.planner-when {
+  font-weight: 700;
+}
+
+.planner-badge {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  background: var(--time);
+  color: var(--night);
+}
+
+.planner-bar {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.planner-bar span {
+  display: block;
+  height: 100%;
+  background: var(--time);
+}
+
+.planner-why {
+  grid-column: 1 / -1;
+  color: var(--mist);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 560px) {
+  .planner-list li {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-moon {
+    animation: none;
+  }
+}
+
+/* ---------- Sky readings ---------- */
+.sky-reading,
+.sky-ahead,
+.sky-history {
+  margin: 2.5rem 0;
+}
+
+.sky-moon {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  margin: 0.75rem 0 1rem;
+}
+
+.sky-moon-glyph {
+  font-size: 2.6rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--moonlight) 35%, transparent));
+}
+
+.sky-planets {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 1rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.sky-planets li {
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
+}
+
+.sky-mag {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  border: 1px solid color-mix(in srgb, var(--time) 60%, transparent);
+  color: var(--time);
+}
+
+.sky-events {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.sky-event {
+  display: grid;
+  grid-template-columns: 1.8rem minmax(7.5rem, auto) 1fr;
+  column-gap: 0.6rem;
+  align-items: baseline;
+}
+
+.sky-event-glyph {
+  text-align: center;
+  color: var(--time);
+}
+
+.sky-event-date {
+  font-variant-numeric: tabular-nums;
+  color: var(--mist);
+  font-size: 0.9rem;
+}
+
+.sky-event-title {
+  font-weight: 700;
+}
+
+.sky-event-detail {
+  grid-column: 3;
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .sky-event {
+    grid-template-columns: 1.6rem 1fr;
+  }
+  .sky-event-date,
+  .sky-event-title,
+  .sky-event-detail {
+    grid-column: 2;
+  }
+}
+
+/* ---------- Forecasting history ---------- */
+.timeline-era {
+  --era: var(--time);
+  margin: 2rem 0;
+}
+
+.timeline-era.time-past {
+  --era: #c9a26b;
+}
+
+.timeline-era.time-present {
+  --era: var(--ember);
+}
+
+.timeline-era.time-future {
+  --era: #a99bff;
+}
+
+:root[data-theme='light'] .timeline-era.time-past {
+  --era: #8a6326;
+}
+
+:root[data-theme='light'] .timeline-era.time-future {
+  --era: #5b49c9;
+}
+
+.timeline-era-head {
+  margin-bottom: 0.75rem;
+}
+
+.timeline-era-head h3 {
+  margin: 0.1rem 0;
+}
+
+.timeline-era-time {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--era);
+}
+
+.timeline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1.1rem;
+  border-left: 2px solid color-mix(in srgb, var(--era) 55%, transparent);
+  display: grid;
+  gap: 1rem;
+}
+
+.timeline-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 0.75rem;
+}
+
+.timeline-list li::before {
+  content: '';
+  position: absolute;
+  left: calc(-1.1rem - 6px);
+  top: 0.4rem;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--era);
+}
+
+.timeline-list li.is-witch::before {
+  content: '☾';
+  width: auto;
+  height: auto;
+  background: none;
+  color: var(--era);
+  top: 0.05rem;
+  left: calc(-1.1rem - 7px);
+  font-size: 0.95rem;
+}
+
+.timeline-year {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--era);
+}
+
+.timeline-list p {
+  margin: 0.2rem 0 0;
+}
+
+@media (max-width: 560px) {
+  .timeline-list li {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+}
+
+.timeline-teaser {
+  display: flex;
+  gap: 1rem;
+  margin: 2.5rem 0;
+  padding: 1rem 1.2rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--time) 45%, transparent);
+  background: color-mix(in srgb, var(--time) 8%, transparent);
+}
+
+.timeline-teaser p {
+  margin: 0.25rem 0;
+}
+
+/* ---------- Environment ---------- */
+.env-overview {
+  margin-bottom: 2rem;
+}
+
+.env-tabs {
+  scroll-margin-top: 1rem;
+}
+
+.time-block {
+  --block: var(--ember);
+  margin: 1.75rem 0 2.25rem;
+  padding-left: 1rem;
+  border-left: 3px solid color-mix(in srgb, var(--block) 60%, transparent);
+}
+
+.time-block-past {
+  --block: #c9a26b;
+}
+
+.time-block-future {
+  --block: #a99bff;
+}
+
+:root[data-theme='light'] .time-block-past {
+  --block: #8a6326;
+}
+
+:root[data-theme='light'] .time-block-future {
+  --block: #5b49c9;
+}
+
+.time-block-head {
+  margin-bottom: 0.5rem;
+}
+
+.time-block-head h3 {
+  margin: 0.1rem 0 0;
+}
+
+.time-block-motto {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--block);
+}
+
+.time-block h4 {
+  margin: 1.25rem 0 0.4rem;
+}
+
+.projection-table th small,
+.projection-table td small {
+  display: block;
+  font-weight: 400;
+  color: var(--mist);
+  font-size: 0.75rem;
+}

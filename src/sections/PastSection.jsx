@@ -1,35 +1,43 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import ArchiveView from '../components/ArchiveView.jsx';
 import EventDetail from './past/EventDetail.jsx';
-import ExtremesView from './past/ExtremesView.jsx';
+import ExtremesView, { buildLists } from './past/ExtremesView.jsx';
 import AnalogsView from './past/AnalogsView.jsx';
 import HistoryMapsView from './past/HistoryMapsView.jsx';
 import YourDates from './past/YourDates.jsx';
+import AlertHistory from '../components/AlertHistory.jsx';
+
+const SkyOnDate = lazy(() => import('../components/sky/SkyOnDate.jsx'));
 import { getArchive } from '../api/openMeteo.js';
 import { getEventsNear, getEventsOnThisDay, hasBackend } from '../api/backend.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { ARCHIVE_LAG_DAYS, UNIT_SYSTEMS } from '../config.js';
-import { LA_EVENTS } from '../data/laEvents.js';
-import { annualHighs, dateRecords, decadeTrend, rainSeason } from '../lib/climate.js';
+import { notableEventsNear } from '../data/notableEvents.js';
+import { findExtremes } from '../lib/extremes.js';
+import { annualHighs, dateRecords, decadeTrend, rainSeason, seasonInfo, seasonStartFor } from '../lib/climate.js';
 import { monthDayLabel } from '../lib/reading.js';
 import { mmToUser, precipDigits } from '../lib/units.js';
 import { addDays, isoDate, longDate, placeLabel, round, shortDate } from '../utils/format.js';
 import { ErrorNote, Loading } from '../components/Status.jsx';
 
+// Ordered as a walk back through time: today's date in history, the big
+// events and records, the slow climate changes, then your own dates.
 const VIEWS = [
   { id: 'today', label: 'On this day' },
-  { id: 'extremes', label: 'Records' },
   { id: 'events', label: 'Major events' },
+  { id: 'extremes', label: 'Records' },
   { id: 'analogs', label: 'Days like today' },
-  { id: 'season', label: 'Rain season' },
+  { id: 'maps', label: 'Disaster history' },
+  { id: 'alerts', label: 'Alert history' },
+  { id: 'sky', label: 'Sky history' },
   { id: 'trend', label: 'Climate trend' },
-  { id: 'maps', label: 'Fires, storms, drought' },
+  { id: 'season', label: 'Rain season' },
   { id: 'dates', label: 'Your dates' },
   { id: 'lookup', label: 'Look up dates' },
 ];
 
-export default function PastSection({ place, units, weather, colors, theme }) {
+export default function PastSection({ place, units, weather, colors, theme, region }) {
   const [view, setView] = useState('today');
   return (
     <section className="past" aria-label="Past weather">
@@ -42,9 +50,15 @@ export default function PastSection({ place, units, weather, colors, theme }) {
       </div>
       {view === 'today' && <OnThisDay place={place} units={units} weather={weather} />}
       {view === 'extremes' && <ExtremesView place={place} units={units} weather={weather} colors={colors} theme={theme} />}
-      {view === 'events' && <EventsView place={place} units={units} colors={colors} theme={theme} />}
+      {view === 'events' && <EventsView place={place} units={units} weather={weather} colors={colors} theme={theme} />}
       {view === 'analogs' && <AnalogsView place={place} units={units} weather={weather} />}
-      {view === 'maps' && <HistoryMapsView place={place} theme={theme} colors={colors} />}
+      {view === 'maps' && <HistoryMapsView place={place} theme={theme} colors={colors} region={region} units={units} />}
+      {view === 'alerts' && <AlertHistory place={place} region={region} />}
+      {view === 'sky' && (
+        <Suspense fallback={<p className="status">Turning back the stars…</p>}>
+          <SkyOnDate place={place} forecast={weather.forecast.data} />
+        </Suspense>
+      )}
       {view === 'dates' && <YourDates place={place} units={units} weather={weather} />}
       {view === 'season' && <RainSeasonView place={place} units={units} weather={weather} colors={colors} />}
       {view === 'trend' && <TrendView place={place} units={units} weather={weather} colors={colors} />}
@@ -69,7 +83,7 @@ function OnThisDay({ place, units, weather }) {
   const record = weather.climateInUnits;
   const national = useAsync(() => getEventsOnThisDay(place, monthDay), [place.latitude, place.longitude, monthDay]);
 
-  const localEvents = LA_EVENTS.filter((e) => eventCoversDay(e, monthDay));
+  const localEvents = notableEventsNear(place).filter((e) => eventCoversDay(e, monthDay));
   const nearby = national.data?.events ?? [];
 
   const yearsAgo = useMemo(() => {
@@ -172,30 +186,49 @@ function OnThisDay({ place, units, weather }) {
 
 /* Major events -------------------------------------------------------- */
 
-function EventsView({ place, units, colors, theme }) {
+function EventsView({ place, units, weather, colors, theme }) {
   const nearby = useAsync(() => getEventsNear(place), [place.latitude, place.longitude]);
   const nearbyEvents = nearby.data?.events ?? [];
-  const all = [...LA_EVENTS, ...nearbyEvents];
-  const [eventId, setEventId] = useState(LA_EVENTS[0].id);
-  const event = all.find((e) => e.id === eventId) ?? LA_EVENTS[0];
+  const notable = useMemo(() => notableEventsNear(place), [place.latitude, place.longitude]);
+
+  // The top entry of each record list (hottest day, wettest storm, windiest
+  // day…) becomes an event, so every place in the world has a few to explore.
+  const biggest = useMemo(() => {
+    const ex = findExtremes(weather.climate.data);
+    return ex ? buildLists(ex, place, units).map((l) => l.items[0]).filter(Boolean) : [];
+  }, [weather.climate.data, place, units]);
+
+  const all = [...notable, ...nearbyEvents, ...biggest];
+  const [eventId, setEventId] = useState(null);
+  const event = all.find((e) => e.id === eventId) ?? all[0];
 
   return (
     <div className="past-layout">
       <div>
-        <h3>Los Angeles highlights</h3>
-        <EventList events={LA_EVENTS} selected={event.id} onSelect={setEventId} />
-        {hasBackend && (
+        {notable.length > 0 && (
           <>
-            <h3>Major events near {place.name}</h3>
-            {nearby.loading && <p className="status">Searching NOAA storm records…</p>}
-            {nearby.error && <p className="aside">NOAA storm records are unavailable right now.</p>}
-            {!nearby.loading && !nearby.error && !nearbyEvents.length && <p className="aside">No major events on file nearby.</p>}
-            <EventList events={nearbyEvents} selected={event.id} onSelect={setEventId} />
+            <h3>Notable events near {place.name}</h3>
+            <EventList events={notable} selected={event?.id} onSelect={setEventId} />
           </>
         )}
-        <p className="aside">For any place in the world, the Records view finds extremes automatically.</p>
+        {hasBackend && (
+          <>
+            <h3>NOAA storm records nearby</h3>
+            {nearby.loading && <p className="status">Searching NOAA storm records…</p>}
+            {nearby.error && <p className="aside">NOAA storm records are unavailable right now.</p>}
+            {!nearby.loading && !nearby.error && !nearbyEvents.length && (
+              <p className="aside">No major storm records on file nearby{place.countryCode && place.countryCode !== 'US' ? ' (they cover the US)' : ''}.</p>
+            )}
+            <EventList events={nearbyEvents} selected={event?.id} onSelect={setEventId} />
+          </>
+        )}
+        <h3>Biggest weather days in the record here</h3>
+        {weather.climate.loading && <p className="status">Searching every day since 1940…</p>}
+        {weather.climate.error && <p className="aside">The weather record is unavailable right now.</p>}
+        <EventList events={biggest} selected={event?.id} onSelect={setEventId} />
+        <p className="aside">The Records view lists the top days in every category.</p>
       </div>
-      <EventDetail event={event} units={units} colors={colors} theme={theme} />
+      {event ? <EventDetail event={event} units={units} colors={colors} theme={theme} /> : <Loading>Gathering events…</Loading>}
     </div>
   );
 }
@@ -222,15 +255,17 @@ function EventList({ events, selected, onSelect }) {
 
 function RainSeasonView({ place, units, weather, colors }) {
   const u = UNIT_SYSTEMS[units];
+  const startMonth = seasonStartFor(place);
+  const info = seasonInfo(startMonth);
   const season = useMemo(
-    () => (weather.climate.data ? rainSeason(weather.climate.data, weather.recent.data) : null),
-    [weather.climate.data, weather.recent.data]
+    () => (weather.climate.data ? rainSeason(weather.climate.data, weather.recent.data, new Date(), startMonth) : null),
+    [weather.climate.data, weather.recent.data, startMonth]
   );
   if (weather.climate.error) return <ErrorNote error={weather.climate.error} what="rain history" />;
-  if (!season) return <Loading>Adding up the rain since October 1…</Loading>;
+  if (!season) return <Loading>Adding up the rain since {info.start} 1…</Loading>;
 
   const digits = precipDigits(units);
-  const start = new Date(season.startYear, 9, 1, 12);
+  const start = new Date(season.startYear, startMonth, 1, 12);
   const rows = season.normal.map((n, k) => ({
     label: shortDate(isoDate(addDays(start, k))),
     normal: mmToUser(n, units),
@@ -241,10 +276,10 @@ function RainSeasonView({ place, units, weather, colors }) {
   return (
     <div className="season">
       <h2>
-        Rain season {season.startYear}–{String(season.startYear + 1).slice(2)} in {place.name}
+        {info.calendar ? `Rain in ${season.startYear}` : `Rain season ${season.startYear}–${String(season.startYear + 1).slice(2)}`} in {place.name}
       </h2>
       <p className="history-lead">
-        {round(mmToUser(season.toDate, units), digits)} {u.precip} since October 1
+        {round(mmToUser(season.toDate, units), digits)} {u.precip} since {info.start} 1
         {season.percentOfNormal !== null
           ? `, ${round(season.percentOfNormal)}% of normal for this point in the season (${round(
               mmToUser(season.normalToDate, units),
@@ -253,7 +288,7 @@ function RainSeasonView({ place, units, weather, colors }) {
           : '. It’s too early in the season to compare with normal.'}
       </p>
       <p>
-        A typical season here brings {round(mmToUser(season.normalTotal, units), digits)} {u.precip}, based on 1991 to
+        A typical {info.calendar ? 'year' : 'season'} here brings {round(mmToUser(season.normalTotal, units), digits)} {u.precip}, based on 1991 to
         2020.
       </p>
       <div className="chart">
@@ -275,7 +310,7 @@ function RainSeasonView({ place, units, weather, colors }) {
         <span className="key-swatch" style={{ background: colors.rain }} /> This season
         <span className="key-swatch" style={{ background: colors.mist }} /> 1991–2020 normal
       </p>
-      <p className="aside">The season runs October 1 to September 30, the water year used across the western US.</p>
+      <p className="aside">{info.note}</p>
     </div>
   );
 }

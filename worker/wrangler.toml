@@ -13,7 +13,8 @@ routes = [
 
 [vars]
 ALLOWED_ORIGINS = "https://weatherwitch.app,https://www.weatherwitch.app,http://localhost:5173"
-READING_MODEL = "claude-haiku-5-5"
+# Contact for push services (a URL or mailto:). The keys are secrets, below.
+VAPID_SUBJECT = "https://weatherwitch.app"
 
 [[d1_databases]]
 binding = "DB"
@@ -21,18 +22,15 @@ database_name = "lightmeup-db"
 database_id = "62f070a2-8340-4e58-9fad-618b0a60e16b"
 migrations_dir = "migrations"
 
-# 20 Witch Readings per minute per caller.
-[[ratelimits]]
-name = "READING_LIMITER"
-namespace_id = "1001"
-simple = { limit = 20, period = 60 }
-
-# Daily prediction tracking. Copy the schedule from the dashboard
-# (Settings → Trigger events) into this line, then uncomment both lines.
-# [triggers]
-# crons = ["0 14 * * *"]
+# Scheduled jobs (handled in src/index.js → scheduled):
+#   "0 14 * * *"    daily forecast tracking
+#   "*/15 * * * *"  alerts and air quality for push notifications, plus
+#                   hourly alert history for tracked places
+[triggers]
+crons = ["0 14 * * *", "*/15 * * * *"]
 
 # Secrets are set with Wrangler, never written here:
 #   FIRMS_MAP_KEY, AIRNOW_API_KEY, USGS_API_KEY (optional),
-#   OPEN_METEO_API_KEY, ANTHROPIC_API_KEY, CLERK_SECRET_KEY
+#   OPEN_METEO_API_KEY, CLERK_SECRET_KEY,
+#   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (from `npx web-push generate-vapid-keys`)
 #   npx wrangler secret put NAME

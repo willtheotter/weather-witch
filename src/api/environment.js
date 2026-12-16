@@ -62,14 +62,15 @@ export function getRiver(place) {
   );
 }
 
-/** Waves and sea temperature for coastal places. */
-export function getMarine(place, unitSystem) {
+/** Waves and sea temperature for coastal places; pastDays adds recent history. */
+export function getMarine(place, unitSystem, { pastDays = 0 } = {}) {
   return getJSON(
     SOURCES.marine,
     {
       ...at(place),
       timezone: 'auto',
       forecast_days: 7,
+      past_days: pastDays || undefined,
       hourly: ['wave_height', 'wave_period', 'swell_wave_height', 'sea_surface_temperature'],
       length_unit: unitSystem === 'imperial' ? 'imperial' : 'metric',
       temperature_unit: UNIT_SYSTEMS[unitSystem].params.temperature_unit,
@@ -82,4 +83,13 @@ export function getMarine(place, unitSystem) {
 export async function getCo2() {
   if (!BACKEND) return null;
   return getJSON(`${BACKEND}/co2`, {}, { ttl: 24 * 60 * MINUTE, persist: true, retries: 1 });
+}
+
+/** Air quality over the last 90 days, hourly (for the Air view's history). */
+export function getAirHistory(place) {
+  return getJSON(
+    SOURCES.airQuality,
+    { ...at(place), timezone: 'auto', past_days: 90, forecast_days: 1, hourly: ['us_aqi', 'pm2_5'] },
+    { ttl: 6 * 60 * MINUTE, timeout: 45000 }
+  );
 }

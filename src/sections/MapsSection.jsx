@@ -1,5 +1,6 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MapContainer, ScaleControl, TileLayer, useMapEvents } from 'react-leaflet';
+import L from 'leaflet';
+import { MapContainer, Marker, ScaleControl, TileLayer, useMapEvents } from 'react-leaflet';
 import Basemap from '../maps/Basemap.jsx';
 import StyledPane from '../maps/StyledPane.jsx';
 import ElevationProbe from '../maps/ElevationProbe.jsx';
@@ -7,13 +8,19 @@ import LayerContent, { noStatus } from '../maps/MapLayers.jsx';
 import LayerPanel from '../maps/MapPanels.jsx';
 import CloudsLayer, { cloudTileUrl, satelliteFor } from '../maps/CloudsLayer.jsx';
 import PlaceMarker from '../maps/PlaceMarker.jsx';
+import SavedPlacesLayer from '../maps/SavedPlacesLayer.jsx';
 import MapLegend from '../maps/MapLegend.jsx';
+import NightShade from '../maps/NightShade.jsx';
+import CityTemps from '../maps/CityTemps.jsx';
+import AlertPatterns from '../maps/AlertPatterns.jsx';
+import { useShortcuts } from '../maps/useShortcuts.js';
+import { alertRank } from '../api/alerts.js';
 import { CheckIcon, CompareIcon, CubeIcon, ExpandIcon, LinkIcon, OrbitIcon, RecenterIcon, ShrinkIcon } from '../maps/icons.jsx';
 import { SwipeClip, SwipeHandle } from '../maps/SwipeCompare.jsx';
 import { useTimeline } from '../maps/Timeline.jsx';
 import { HYDRO_TILES } from '../maps/WaterLayer.jsx';
 import { BASEMAPS, basemapById } from '../maps/basemaps.js';
-import { COMPARE_CHOICES, LAYER_GROUPS, NONE, isLayer, layerLabel } from '../maps/layers.js';
+import { ALL_LAYERS, COMPARE_CHOICES, LAYER_GROUPS, NONE, isLayer, layerLabel } from '../maps/layers.js';
 import { readMapLink, writeMapLink } from '../maps/useMapLink.js';
 import { getRadarFrames } from '../api/radar.js';
 import { DROUGHT_LEVELS, getDroughtMap } from '../api/drought.js';
@@ -24,6 +31,7 @@ import { getFirePerimeters } from '../api/fires.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { UNIT_SYSTEMS } from '../config.js';
 import '../maps/maps-extra.css';
+import { setPalette } from '../lib/colorScales.js';
 
 // MapLibre is large, so the 3D view loads only when someone opens it.
 const Terrain3D = lazy(() => import('../maps/Terrain3D.jsx'));
@@ -65,6 +73,26 @@ function usePersistentState(key, initial, override) {
   return [value, setValue];
 }
 
+// A soft pulsing ring around whatever marker's card is open.
+const haloIcon = L.divIcon({ className: 'selection-halo', html: '<span></span>', iconSize: [44, 44], iconAnchor: [22, 22] });
+
+const SHORTCUTS = [
+  ['1–9, 0', 'Switch layers in the order shown'],
+  ['[ and ]', 'Previous and next layer'],
+  ['← and →', 'Step through time'],
+  ['Space', 'Play or pause'],
+  ['Esc', 'Close the open card or point'],
+  ['R', 'Recenter on your place'],
+  ['F', 'Full screen'],
+  ['?', 'Show or hide this list'],
+];
+
+const nearestIndex = (times, target) => {
+  let best = -1;
+  for (let i = 0; i < times.length; i++) if (best < 0 || Math.abs(times[i] - target) < Math.abs(times[best] - target)) best = i;
+  return best;
+};
+
 /** Reports where the map is looking after each pan or zoom. */
 function ViewTracker({ onView }) {
   const map = useMapEvents({
@@ -82,7 +110,7 @@ function ViewTracker({ onView }) {
   return null;
 }
 
-function MapsSectionInner({ place, units, theme, colors }) {
+function MapsSectionInner({ place, units, theme, colors, savedPlaces = [], onPlace }) {
   // A shared link (?map=…) sets the first view; picking a new place resets it.
   const [link] = useState(readMapLink);
   const placeKey = `${place.latitude},${place.longitude}`;
@@ -96,6 +124,11 @@ function MapsSectionInner({ place, units, theme, colors }) {
     link && BASEMAPS.some((b) => b.id === link.style) ? link.style : undefined
   );
   const [relief, setRelief] = usePersistentState('ww.map.relief', false);
+  const [night, setNight] = usePersistentState('ww.map.night', true);
+  const [palette, setPaletteChoice] = usePersistentState('ww.map.palette', 'standard');
+  // The shared color scales follow this choice (set before anything below draws).
+  setPalette(palette);
+  const [showHelp, setShowHelp] = useState(false);
   const [opacity, setOpacity] = usePersistentState('ww.map.opacity', 0.85);
   const [water, setWater] = usePersistentState('ww.map.water', { reservoirs: true, rivers: true, floods: true, waterways: true });
   const [oceanVar, setOceanVar] = usePersistentState('ww.map.ocean', 'sst');
@@ -193,6 +226,7 @@ function MapsSectionInner({ place, units, theme, colors }) {
     oceanVar,
     imperial,
     units,
+    palette,
     status: statusFor,
     onSelect: select,
     selectedId: selection?.item?.id ?? null,
@@ -243,6 +277,102 @@ function MapsSectionInner({ place, units, theme, colors }) {
   };
 
   const recenter = () => map?.setView([place.latitude, place.longitude], Math.max(map.getZoom(), 6));
+
+  // ----- chart ↔ map time link -----
+  // The hour the map is showing (ms), for the solid line on the chart.
+  const mapTime =
+    layer === 'rain'
+      ? current
+        ? current.time * 1000
+        : null
+      : hourTimes.length
+        ? hourTimes[hourly.index] * 1000
+        : null;
+  // Hovering the chart moves the map to that hour.
+  const onHoverTime = (ms) => {
+    if (ms === null) return;
+    if (layer === 'rain') {
+      const i = nearestIndex(rainTimeline.map((t) => t.time * 1000), ms);
+      if (i >= 0) {
+        setPlaying(false);
+        setStep(i);
+      }
+    } else if (hourTimes.length) {
+      const i = nearestIndex(hourTimes.map((t) => t * 1000), ms);
+      if (i >= 0) {
+        hourly.setPlaying(false);
+        hourly.setStep(i);
+      }
+    }
+  };
+
+  // ----- fade the weather in when the layer changes -----
+  useEffect(() => {
+    const el = map?.getPane('weather');
+    if (!el) return;
+    el.classList.remove('ww-fade');
+    void el.offsetWidth; // restart the animation
+    el.classList.add('ww-fade');
+  }, [layer, map]);
+
+  // ----- keyboard shortcuts -----
+  const layerAt = (offset) => {
+    const i = ALL_LAYERS.findIndex((l) => l.id === layer);
+    return ALL_LAYERS[(i + offset + ALL_LAYERS.length) % ALL_LAYERS.length].id;
+  };
+  const stepTime = (delta) => {
+    if (layer === 'rain' && rainTimeline.length) {
+      setPlaying(false);
+      setStep((rainIndex + delta + rainTimeline.length) % rainTimeline.length);
+    } else if (hourTimes.length) {
+      hourly.setPlaying(false);
+      hourly.setStep((hourly.index + delta + hourTimes.length) % hourTimes.length);
+    }
+  };
+  const keys = {
+    '[': () => setLayer(layerAt(-1)),
+    ']': () => setLayer(layerAt(1)),
+    ArrowLeft: () => stepTime(-1),
+    ArrowRight: () => stepTime(1),
+    ' ': () => (layer === 'rain' ? setPlaying((p) => !p) : hourly.setPlaying((p) => !p)),
+    Escape: () => {
+      setSelection(null);
+      setProbe(null);
+      setShowHelp(false);
+    },
+    r: recenter,
+    f: () => canFullscreen && toggleFullscreen(),
+    '?': () => setShowHelp((v) => !v),
+  };
+  ALL_LAYERS.slice(0, 10).forEach((l, i) => {
+    keys[String((i + 1) % 10)] = () => setLayer(l.id);
+  });
+  // Only while the map is on screen, so Space and the arrows still scroll the rest of the page.
+  useShortcuts(keys, !threeD, () => {
+    const r = shellRef.current?.getBoundingClientRect();
+    return Boolean(r) && r.top < window.innerHeight * 0.6 && r.bottom > window.innerHeight * 0.4;
+  });
+
+  // ----- swipe the sheet handle sideways to change layers (phones) -----
+  const touch = useRef(null);
+  const swipeHandlers = {
+    onTouchStart: (e) => {
+      const t = e.touches[0];
+      touch.current = { x: t.clientX, y: t.clientY };
+    },
+    onTouchEnd: (e) => {
+      const start = touch.current;
+      touch.current = null;
+      if (!start) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - start.x;
+      const dy = t.clientY - start.y;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        e.preventDefault(); // a swipe, not a tap: don't toggle the sheet
+        setLayer(layerAt(dx < 0 ? 1 : -1));
+      }
+    },
+  };
   const pick = useCallback((ll) => {
     setProbe({ lat: ll.lat, lon: ll.lng });
     setSelection(null);
@@ -334,6 +464,7 @@ function MapsSectionInner({ place, units, theme, colors }) {
         ...(fullscreen ? { background: colors.surface } : {}),
       }}
       aria-label="Weather maps"
+      data-layer={layer}
     >
       <div className="layer-picker">
         {LAYER_GROUPS.map((g) => (
@@ -379,6 +510,14 @@ function MapsSectionInner({ place, units, theme, colors }) {
             onChange={(e) => setRelief(e.target.checked)}
           />
           Relief shading
+        </label>
+        <label className="map-check">
+          <input type="checkbox" checked={night} onChange={(e) => setNight(e.target.checked)} />
+          Day and night
+        </label>
+        <label className="map-check">
+          <input type="checkbox" checked={palette === 'safe'} onChange={(e) => setPaletteChoice(e.target.checked ? 'safe' : 'standard')} />
+          Colorblind-safe colors
         </label>
         {threeD ? (
           <label className="map-field">
@@ -447,6 +586,18 @@ function MapsSectionInner({ place, units, theme, colors }) {
         </div>
       </div>
       {styleNote && <p className="aside map-note">{styleNote}</p>}
+      {showHelp && (
+        <dl className="shortcut-help" aria-label="Keyboard shortcuts">
+          {SHORTCUTS.map(([k, what]) => (
+            <div key={k}>
+              <dt>
+                <kbd>{k}</kbd>
+              </dt>
+              <dd>{what}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       <div className="map-stage">
         <div className="map-frame">
@@ -504,8 +655,20 @@ function MapsSectionInner({ place, units, theme, colors }) {
               </>
             )}
 
+            {night && <NightShade />}
+            {layer === 'temperature' && <CityTemps units={units} time={hourTimes.length ? hourTimes[hourly.index] : null} />}
+            {selection?.item && Number.isFinite(selection.item.latitude) && (
+              <Marker
+                position={[selection.item.latitude, selection.item.longitude]}
+                icon={haloIcon}
+                interactive={false}
+                keyboard={false}
+                zIndexOffset={-100}
+              />
+            )}
             <ElevationProbe probe={probe} onPick={pick} colors={colors} />
             <PlaceMarker place={place} />
+            {savedPlaces.length > 0 && <SavedPlacesLayer places={savedPlaces} units={units} current={place} onPlace={onPlace} />}
           </MapContainer>
         )}
 
@@ -517,12 +680,22 @@ function MapsSectionInner({ place, units, theme, colors }) {
             rightLabel={layerLabel(compareLayer)}
           />
         )}
-        {!threeD && <MapLegend layer={layer} units={units} imperial={imperial} oceanVar={oceanVar} statuses={statuses} />}
+        {!threeD && <MapLegend layer={layer} units={units} imperial={imperial} oceanVar={oceanVar} statuses={statuses} palette={palette} />}
+        <AlertPatterns colors={(statuses.alerts?.types ?? []).filter((t) => alertRank(t.type) === 2).map((t) => t.color)} />
         </div>
 
         <div className={`map-panel map-sheet${sheetOpen ? ' is-open' : ''}`} style={{ '--sheet-bg': colors.surface }}>
-          <button type="button" className="sheet-handle" aria-expanded={sheetOpen} onClick={() => setSheetOpen((o) => !o)}>
-            {sheetOpen ? 'Hide details' : `${layerLabel(layer)} legend and details`}
+          <button
+            type="button"
+            className="sheet-handle"
+            aria-expanded={sheetOpen}
+            onClick={() => setSheetOpen((o) => !o)}
+            {...swipeHandlers}
+          >
+            {sheetOpen ? 'Hide details' : `${layerLabel(layer)}: legend and details`}
+            <span className="sheet-hint" aria-hidden="true">
+              swipe for more layers
+            </span>
           </button>
           <div className="sheet-body">
             <Suspense fallback={<Loading />}>
@@ -580,6 +753,7 @@ function MapsSectionInner({ place, units, theme, colors }) {
                 setWater={setWater}
                 oceanVar={oceanVar}
                 setOceanVar={setOceanVar}
+                palette={palette}
               />
             )}
           </div>
@@ -598,6 +772,9 @@ function MapsSectionInner({ place, units, theme, colors }) {
         bounds={view?.bounds}
         oceanVar={oceanVar}
         onSelect={select}
+        palette={palette}
+        mapTime={mapTime}
+        onHoverTime={onHoverTime}
       />
       </Suspense>
     </section>

@@ -42,8 +42,55 @@ const SCALES = {
   ],
 };
 
+// Colorblind-safe versions. They avoid relying on red against green and change
+// steadily in lightness, so each step still reads with red-green colorblindness.
+// Temperature runs blue → pale → orange → deep red (the ColorBrewer RdYlBu idea,
+// without the green); rain darkens from light to deep blue-violet; smoke darkens
+// from pale tan to deep plum. Scales not listed here are already safe.
+const SAFE = {
+  temperature: [
+    [-25, [49, 54, 149, 0.75]],
+    [-10, [69, 117, 180, 0.7]],
+    [0, [116, 173, 209, 0.65]],
+    [10, [224, 243, 248, 0.6]],
+    [20, [254, 224, 144, 0.62]],
+    [30, [244, 109, 67, 0.68]],
+    [40, [165, 0, 38, 0.75]],
+  ],
+  precipitation: [
+    [0, [0, 0, 0, 0]],
+    [0.1, [198, 219, 239, 0.45]],
+    [1, [107, 174, 214, 0.65]],
+    [4, [33, 113, 181, 0.75]],
+    [10, [84, 39, 143, 0.85]],
+  ],
+  smoke: [
+    [0, [0, 0, 0, 0]],
+    [12, [236, 231, 205, 0.25]],
+    [35, [214, 184, 125, 0.5]],
+    [55, [170, 122, 78, 0.62]],
+    [150, [110, 70, 120, 0.72]],
+    [250, [60, 30, 80, 0.8]],
+  ],
+};
+
+// The palette the whole map is using. MapsSection sets it from the
+// "Colorblind-safe colors" toggle, so every caller of colorAt and legendStops
+// (GridLayer, the legends) follows it without passing anything new.
+let palette = 'standard';
+
+export function setPalette(name) {
+  palette = name === 'safe' ? 'safe' : 'standard';
+}
+
+export const getPalette = () => palette;
+
+function stopsOf(scaleName) {
+  return (palette === 'safe' && SAFE[scaleName]) || SCALES[scaleName];
+}
+
 export function colorAt(scaleName, value) {
-  const stops = SCALES[scaleName];
+  const stops = stopsOf(scaleName);
   if (value === null || Number.isNaN(value)) return null;
   if (value <= stops[0][0]) return stops[0][1];
   for (let i = 1; i < stops.length; i++) {
@@ -58,7 +105,7 @@ export function colorAt(scaleName, value) {
 }
 
 export function legendStops(scaleName) {
-  return SCALES[scaleName].map(([value, [r, g, b, a]]) => ({
+  return stopsOf(scaleName).map(([value, [r, g, b, a]]) => ({
     value,
     css: `rgba(${r}, ${g}, ${b}, ${Math.max(a, 0.35)})`,
   }));

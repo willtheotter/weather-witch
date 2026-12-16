@@ -40,6 +40,7 @@ export default function LayerContent({ id, ctx }) {
         <>
           {ctx.radarFrames?.length > 0 && <RadarLayer frames={ctx.radarFrames} index={ctx.radarIndex} />}
           <GridLayer
+            key={`rain-${ctx.palette}`}
             load={loadPrecipForecast}
             variable="precipitation"
             scale="precipitation"
@@ -51,9 +52,9 @@ export default function LayerContent({ id, ctx }) {
     case 'wind':
       return <WindLayer onStatus={s('wind')} />;
     case 'temperature':
-      return <GridLayer load={loadTemperature} variable="temperature_2m" scale="temperature" frame={ctx.hourFrame} onStatus={s('temperature')} />;
+      return <GridLayer key={`temp-${ctx.palette}`} load={loadTemperature} variable="temperature_2m" scale="temperature" frame={ctx.hourFrame} onStatus={s('temperature')} />;
     case 'smoke':
-      return <GridLayer load={loadSmoke} variable="pm2_5" scale="smoke" frame={ctx.hourFrame} onStatus={s('smoke')} />;
+      return <GridLayer key={`smoke-${ctx.palette}`} load={loadSmoke} variable="pm2_5" scale="smoke" frame={ctx.hourFrame} onStatus={s('smoke')} />;
     case 'snow':
       return <GridLayer load={loadSnow} variable="snow_depth" scale="snow" frame={ctx.hourFrame} onStatus={s('snow')} />;
     case 'fires':
@@ -73,9 +74,9 @@ export default function LayerContent({ id, ctx }) {
     case 'alerts':
       return <AlertsLayer onStatus={s('alerts')} />;
     case 'fireDanger':
-      return <SampledGridLayer kind="fireDanger" frame={ctx.hourFrame} imperial={ctx.imperial} onStatus={s('fireDanger')} />;
+      return <SampledGridLayer kind="fireDanger" frame={ctx.hourFrame} palette={ctx.palette} onStatus={s('fireDanger')} />;
     case 'ocean':
-      return <SampledGridLayer key={ctx.oceanVar} kind={ctx.oceanVar} frame={ctx.hourFrame} imperial={ctx.imperial} onStatus={s('ocean')} />;
+      return <SampledGridLayer key={ctx.oceanVar} kind={ctx.oceanVar} frame={ctx.hourFrame} palette={ctx.palette} onStatus={s('ocean')} />;
     case 'quakes':
       return <QuakeLayer imperial={ctx.imperial} onStatus={s('quakes')} onSelect={ctx.onSelect} selectedId={ctx.selectedId} />;
     case 'snowpack':

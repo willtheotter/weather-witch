@@ -127,12 +127,43 @@ export function decadeTrend(series) {
   return (num / den) * 10;
 }
 
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
 /**
- * Rain since October 1 (the start of the US water year) compared with the
- * 1991–2020 average for the same point in the season. Inputs in mm.
+ * When the rain year starts here (0 = January … 9 = October):
+ * October in dry-summer climates (the western US water year, the Mediterranean),
+ * July in the Southern Hemisphere, January everywhere else.
  */
-export function rainSeason(record, recent, today = new Date()) {
-  const startYear = today.getMonth() >= 9 ? today.getFullYear() : today.getFullYear() - 1;
+export function seasonStartFor(place) {
+  const { latitude: lat, longitude: lon } = place;
+  if (lat < 0) return 6;
+  if (lat >= 25 && lat <= 50 && lon >= -125 && lon <= -100) return 9;
+  if (lat >= 30 && lat <= 46 && lon >= -10 && lon <= 40) return 9;
+  return 0;
+}
+
+export function seasonInfo(startMonth) {
+  const start = MONTH_NAMES[startMonth];
+  const end = MONTH_NAMES[(startMonth + 11) % 12];
+  return {
+    start,
+    end,
+    calendar: startMonth === 0,
+    note:
+      startMonth === 9
+        ? 'The season runs October 1 to September 30, the water year used where most rain falls in winter.'
+        : startMonth === 6
+          ? 'The season runs July 1 to June 30, so a Southern Hemisphere winter stays in one season.'
+          : 'The season follows the calendar year here, since rain comes through much of the year.',
+  };
+}
+
+/**
+ * Rain since the start of the rain year compared with the 1991–2020 average
+ * for the same point in the season. Inputs in mm. startMonth: see seasonStartFor.
+ */
+export function rainSeason(record, recent, today = new Date(), startMonth = 9) {
+  const startYear = today.getMonth() >= startMonth ? today.getFullYear() : today.getFullYear() - 1;
   const byDate = new Map();
   record.dates.forEach((d, i) => byDate.set(d, record.precip[i]));
   recent?.daily?.time?.forEach((d, i) => {
@@ -143,18 +174,19 @@ export function rainSeason(record, recent, today = new Date()) {
   const todayStr = isoDate(today);
   const actual = [];
   let total = 0;
-  for (let d = new Date(startYear, 9, 1, 12); isoDate(d) <= todayStr; d = addDays(d, 1)) {
+  for (let d = new Date(startYear, startMonth, 1, 12); isoDate(d) <= todayStr; d = addDays(d, 1)) {
     const v = byDate.get(isoDate(d));
     if (isNum(v)) total += v;
     actual.push({ date: isoDate(d), total });
   }
 
   const curves = [];
+  const mm = String(startMonth + 1).padStart(2, '0');
   for (let y = 1990; y <= 2019; y++) {
-    if (!byDate.has(`${y}-10-01`)) continue;
+    if (!byDate.has(`${y}-${mm}-01`)) continue;
     let sum = 0;
     const curve = [];
-    for (let k = 0, d = new Date(y, 9, 1, 12); k < 365; k++, d = addDays(d, 1)) {
+    for (let k = 0, d = new Date(y, startMonth, 1, 12); k < 365; k++, d = addDays(d, 1)) {
       const v = byDate.get(isoDate(d));
       if (isNum(v)) sum += v;
       curve.push(sum);
@@ -167,6 +199,7 @@ export function rainSeason(record, recent, today = new Date()) {
   const normalToDate = normal[index];
   return {
     startYear,
+    startMonth,
     actual,
     normal,
     toDate: total,

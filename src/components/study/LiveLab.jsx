@@ -7,17 +7,25 @@ import { inRegion } from '../../lib/signals.js';
 import { dewPointC, dewPointFeel } from '../../lib/study.js';
 import { cToUser, precipDigits, userTempToC } from '../../lib/units.js';
 import { compass, round } from '../../utils/format.js';
+import { windEventsFor } from '../../lib/windEvents.js';
 
-function Lab({ title, children, onNavigate, tab, cta }) {
+function Lab({ title, children, onNavigate, tab, cta, onOpenMap, layer, mapCta }) {
   return (
     <aside className="lab" aria-label={`Live lab: ${title}`}>
       <h3>Live lab: {title}</h3>
       {children}
-      {onNavigate && tab && (
-        <button type="button" className="link-button" onClick={() => onNavigate(tab)}>
-          {cta}
-        </button>
-      )}
+      <p className="lab-links">
+        {onNavigate && tab && (
+          <button type="button" className="link-button" onClick={() => onNavigate(tab)}>
+            {cta}
+          </button>
+        )}
+        {onOpenMap && layer && (
+          <button type="button" className="link-button" onClick={() => onOpenMap(layer)}>
+            {mapCta}
+          </button>
+        )}
+      </p>
     </aside>
   );
 }
@@ -44,7 +52,7 @@ function OceanLab({ place, units }) {
   if (!marine.data) return <p className="status">{marine.error ? 'Ocean data is unavailable right now.' : 'Reading the sea…'}</p>;
   const now = new Date(Date.now() + marine.data.utc_offset_seconds * 1000).toISOString().slice(0, 13) + ':00';
   const status = marineStatus(marine.data.hourly, now);
-  if (!status?.seaTemp) return <p>{place.name} is inland. Pick a coastal place, such as Santa Monica, to compare sea and air.</p>;
+  if (!status?.seaTemp) return <p>{place.name} is inland. Pick a coastal place to compare sea and air, or explore any coast on the Ocean map.</p>;
   return (
     <p>
       The sea off {place.name} is {round(status.seaTemp)}
@@ -54,7 +62,8 @@ function OceanLab({ place, units }) {
   );
 }
 
-export default function LiveLab({ lab, place, units, weather, onNavigate }) {
+export default function LiveLab({ lab, place, units, weather, onNavigate, region, onOpenMap }) {
+  const maps = { onOpenMap };
   const u = UNIT_SYSTEMS[units];
   const f = weather.forecast.data;
   if (!f) return <p className="status">Loading live data for the lab…</p>;
@@ -94,27 +103,33 @@ export default function LiveLab({ lab, place, units, weather, onNavigate }) {
     case 'wind': {
       const dir = c.wind_direction_10m;
       const coastal = inRegion(place, 'californiaCoast');
-      const santaAna = weather.signals.find((s) => s.id === 'santa-ana');
+      const event = windEventsFor(place)[0];
+      const santaAna = event ? weather.signals.find((s) => s.id === event.id) : null;
       return (
-        <Lab title="today’s wind" onNavigate={onNavigate} tab="maps" cta="Watch the wind map">
+        <Lab title="today’s wind" {...maps} layer="wind" mapCta="Watch the wind map">
           <p>
             The wind is from the {compass(dir)} at {round(c.wind_speed_10m)} {u.wind}, gusting to {round(c.wind_gusts_10m)}{' '}
             {u.wind}.
             {coastal && (dir >= 180 && dir <= 315 ? ' That’s onshore flow off the ocean, like a sea breeze.' : dir <= 100 ? ' That’s offshore flow from the interior, the Santa Ana direction.' : '')}
           </p>
-          {santaAna && <p>{santaAna.summary}</p>}
+          {santaAna && (
+            <p>
+              <strong>{santaAna.title}:</strong> {santaAna.summary}
+            </p>
+          )}
+          {!event && <p className="aside">No named local wind is tracked here; the downslope winds in this lesson show up in places like Los Angeles, Denver and the Alps.</p>}
         </Lab>
       );
     }
     case 'water':
       return (
-        <Lab title="is the land gaining or losing water?" onNavigate={onNavigate} tab="earth" cta="Explore water on the Environment tab">
+        <Lab title="is the land gaining or losing water?" onNavigate={onNavigate} tab="earth" cta="Explore water on the Environment page" {...maps} layer={region?.coverage.reservoirs ? 'water' : 'drought'} mapCta={region?.coverage.reservoirs ? 'Find the reservoir most below normal' : 'See the drought map'}>
           <WaterLab place={place} units={units} />
         </Lab>
       );
     case 'ocean':
       return (
-        <Lab title="sea versus land" onNavigate={onNavigate} tab="earth" cta="See waves and sea temperature">
+        <Lab title="sea versus land" onNavigate={onNavigate} tab="earth" cta="See waves and sea temperature" {...maps} layer="ocean" mapCta="Compare sea temperatures on the map">
           <OceanLab place={place} units={units} />
         </Lab>
       );
@@ -122,7 +137,7 @@ export default function LiveLab({ lab, place, units, weather, onNavigate }) {
       const series = weather.climateInUnits ? annualHighs(weather.climateInUnits) : null;
       const rate = series ? decadeTrend(series) : null;
       return (
-        <Lab title="your local climate trend" onNavigate={onNavigate} tab="earth" cta="See the warming stripes">
+        <Lab title="your local climate trend" onNavigate={onNavigate} tab="earth" cta="See the warming stripes" {...maps} layer="drought" mapCta="Compare with the drought map">
           {rate === null ? (
             <p className="status">{weather.climate.loading ? 'Averaging every year since 1940…' : 'Not enough history here.'}</p>
           ) : (
@@ -138,7 +153,7 @@ export default function LiveLab({ lab, place, units, weather, onNavigate }) {
     case 'air': {
       const aqi = weather.air.data?.current?.us_aqi;
       return (
-        <Lab title="the air you’re breathing" onNavigate={onNavigate} tab="earth" cta="Break down today’s pollutants">
+        <Lab title="the air you’re breathing" onNavigate={onNavigate} tab="earth" cta="Break down today’s pollutants" {...maps} layer={region?.coverage.airMonitors ? 'air' : 'smoke'} mapCta={region?.coverage.airMonitors ? 'Compare air monitors on the map' : 'Watch smoke on the map'}>
           {aqi === undefined || aqi === null ? (
             <p className="status">Air quality data is loading or unavailable.</p>
           ) : (
@@ -154,7 +169,7 @@ export default function LiveLab({ lab, place, units, weather, onNavigate }) {
     case 'fire': {
       const fire = weather.signals.find((s) => s.id === 'fire-weather');
       return (
-        <Lab title="today’s fire weather" onNavigate={onNavigate} tab="fire" cta="Open the Fire tab">
+        <Lab title="today’s fire weather" onNavigate={onNavigate} tab="hazards" cta="Open Natural Disasters" {...maps} layer="fireDanger" mapCta="See fire danger on the map">
           <p>{fire ? fire.summary : 'Fire weather is loading.'}</p>
           <p className="aside">Which side of the fire behavior triangle does this index measure, and which two does it leave out?</p>
         </Lab>
@@ -164,10 +179,10 @@ export default function LiveLab({ lab, place, units, weather, onNavigate }) {
       const hi = f.daily.temperature_2m_max[0];
       const lo = f.daily.temperature_2m_min[0];
       return (
-        <Lab title="microclimates" onNavigate={onNavigate} tab="now" cta="Compare neighborhoods on the Now tab">
+        <Lab title="microclimates" onNavigate={onNavigate} tab="now" cta="Compare nearby places on the Present page" {...maps} layer="temperature" mapCta="See temperatures across the region">
           <p>
             Today {place.name} ranges from {round(lo)}° to {round(hi)}°, a {round(hi - lo)}° swing.
-            {inRegion(place, 'socal') && ' The Now tab compares the beach, valleys, mountains and desert side by side.'} Which
+            {' '}The Present page compares nearby high and low ground side by side. Which
             habitats near you would favor heat-tolerant plants, and which cool, foggy ones?
           </p>
         </Lab>

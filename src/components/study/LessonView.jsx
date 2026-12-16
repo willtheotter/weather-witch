@@ -2,9 +2,14 @@ import { LESSONS, UNITS } from '../../data/curriculum.js';
 import { recordQuiz } from '../../lib/study.js';
 import LiveLab from './LiveLab.jsx';
 import Quiz from './Quiz.jsx';
+import { localizeLesson } from '../../data/curriculumLocal.js';
+import { localeOf } from '../../lib/locale.js';
 
-export default function LessonView({ lessonId, progress, setProgress, onOpen, onBack, place, units, weather, onNavigate }) {
-  const lesson = LESSONS[lessonId];
+export default function LessonView({ lessonId, progress, setProgress, onOpen, onBack, place, units, weather, onNavigate, region, onOpenMap }) {
+  // The lesson as it reads for this place: LA keeps the original, others get local examples.
+  const locale = localeOf(place, region);
+  const lesson = localizeLesson(lessonId, LESSONS[lessonId], locale);
+  const titleOf = (id) => localizeLesson(id, LESSONS[id], locale).title;
   const order = UNITS.flatMap((u) => u.lessons);
   const index = order.indexOf(lessonId);
   const unit = UNITS.find((u) => u.lessons.includes(lessonId));
@@ -35,7 +40,7 @@ export default function LessonView({ lessonId, progress, setProgress, onOpen, on
         </section>
       ))}
 
-      <LiveLab lab={lesson.lab} place={place} units={units} weather={weather} onNavigate={onNavigate} />
+      <LiveLab lab={lesson.lab} place={place} units={units} weather={weather} onNavigate={onNavigate} region={region} onOpenMap={onOpenMap} />
 
       <h3>Key terms</h3>
       <dl className="terms">
@@ -56,12 +61,12 @@ export default function LessonView({ lessonId, progress, setProgress, onOpen, on
       <nav className="lesson-nav" aria-label="Lesson navigation">
         {index > 0 && (
           <button type="button" className="link-button" onClick={() => onOpen(order[index - 1])}>
-            Previous: {LESSONS[order[index - 1]].title}
+            Previous: {titleOf(order[index - 1])}
           </button>
         )}
         {index < order.length - 1 && (
           <button type="button" className="play" onClick={() => onOpen(order[index + 1])}>
-            Next: {LESSONS[order[index + 1]].title}
+            Next: {titleOf(order[index + 1])}
           </button>
         )}
       </nav>

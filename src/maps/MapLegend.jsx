@@ -11,7 +11,7 @@ import { legendStops } from '../lib/colorScales.js';
 import { cToUser, metersToUserSnow, mmToUser, msToUser, precipDigits } from '../lib/units.js';
 import { round } from '../utils/format.js';
 
-function rowsFor(layer, { units, imperial, oceanVar, statuses }) {
+function rowsFor(layer, { units, imperial, oceanVar, statuses, palette }) {
   const unit = UNIT_SYSTEMS[units];
   const scale = (name, format) => legendStops(name).map((s) => ({ color: s.css, label: format(s.value) }));
   switch (layer) {
@@ -32,9 +32,9 @@ function rowsFor(layer, { units, imperial, oceanVar, statuses }) {
       });
     }
     case 'fireDanger':
-      return sampledRows('fireDanger', imperial);
+      return sampledRows('fireDanger', imperial, palette);
     case 'ocean':
-      return sampledRows(oceanVar, imperial);
+      return sampledRows(oceanVar, imperial, palette);
     case 'drought':
       return DROUGHT_LEVELS.map((l) => ({ color: l.color, label: l.label }));
     case 'water':
@@ -58,9 +58,9 @@ function rowsFor(layer, { units, imperial, oceanVar, statuses }) {
 }
 
 /** A compact, collapsible key in the corner of the map. */
-export default function MapLegend({ layer, units, imperial, oceanVar, statuses }) {
+export default function MapLegend({ layer, units, imperial, oceanVar, statuses, palette }) {
   const [open, setOpen] = useState(true);
-  const rows = rowsFor(layer, { units, imperial, oceanVar, statuses });
+  const rows = rowsFor(layer, { units, imperial, oceanVar, statuses, palette });
   if (!rows?.length) return null;
   return (
     <div className={`map-legend${open ? '' : ' is-closed'}`}>

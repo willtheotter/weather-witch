@@ -6,18 +6,22 @@ import LessonView from '../components/study/LessonView.jsx';
 import Glossary from '../components/study/Glossary.jsx';
 import Flashcards from '../components/study/Flashcards.jsx';
 import PracticeTest from '../components/study/PracticeTest.jsx';
+import ForecastTimeline from '../components/ForecastTimeline.jsx';
+import { localizeLesson } from '../data/curriculumLocal.js';
+import { localeOf } from '../lib/locale.js';
 
 const VIEWS = [
   { id: 'course', label: 'Lessons' },
   { id: 'flashcards', label: 'Flashcards' },
   { id: 'practice', label: 'Practice test' },
+  { id: 'history', label: 'Forecasting history' },
   { id: 'glossary', label: 'Glossary' },
   { id: 'sources', label: 'Further reading' },
 ];
 
-export default function LearnSection({ place, units, weather, onNavigate }) {
+export default function LearnSection({ place, units, weather, onNavigate, region, onOpenMap, initialView = 'course' }) {
   const [progress, setProgress] = usePersistentState('study-progress', emptyProgress);
-  const [view, setView] = useState('course');
+  const [view, setView] = useState(initialView);
   const [lessonId, setLessonId] = useState(null);
 
   const open = (id) => {
@@ -27,6 +31,8 @@ export default function LearnSection({ place, units, weather, onNavigate }) {
     window.scrollTo({ top: 0 });
   };
 
+  const locale = localeOf(place, region);
+  const titleOf = (id) => localizeLesson(id, LESSONS[id], locale).title;
   const overall = overallProgress(progress);
   const upNext = progress.lastLesson && !progress.completed[progress.lastLesson] ? progress.lastLesson : nextLesson(progress);
 
@@ -59,6 +65,8 @@ export default function LearnSection({ place, units, weather, onNavigate }) {
           units={units}
           weather={weather}
           onNavigate={onNavigate}
+          region={region}
+          onOpenMap={onOpenMap}
         />
       )}
 
@@ -78,7 +86,7 @@ export default function LearnSection({ place, units, weather, onNavigate }) {
             </span>
             {upNext && (
               <button type="button" className="play" onClick={() => open(upNext)}>
-                {overall.done === 0 && !progress.lastLesson ? 'Start the first lesson' : `Continue: ${LESSONS[upNext].title}`}
+                {overall.done === 0 && !progress.lastLesson ? 'Start the first lesson' : `Continue: ${titleOf(upNext)}`}
               </button>
             )}
           </div>
@@ -97,7 +105,7 @@ export default function LearnSection({ place, units, weather, onNavigate }) {
                         <span className={`lesson-check ${progress.completed[id] ? 'is-done' : ''}`} aria-hidden="true">
                           {progress.completed[id] ? '✓' : ''}
                         </span>
-                        <span className="lesson-title">{LESSONS[id].title}</span>
+                        <span className="lesson-title">{titleOf(id)}</span>
                         <span className="aside">
                           {LESSONS[id].minutes} min
                           {progress.best[id] !== undefined && `, best quiz ${Math.round(progress.best[id] * 100)}%`}
@@ -126,6 +134,7 @@ export default function LearnSection({ place, units, weather, onNavigate }) {
 
       {view === 'flashcards' && <Flashcards progress={progress} setProgress={setProgress} />}
       {view === 'practice' && <PracticeTest progress={progress} />}
+      {view === 'history' && <ForecastTimeline />}
       {view === 'glossary' && <Glossary onOpen={open} />}
       {view === 'sources' && (
         <div className="sources">
@@ -141,8 +150,8 @@ export default function LearnSection({ place, units, weather, onNavigate }) {
             ))}
           </ul>
           <p>
-            The Environment tab’s <button type="button" className="link-button" onClick={() => onNavigate('earth')}>How it works</button>{' '}
-            section has short explainers on Santa Anas, the marine layer, atmospheric rivers and more.
+            The Environment page’s <button type="button" className="link-button" onClick={() => onNavigate('earth')}>How it works</button>{' '}
+            section has short explainers on your region’s winds and storms, El Niño, atmospheric rivers and more.
           </p>
         </div>
       )}

@@ -1,0 +1,89 @@
+/* Star signs and constellations. */
+
+.star-signs,
+.constellations-ahead {
+  margin: 2.5rem 0;
+}
+
+.zodiac-table {
+  width: 100%;
+  max-width: 40rem;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+}
+
+.zodiac-table th,
+.zodiac-table td {
+  padding: 0.4rem 0.6rem 0.4rem 0;
+  text-align: left;
+  border-bottom: 1px dotted color-mix(in srgb, var(--moonlight) 22%, transparent);
+  vertical-align: baseline;
+}
+
+.zodiac-table thead th {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--mist);
+  border-bottom-style: solid;
+}
+
+.zodiac-table tbody th {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+
+.zodiac-table small {
+  color: var(--mist);
+}
+
+.zodiac-glyph {
+  color: var(--brass, var(--ember));
+  font-size: 1.15rem;
+}
+
+.zodiac-retro {
+  font-family: var(--body);
+  font-size: 0.78rem;
+  color: var(--brass, var(--ember));
+}
+
+.constellation-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.constellation-list li {
+  padding-left: 0.85rem;
+  border-left: 2px solid color-mix(in srgb, var(--brass, var(--ember)) 50%, transparent);
+}
+
+.constellation-list strong {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.15rem;
+}
+
+.constellation-where {
+  font-family: var(--display);
+  font-style: italic;
+  color: var(--mist);
+}
+
+.ahead-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0 2rem;
+}
+
+.ahead-columns h3 small {
+  display: block;
+  font-family: var(--body);
+  font-size: 0.8rem;
+  color: var(--mist);
+}

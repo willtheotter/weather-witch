@@ -55,3 +55,16 @@ function readColors() {
   const style = getComputedStyle(document.documentElement);
   return Object.fromEntries(VARS.map((v) => [v, style.getPropertyValue(`--${v}`).trim()]));
 }
+
+// Each time page has its own accent: candle-amber for the past, violet for the
+// future. The present keeps the live sky's accent. Matches pages.css.
+const TIME_ACCENTS = {
+  past: { dark: '#c9a26b', light: '#8a6326' },
+  future: { dark: '#a99bff', light: '#5b49c9' },
+};
+
+/** Chart colors for a page: the theme colors with `ember` swapped for the page accent. */
+export function pageColors(colors, time, theme) {
+  const accent = TIME_ACCENTS[time]?.[theme === 'light' ? 'light' : 'dark'];
+  return accent ? { ...colors, ember: accent } : colors;
+}

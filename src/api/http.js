@@ -1,10 +1,12 @@
-// Fetch helper with timeouts, retries, request de-duplication and caching.
+// Fetch helper with timeouts, retries, request de-duplication, caching and
+// cancellation.
 
 const memory = new Map(); // url -> { time, data }
-const inflight = new Map(); // url -> Promise
+const inflight = new Map(); // url -> { promise, controller, waiters }
 const STORAGE_PREFIX = 'ww-cache:';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const abortError = () => new DOMException('The request was cancelled', 'AbortError');
 
 export function buildUrl(base, params = {}) {
   const url = new URL(base);
@@ -32,10 +34,14 @@ function writeStored(key, entry) {
   }
 }
 
-async function fetchWithRetry(url, { retries, timeout, headers, method, body }) {
+/** `cancel` (optional AbortSignal) stops the current attempt and any retries. */
+async function fetchWithRetry(url, { retries, timeout, headers, method, body, cancel }) {
   let lastError;
   for (let attempt = 0; attempt <= retries; attempt++) {
+    if (cancel?.aborted) throw abortError();
     const controller = new AbortController();
+    const onCancel = () => controller.abort();
+    cancel?.addEventListener('abort', onCancel);
     const timer = setTimeout(() => controller.abort(), timeout);
     let retryable = true;
     try {
@@ -44,14 +50,42 @@ async function fetchWithRetry(url, { retries, timeout, headers, method, body }) 
       lastError = new Error(`${url.hostname} responded with ${res.status}`);
       retryable = res.status >= 500 || res.status === 429;
     } catch (err) {
+      if (cancel?.aborted) throw abortError();
       lastError = err.name === 'AbortError' ? new Error(`${url.hostname} took too long to respond`) : err;
     } finally {
       clearTimeout(timer);
+      cancel?.removeEventListener('abort', onCancel);
     }
     if (!retryable || attempt === retries) break;
     await sleep(600 * 2 ** attempt);
   }
   throw lastError;
+}
+
+/** Resolves like `promise`, but rejects early (for this caller only) if `signal` aborts. */
+function forCaller(promise, signal, release) {
+  if (!signal) return promise;
+  if (signal.aborted) {
+    release();
+    return Promise.reject(abortError());
+  }
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      release();
+      reject(abortError());
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (v) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(v);
+      },
+      (e) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(e);
+      }
+    );
+  });
 }
 
 /**
@@ -61,9 +95,12 @@ async function fetchWithRetry(url, { retries, timeout, headers, method, body }) 
  *  persist   - also keep the response in localStorage (survives reloads)
  *  staleOk   - if the network fails, return an expired persisted copy
  *              (marked with `__stale: true`) so the app works offline
+ *  signal    - AbortSignal. Aborting rejects this caller with an AbortError;
+ *              the network request itself is cancelled once every caller
+ *              waiting on the same URL has given up.
  */
 export async function getJSON(base, params = {}, options = {}) {
-  const { ttl = 0, persist = false, staleOk = false, retries = 2, timeout = 20000, headers } = options;
+  const { ttl = 0, persist = false, staleOk = false, retries = 2, timeout = 20000, headers, signal } = options;
   const url = base instanceof URL ? base : buildUrl(base, params);
   const key = url.toString();
   const now = Date.now();
@@ -72,28 +109,39 @@ export async function getJSON(base, params = {}, options = {}) {
     const hit = memory.get(key) ?? (persist ? readStored(key) : null);
     if (hit && now - hit.time < ttl) return hit.data;
   }
-  if (inflight.has(key)) return inflight.get(key);
 
-  const request = fetchWithRetry(url, { retries, timeout, headers })
-    .then((data) => {
-      if (ttl) {
-        const entry = { time: Date.now(), data };
-        memory.set(key, entry);
-        if (persist) writeStored(key, entry);
-      }
-      return data;
-    })
-    .catch((err) => {
-      if (staleOk) {
-        const old = memory.get(key) ?? readStored(key);
-        if (old) return { ...old.data, __stale: true, __staleTime: old.time };
-      }
-      throw err;
-    })
-    .finally(() => inflight.delete(key));
+  let entry = inflight.get(key);
+  if (!entry) {
+    const controller = new AbortController();
+    const promise = fetchWithRetry(url, { retries, timeout, headers, cancel: controller.signal })
+      .then((data) => {
+        if (ttl) {
+          const fresh = { time: Date.now(), data };
+          memory.set(key, fresh);
+          if (persist) writeStored(key, fresh);
+        }
+        return data;
+      })
+      .catch((err) => {
+        if (staleOk && err.name !== 'AbortError') {
+          const old = memory.get(key) ?? readStored(key);
+          if (old) return { ...old.data, __stale: true, __staleTime: old.time };
+        }
+        throw err;
+      })
+      .finally(() => inflight.delete(key));
+    entry = { promise, controller, waiters: 0 };
+    inflight.set(key, entry);
+  }
 
-  inflight.set(key, request);
-  return request;
+  entry.waiters += 1;
+  const current = entry;
+  // Callers without a signal never give up, so they keep the request alive.
+  const release = () => {
+    current.waiters -= 1;
+    if (current.waiters <= 0) current.controller.abort();
+  };
+  return forCaller(current.promise, signal, release);
 }
 
 export async function sendJSON(url, { method = 'POST', body, headers = {}, retries = 1, timeout = 30000 } = {}) {
@@ -105,3 +153,5 @@ export async function sendJSON(url, { method = 'POST', body, headers = {}, retri
     headers: { 'Content-Type': 'application/json', ...headers },
   });
 }
+
+export const isAbort = (err) => err?.name === 'AbortError';

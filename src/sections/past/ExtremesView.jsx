@@ -12,7 +12,7 @@ const around = (date, before, after) => [
 ];
 
 /** Every list item becomes an event that EventDetail can show and replay. */
-function buildLists(ex, place, units) {
+export function buildLists(ex, place, units) {
   const u = UNIT_SYSTEMS[units];
   const t = (c) => `${round(cToUser(c, units))}°`;
   const p = (mm) => `${round(mmToUser(mm, units), precipDigits(units))} ${u.precip}`;

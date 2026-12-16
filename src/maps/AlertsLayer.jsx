@@ -1,5 +1,8 @@
 import { useEffect, useMemo } from 'react';
+import L from 'leaflet';
 import { GeoJSON } from 'react-leaflet';
+import { useLeafletContext } from '@react-leaflet/core';
+import { stripeId } from './AlertPatterns.jsx';
 import { alertColor, alertRank, getAlertsInView, readAlert } from '../api/alerts.js';
 import { useViewData } from './useViewData.js';
 
@@ -11,6 +14,9 @@ const when = (s) => {
 /** NWS watches, warnings and advisories in view. Warnings draw on top. */
 export default function AlertsLayer({ onStatus }) {
   const { data, loading, error, view } = useViewData(getAlertsInView, { minZoom: 3 });
+  // Alerts draw as SVG (not canvas) so they can use stripe patterns and CSS animation.
+  const context = useLeafletContext();
+  const svg = useMemo(() => L.svg({ pane: context.pane ?? 'overlayPane', padding: 0.5 }), [context.pane]);
 
   const features = useMemo(() => {
     const list = (data?.features ?? []).filter((f) => f.geometry);
@@ -44,14 +50,19 @@ export default function AlertsLayer({ onStatus }) {
   return (
     <GeoJSON
       key={key}
+      renderer={svg}
       data={{ type: 'FeatureCollection', features }}
       style={(f) => {
         const { type } = readAlert(f.properties);
-        const warning = alertRank(type) === 3;
-        return { color: alertColor(type), weight: warning ? 2 : 1.2, fillColor: alertColor(type), fillOpacity: warning ? 0.3 : 0.18 };
+        const rank = alertRank(type);
+        const color = alertColor(type);
+        if (rank === 2) return { color, weight: 1.5, fillColor: `url(#${stripeId(color)})`, fillOpacity: 1 }; // watch: stripes
+        if (rank === 3) return { color, weight: 2.2, fillColor: color, fillOpacity: 0.3 }; // warning: solid
+        return { color, weight: 1, fillColor: color, fillOpacity: 0.16, dashArray: '4 3' }; // advisory: light, dashed edge
       }}
       onEachFeature={(f, layer) => {
         const { type, expires } = readAlert(f.properties);
+        if (alertRank(type) === 3) layer.on('add', () => layer.getElement()?.classList.add('alert-warning'));
         const until = when(expires);
         layer.bindTooltip(`${type}${until ? `, until ${until}` : ''}. Click for details.`, { sticky: true });
       }}
