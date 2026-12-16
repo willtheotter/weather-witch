@@ -705,3 +705,30 @@ html:not([data-sky]) .app :is(.now > .reading-card, .now > .sky-reading, .foreca
   outline-offset: -2px !important;
   box-shadow: inset 0 0 0 5px rgba(255, 251, 236, 0.6) !important;
 }
+
+/* ---------- Live sky readability ----------
+   Text above the sheet sits straight on the sky. On the daytime sky the grey
+   secondary text measured about 2:1 against the deep blue at the top, so it
+   takes the main ink colour, and everything there gets a tight pale halo
+   (instead of a wide soft glow) that keeps letter edges crisp over sun,
+   cloud and gradient. Until the scene fades in, the page behind it is a
+   daytime blue in the light theme, so dark text never sits on navy. */
+html[data-sky][data-theme='light'] {
+  background: #8fbfe6;
+}
+
+html[data-sky][data-theme='light'] :is(.masthead, .place-bar, .time-nav, .time-header, .sky-hero) :is(.link-button, .tab, .time-header-summary, .time-motto) {
+  color: var(--moonlight);
+}
+
+html[data-sky][data-theme='light'] :is(.wordmark, .place-name, .tab, .place-bar .link-button, .search .link-button, .time-header, .sky-hero) {
+  text-shadow:
+    0 0 1px rgba(246, 249, 252, 0.95),
+    0 0 6px rgba(246, 249, 252, 0.7);
+}
+
+html[data-sky][data-theme='dark'] :is(.wordmark, .place-name, .tab, .place-bar .link-button, .search .link-button, .time-header, .sky-hero) {
+  text-shadow:
+    0 0 1px rgba(10, 14, 22, 0.9),
+    0 0 6px rgba(10, 14, 22, 0.65);
+}
