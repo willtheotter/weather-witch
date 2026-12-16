@@ -732,3 +732,135 @@ html[data-sky][data-theme='dark'] :is(.wordmark, .place-name, .tab, .place-bar .
     0 0 1px rgba(10, 14, 22, 0.9),
     0 0 6px rgba(10, 14, 22, 0.65);
 }
+
+/* ---------- Next 24 hours ---------- */
+.now > .hourly {
+  grid-column: 1 / -1;
+}
+
+.hourly h2 {
+  margin-bottom: 0.5rem;
+}
+
+.hourly-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  /* Room for the inset focus ring and the scrollbar. */
+  padding: 0.25rem 0 0.5rem;
+  border-radius: var(--radius-control);
+}
+
+.hourly-scroll:focus-visible {
+  outline-offset: -2px !important;
+  box-shadow: none !important;
+}
+
+.hourly-track {
+  position: relative;
+  padding-top: 46px; /* the temperature line sits above the hours */
+}
+
+.hourly-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+.hourly-line polyline {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hourly-list {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hourly-list li {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.2rem;
+  padding: 0.2rem 0;
+  border-radius: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hourly-list li.is-night {
+  background: color-mix(in srgb, var(--moonlight) 6%, transparent);
+}
+
+.hourly-list li:first-child .hourly-time {
+  font-weight: 700;
+  color: var(--moonlight);
+}
+
+.hourly-temp {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.hourly-glyph {
+  font-size: 1.3rem;
+  line-height: 1.3;
+}
+
+.hourly-pop {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+}
+
+.hourly-pop-text {
+  line-height: 1.1;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--rain);
+}
+
+.hourly-pop-well {
+  position: relative;
+  display: block;
+  width: 1.9rem;
+  height: 1.5rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--rain) 35%, transparent);
+}
+
+.hourly-pop-bar {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0.55rem;
+  transform: translateX(-50%);
+  border-radius: 0.2rem 0.2rem 0 0;
+  background: color-mix(in srgb, var(--rain) 55%, transparent);
+}
+
+.hourly-pop.is-likely .hourly-pop-bar {
+  background: var(--rain);
+}
+
+.hourly-time {
+  font-size: 0.8rem;
+  color: var(--mist);
+}
+
+.hourly-sun {
+  font-size: 0.68rem;
+  color: var(--brass);
+  white-space: nowrap;
+}
+
+.hourly-dry {
+  margin: 0.25rem 0 0;
+}

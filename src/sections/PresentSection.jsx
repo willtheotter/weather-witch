@@ -6,6 +6,7 @@ import { precipDigits } from '../lib/units.js';
 import { ErrorNote, Loading } from '../components/Status.jsx';
 import AlertsBanner from '../components/AlertsBanner.jsx';
 import RainNowcast from '../components/RainNowcast.jsx';
+import HourlyStrip from '../components/HourlyStrip.jsx';
 import SinceLastVisit from '../components/SinceLastVisit.jsx';
 import HazardTiles from '../components/HazardTiles.jsx';
 import SignalsPanel from '../components/SignalsPanel.jsx';
@@ -82,6 +83,8 @@ export default function PresentSection({ place, units, weather, region, saved, o
           Sunrise {formatClock(d.sunrise[0])}, sunset {formatClock(d.sunset[0])}. <span aria-hidden="true">{moon.glyph}</span>
         </p>
       </section>
+
+      <HourlyStrip forecast={forecast.data} />
 
       <HazardTiles place={place} region={region} weather={weather} units={units} onOpenMap={onOpenMap} />
       <SignalsPanel signals={signals} />
