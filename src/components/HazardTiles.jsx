@@ -150,8 +150,8 @@ export default function HazardTiles({ place, region, weather, units, onOpenMap }
         </p>
       </div>
       <ul className="hazard-tiles">
-        {tiles.map((t) => (
-          <Tile key={t.key} {...t} onOpen={() => onOpenMap?.(t.layer)} />
+        {tiles.map(({ key, ...t }) => (
+          <Tile key={key} {...t} onOpen={() => onOpenMap?.(t.layer)} />
         ))}
       </ul>
     </section>

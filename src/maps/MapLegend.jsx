@@ -16,7 +16,11 @@ function rowsFor(layer, { units, imperial, oceanVar, statuses, palette }) {
   const scale = (name, format) => legendStops(name).map((s) => ({ color: s.css, label: format(s.value) }));
   switch (layer) {
     case 'rain':
-      return scale('precipitation', (v) => `${round(mmToUser(v, units), precipDigits(units))} ${unit.precip}/h`);
+      // 0.1 mm/h is 0.004 in/h: give tiny rates an extra digit so they don't read as 0.
+      return scale('precipitation', (v) => {
+        const x = mmToUser(v, units);
+        return `${round(x, x > 0 && x < 0.01 ? 3 : precipDigits(units))} ${unit.precip}/h`;
+      });
     case 'temperature':
       return scale('temperature', (v) => `${round(cToUser(v, units))}°`);
     case 'smoke':
