@@ -1,6 +1,5 @@
 // Shareable links: place, tab and units live in the query string.
 
-const TABS = ['now', 'forecast', 'maps', 'fire', 'earth', 'past', 'learn'];
 const UNITS = ['imperial', 'metric'];
 
 export function readUrlState(search = window.location.search) {
@@ -20,7 +19,8 @@ export function readUrlState(search = window.location.search) {
       : null;
   return {
     place,
-    tab: TABS.includes(p.get('tab')) ? p.get('tab') : null,
+    // The app checks the tab against its own list (with aliases for old links).
+    tab: p.get('tab') || null,
     units: UNITS.includes(p.get('units')) ? p.get('units') : null,
   };
 }
