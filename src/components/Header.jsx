@@ -7,7 +7,9 @@ const THEMES = [
   { id: 'dark', label: 'Plain dark' },
 ];
 
-export default function Header({ onPlace, units, onUnits, theme, onTheme }) {
+export default function Header({ onPlace, units, onUnits, onPrefetchUnits, theme, onTheme }) {
+  const other = units === 'imperial' ? 'metric' : 'imperial';
+  const warm = () => onPrefetchUnits?.(other);
   return (
     <header className="masthead">
       <h1 className="wordmark">
@@ -16,7 +18,7 @@ export default function Header({ onPlace, units, onUnits, theme, onTheme }) {
       </h1>
       <LocationSearch onSelect={onPlace} />
       <div className="masthead-controls">
-        <div className="unit-toggle" role="group" aria-label="Units">
+        <div className="unit-toggle" role="group" aria-label="Units" onPointerEnter={warm} onFocus={warm}>
           <button type="button" aria-pressed={units === 'imperial'} onClick={() => onUnits('imperial')}>
             °F
           </button>

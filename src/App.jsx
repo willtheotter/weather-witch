@@ -14,7 +14,7 @@ import { DEFAULT_PLACE } from './config.js';
 import { usePersistentState } from './hooks/usePersistentState.js';
 import { pageColors, useResolvedTheme, useThemeColors } from './hooks/useTheme.js';
 import TimeHeader from './components/TimeHeader.jsx';
-import { useWeatherData } from './hooks/useWeatherData.js';
+import { prefetchForecast, useWeatherData } from './hooks/useWeatherData.js';
 import { useWeatherWatch } from './hooks/useWeatherWatch.js';
 import { useRegion } from './hooks/useRegion.js';
 import { useSavedPlaces } from './places/useSavedPlaces.js';
@@ -107,7 +107,12 @@ export default function App() {
     <>
       {themePref === 'sky' && <WeatherScene scene={scene} />}
       <div className="app" data-time={timeOf(tab)}>
-        <Header onPlace={choosePlace} units={units} onUnits={setUnits} theme={themePref} onTheme={setThemePref} />
+        <Header
+          onPlace={choosePlace}
+          units={units}
+          onUnits={setUnits}
+          onPrefetchUnits={(other) => prefetchForecast(place, other)}
+          theme={themePref} onTheme={setThemePref} />
         <PlaceBar place={place} saved={saved} onPlace={choosePlace} />
 
         <TimeNav tab={tab} onTab={navigate} />

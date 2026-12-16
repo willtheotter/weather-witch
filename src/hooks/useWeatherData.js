@@ -23,10 +23,12 @@ export function useWeatherData(place, units, refresh) {
   // Places from geolocation have no country code; ask the NWS anyway.
   const maybeUS = place.countryCode === 'US' || place.countryCode === undefined;
 
-  const forecast = useAsync(() => getForecast(place, units), [...where, units, refresh]);
+  // The periodic refresh keeps what's on screen until the new answer arrives.
+  const here = where.join(',');
+  const forecast = useAsync(() => getForecast(place, units), [...where, units, refresh], `${here},${units}`);
   const models = useAsync(() => getModelComparison(place, units), [...where, units]);
-  const alerts = useAsync(() => (maybeUS ? getAlerts(place) : Promise.resolve(null)), [...where, maybeUS, refresh]);
-  const air = useAsync(() => getAirQuality(place), [...where, refresh]);
+  const alerts = useAsync(() => (maybeUS ? getAlerts(place) : Promise.resolve(null)), [...where, maybeUS, refresh], `${here},${maybeUS}`);
+  const air = useAsync(() => getAirQuality(place), [...where, refresh], here);
   const climate = useAsync(() => getClimateRecord(place).then(parseRecord), where);
   const recent = useAsync(() => getRecentPrecip(place), where);
   const ensemble = useAsync(() => getEnsembleDaily(place, units), [...where, units]);
@@ -62,4 +64,12 @@ export function useWeatherData(place, units, refresh) {
     context,
     maybeUS,
   };
+}
+
+/**
+ * Starts loading the forecast in other units so switching °F/°C is quick.
+ * The shared request cache keeps the answer for the next few minutes.
+ */
+export function prefetchForecast(place, units) {
+  getForecast(place, units).catch(() => {});
 }
