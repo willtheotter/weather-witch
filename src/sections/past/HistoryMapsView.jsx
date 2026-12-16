@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import BaseTiles from '../../maps/BaseTiles.jsx';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CircleMarker, GeoJSON, MapContainer, Polyline, Tooltip as MapTooltip } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
 import { fireYear, getDroughtHistory, getFireHistory, getTracksNear } from '../../api/history.js';
 import { describeFire } from '../../api/fires.js';
 import { hasBackend } from '../../api/backend.js';

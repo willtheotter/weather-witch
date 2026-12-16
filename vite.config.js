@@ -3,11 +3,14 @@ import react from '@vitejs/plugin-react';
 
 // Big libraries get their own files, so a deploy that only changes app code
 // doesn't make returning visitors download React, Leaflet or Recharts again.
+// Higher priority wins: React is claimed first, so it never ends up inside a
+// library chunk that happens to import it (Clerk did, which made every page
+// download Clerk along with React).
 const VENDOR_CHUNKS = [
-  ['react', /node_modules\/(react|react-dom|scheduler)\//],
-  ['map', /node_modules\/(leaflet|react-leaflet|@react-leaflet)\//],
-  ['charts', /node_modules\/(recharts|d3-[^/]+|victory-vendor|recharts-scale|decimal\.js-light)\//],
-  ['auth', /node_modules\/@clerk\//],
+  { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 40 },
+  { name: 'map', test: /[\\/]node_modules[\\/](leaflet|react-leaflet|@react-leaflet)[\\/].*\.js$/, priority: 30 },
+  { name: 'charts', test: /[\\/]node_modules[\\/](recharts|d3-[^/\\]+|victory-vendor|recharts-scale|decimal\.js-light)[\\/]/, priority: 20 },
+  { name: 'auth', test: /[\\/]node_modules[\\/]@clerk[\\/]/, priority: 10 },
 ];
 
 export default defineConfig({
@@ -21,11 +24,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined;
-          const hit = VENDOR_CHUNKS.find(([, pattern]) => pattern.test(id));
-          return hit ? hit[0] : undefined;
-        },
+        codeSplitting: { groups: VENDOR_CHUNKS },
       },
     },
     // The 3D view's MapLibre file is about 1 MB on its own and only loads when

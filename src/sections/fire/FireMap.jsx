@@ -1,4 +1,5 @@
 import { CircleMarker, MapContainer, Polyline, Tooltip } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
 import BaseTiles from '../../maps/BaseTiles.jsx';
 import { FirePerimeters, Hotspots } from '../../maps/FireLayer.jsx';
 import { hasBackend } from '../../api/backend.js';

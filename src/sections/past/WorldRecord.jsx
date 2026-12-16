@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { CircleMarker, MapContainer, Tooltip as MapTooltip } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
 import BaseTiles from '../../maps/BaseTiles.jsx';
 import { getEonetHistory } from '../../api/disasters.js';
 import { useAsync } from '../../hooks/useAsync.js';

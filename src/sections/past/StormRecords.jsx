@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CircleMarker, MapContainer, Tooltip as MapTooltip } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
 import BaseTiles from '../../maps/BaseTiles.jsx';
 import { KINDS, impactText, money, summarizeEpisodes, withKinds } from '../../lib/disasters.js';
 import { HISTORY_RADIUS_KM } from '../../api/disasters.js';

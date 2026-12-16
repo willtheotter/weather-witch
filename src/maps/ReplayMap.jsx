@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import BaseTiles from './BaseTiles.jsx';
 import { CircleMarker, MapContainer } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
 import GridLayer from './GridLayer.jsx';
 import { getGrid } from '../api/openMeteo.js';
 import { UNIT_SYSTEMS } from '../config.js';

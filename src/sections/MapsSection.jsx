@@ -1,6 +1,7 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, ScaleControl, TileLayer, useMapEvents } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
 import Basemap from '../maps/Basemap.jsx';
 import StyledPane from '../maps/StyledPane.jsx';
 import ElevationProbe from '../maps/ElevationProbe.jsx';

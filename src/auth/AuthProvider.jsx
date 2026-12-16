@@ -1,48 +1,32 @@
 // Optional accounts through Clerk, shared with the other studio apps.
-// Without VITE_CLERK_PUBLISHABLE_KEY the app runs signed-out, and saved
-// places stay on this device.
-import { createContext, useContext, useMemo } from 'react';
-import { ClerkProvider, SignInButton, SignedIn, SignedOut, UserButton, useAuth } from '@clerk/clerk-react';
+// Without VITE_CLERK_PUBLISHABLE_KEY the app runs signed-out, saved places
+// stay on this device, and Clerk's code is never downloaded.
+import { Suspense, createContext, lazy, useContext } from 'react';
 import { CLERK_KEY } from '../config.js';
 
 const SIGNED_OUT = { enabled: false, signedIn: false, userId: null, getToken: async () => null };
-const AccountContext = createContext(SIGNED_OUT);
+export const AccountContext = createContext(SIGNED_OUT);
+
+const ClerkAuth = CLERK_KEY ? lazy(() => import('./ClerkAuth.jsx')) : null;
+const ClerkAccountButton = CLERK_KEY ? lazy(() => import('./ClerkAuth.jsx').then((m) => ({ default: m.AccountButton }))) : null;
 
 export function AuthProvider({ children }) {
-  if (!CLERK_KEY) return <AccountContext.Provider value={SIGNED_OUT}>{children}</AccountContext.Provider>;
+  if (!ClerkAuth) return <AccountContext.Provider value={SIGNED_OUT}>{children}</AccountContext.Provider>;
+  // With accounts on, the app waits for Clerk so it mounts once, signed in or out.
   return (
-    <ClerkProvider publishableKey={CLERK_KEY}>
-      <ClerkBridge>{children}</ClerkBridge>
-    </ClerkProvider>
+    <Suspense fallback={null}>
+      <ClerkAuth publishableKey={CLERK_KEY}>{children}</ClerkAuth>
+    </Suspense>
   );
-}
-
-function ClerkBridge({ children }) {
-  const { isSignedIn, userId, getToken } = useAuth();
-  const value = useMemo(
-    () => ({ enabled: true, signedIn: Boolean(isSignedIn), userId: userId ?? null, getToken }),
-    [isSignedIn, userId, getToken]
-  );
-  return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
 }
 
 export const useAccount = () => useContext(AccountContext);
 
 export function AccountButton() {
-  const { enabled } = useAccount();
-  if (!enabled) return null;
+  if (!ClerkAccountButton) return null;
   return (
-    <>
-      <SignedOut>
-        <SignInButton mode="modal">
-          <button type="button" className="link-button">
-            Sign in
-          </button>
-        </SignInButton>
-      </SignedOut>
-      <SignedIn>
-        <UserButton />
-      </SignedIn>
-    </>
+    <Suspense fallback={null}>
+      <ClerkAccountButton />
+    </Suspense>
   );
 }
