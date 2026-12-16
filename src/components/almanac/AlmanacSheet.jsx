@@ -263,16 +263,20 @@ export default function AlmanacSheet({ place, units, weather }) {
       <div className="almanac-toolbar">
         <h2>The almanac</h2>
         <div className="almanac-buttons">
-          <button type="button" className="link-button" onClick={() => setOffset((o) => o - 1)} aria-label="Previous month">
-            ← {MONTHS[(month + 11) % 12]}
+          <button type="button" className="link-button" onClick={() => setOffset((o) => o - 1)}>
+            <span aria-hidden="true">← </span>
+            <span className="visually-hidden">Previous month: </span>
+            {MONTHS[(month + 11) % 12]}
           </button>
           {offset !== 0 && (
             <button type="button" className="link-button" onClick={() => setOffset(0)}>
               This month
             </button>
           )}
-          <button type="button" className="link-button" onClick={() => setOffset((o) => o + 1)} aria-label="Next month">
-            {MONTHS[(month + 1) % 12]} →
+          <button type="button" className="link-button" onClick={() => setOffset((o) => o + 1)}>
+            <span className="visually-hidden">Next month: </span>
+            {MONTHS[(month + 1) % 12]}
+            <span aria-hidden="true"> →</span>
           </button>
           <button type="button" className="play" onClick={print}>
             Print or save as PDF

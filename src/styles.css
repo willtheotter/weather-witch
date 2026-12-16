@@ -455,8 +455,18 @@ main {
   border-top: 1px solid var(--line);
 }
 
-.day-uncertain {
-  opacity: 0.6;
+/* Long-range days look fainter: the pictures fade, and the text steps down to
+   the secondary color, which still reads at 4.5:1. */
+.day-uncertain .day-glyph,
+.day-uncertain .day-range,
+.day-uncertain .day-confidence {
+  opacity: 0.55;
+}
+
+.day-uncertain .day-name,
+.day-uncertain .day-high,
+.day-uncertain .day-rain {
+  color: var(--mist);
 }
 
 .day-name small {

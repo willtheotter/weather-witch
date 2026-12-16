@@ -17,7 +17,7 @@
 }
 
 :root[data-theme='light'] {
-  --brass: #8d5c10;
+  --brass: #80540f; /* 4.5:1 on the palest panels and sky halos */
   --brass-deep: #6d470c;
   --verdigris: #2f7f6e;
   --leaf: color-mix(in srgb, var(--surface) 80%, transparent);

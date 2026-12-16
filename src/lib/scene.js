@@ -168,9 +168,10 @@ const HORIZON_TINT = {
   freezing: 'rgba(225, 242, 255, 0.45)',
 };
 
-// Accent color follows temperature, tuned for light or dark text.
+// Accent color follows temperature, tuned for light or dark text. The light
+// ones reach 4.5:1 (WCAG AA) even against the pale halo behind sky text.
 const ACCENTS = {
-  light: { freezing: '#2c6aa8', cold: '#2f6fae', cool: '#2f7a86', mild: '#3d7a4a', warm: '#a35c06', hot: '#b8461c' },
+  light: { freezing: '#275e96', cold: '#285e94', cool: '#27646e', mild: '#33663e', warm: '#894d05', hot: '#9e3c18' },
   dark: { freezing: '#b8dcff', cold: '#9cc8f2', cool: '#8fd0d6', mild: '#9ed9a5', warm: '#f0b356', hot: '#ff9a62' },
 };
 

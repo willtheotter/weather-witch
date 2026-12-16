@@ -12,10 +12,22 @@ const distance = (km, imperial) => (imperial ? `${Math.round(km * 0.621)} mi` : 
 function Tile({ title, value, sub, tone = 'calm', onOpen, loading }) {
   return (
     <li>
-      <button type="button" className={`hazard-tile tone-${tone}`} onClick={onOpen} aria-label={`${title}: ${value ?? 'loading'}. Open on the map.`}>
+      {/* The name is the visible text (so voice control can say what it sees), plus a hint. */}
+      <button type="button" className={`hazard-tile tone-${tone}`} onClick={onOpen}>
         <span className="hazard-title">{title}</span>
-        <strong className="hazard-value">{loading ? '…' : value}</strong>
+        <span className="visually-hidden">: </span>
+        <strong className="hazard-value">
+          {loading ? (
+            <>
+              <span aria-hidden="true">…</span>
+              <span className="visually-hidden">loading</span>
+            </>
+          ) : (
+            value
+          )}
+        </strong>
         {sub && <span className="hazard-sub">{sub}</span>}
+        <span className="visually-hidden">. Open on the map.</span>
       </button>
     </li>
   );

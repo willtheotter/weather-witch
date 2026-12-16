@@ -865,7 +865,8 @@
   padding: 1rem 1.2rem;
   border-radius: 1rem;
   border: 1px solid color-mix(in srgb, var(--time) 45%, transparent);
-  background: color-mix(in srgb, var(--time) 8%, transparent);
+  /* On a panel, not the bare sky, so its text stays readable in live-sky mode. */
+  background: color-mix(in srgb, var(--time) 8%, var(--surface));
 }
 
 .timeline-teaser p {
