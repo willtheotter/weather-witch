@@ -575,6 +575,7 @@ main {
 
 .radar-timeline input {
   flex: 1;
+  min-width: 0; /* let the slider shrink so the time beside it isn't cut off */
   accent-color: var(--ember);
 }
 
