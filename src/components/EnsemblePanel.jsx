@@ -1,32 +1,11 @@
 import { useState } from 'react';
-import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ENSEMBLE_MODEL, UNIT_SYSTEMS } from '../config.js';
 import { chanceAtLeast } from '../lib/ensemble.js';
 import { precipDigits } from '../lib/units.js';
 import { dayName, round, shortDate } from '../utils/format.js';
+import Chart from './charts/Chart.jsx';
 
 const pct = (p) => (p === null || p === undefined ? '–' : `${Math.round(p * 100)}%`);
-
-function RangeTooltip({ active, payload, unit }) {
-  if (!active || !payload?.length) return null;
-  const p = payload[0].payload;
-  return (
-    <div className="chart-tooltip">
-      <strong>
-        {dayName(p.date)} {shortDate(p.date)}
-      </strong>
-      <br />
-      Most likely high {round(p.median)}
-      {unit}
-      <br />
-      Likely range {round(p.likely[0])}–{round(p.likely[1])}
-      {unit}
-      <br />
-      Possible range {round(p.possible[0])}–{round(p.possible[1])}
-      {unit}
-    </div>
-  );
-}
 
 export default function EnsemblePanel({ ensemble, days, units, colors }) {
   const u = UNIT_SYSTEMS[units];
@@ -43,10 +22,12 @@ export default function EnsemblePanel({ ensemble, days, units, colors }) {
       date: d.date,
       label: dayName(d.date),
       median: d.high.p50,
-      likely: [d.high.p25, d.high.p75],
-      possible: [d.high.p10, d.high.p90],
+      p10: d.high.p10,
+      p25: d.high.p25,
+      p75: d.high.p75,
+      p90: d.high.p90,
     }));
-  const tick = { fill: colors.mist, fontSize: 12 };
+  const deg = (v) => `${round(v)}${u.temp}`;
 
   return (
     <section className="ensemble" aria-label="Forecast ranges">
@@ -55,19 +36,19 @@ export default function EnsemblePanel({ ensemble, days, units, colors }) {
         {days[0].members} runs of the {ENSEMBLE_MODEL.label}, each started from slightly different conditions. Where they
         spread apart, the forecast is less certain.
       </p>
-      <div className="chart">
-        <ResponsiveContainer width="100%" height={240}>
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-            <CartesianGrid stroke={colors.line} vertical={false} />
-            <XAxis dataKey="label" tick={tick} stroke={colors.line} interval={1} />
-            <YAxis tick={tick} stroke={colors.line} unit="°" domain={['dataMin - 3', 'dataMax + 3']} allowDecimals={false} />
-            <Tooltip content={<RangeTooltip unit={u.temp} />} cursor={{ stroke: colors.mist }} />
-            <Area dataKey="possible" stroke="none" fill={colors.ember} fillOpacity={0.15} isAnimationActive={false} />
-            <Area dataKey="likely" stroke="none" fill={colors.ember} fillOpacity={0.3} isAnimationActive={false} />
-            <Line dataKey="median" stroke={colors.ember} strokeWidth={2.5} dot={false} isAnimationActive={false} />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+      <Chart
+        title={`Range of forecast highs from ${days[0].members} ${ENSEMBLE_MODEL.label} runs`}
+        rows={rows}
+        height={240}
+        colors={colors}
+        x={{ tick: (r) => r.label, format: (r) => `${dayName(r.date)} ${shortDate(r.date)}`, label: 'Day', every: 2 }}
+        y={{ min: (lo) => Math.floor(lo - 3), max: (hi) => Math.ceil(hi + 3), unit: '°' }}
+        series={[
+          { key: 'p90', lowKey: 'p10', label: 'Possible range (8 in 10 runs)', type: 'band', color: colors.ember, opacity: 0.15, format: deg },
+          { key: 'p75', lowKey: 'p25', label: 'Likely range (middle half)', type: 'band', color: colors.ember, opacity: 0.3, format: deg },
+          { key: 'median', label: 'Most likely high', type: 'line', color: colors.ember, width: 2.5, format: deg },
+        ]}
+      />
       <p className="chart-key">
         <span className="key-swatch" style={{ background: colors.ember }} /> Most likely high
         <span className="key-swatch" style={{ background: colors.ember, opacity: 0.5 }} /> Middle half of runs
