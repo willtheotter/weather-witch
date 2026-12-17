@@ -11,6 +11,7 @@ const PastSection = lazy(() => import('./sections/PastSection.jsx'));
 const HazardsSection = lazy(() => import('./sections/HazardsSection.jsx'));
 const EnvironmentSection = lazy(() => import('./sections/EnvironmentSection.jsx'));
 const LearnSection = lazy(() => import('./sections/LearnSection.jsx'));
+const AboutSection = lazy(() => import('./sections/AboutSection.jsx'));
 import { UNIT_SYSTEMS } from './config.js';
 import FirstVisit from './components/FirstVisit.jsx';
 import { useRecentPlaces } from './places/recent.js';
@@ -217,25 +218,17 @@ function WeatherApp({ initialPlace, recent, remember }) {
               onOpenMap={openMap}
             />
           )}
+          {tab === 'about' && <AboutSection />}
           {tab === 'past' && <PastSection place={place} units={units} weather={weather} colors={timeColors} theme={theme} region={region} />}
           </Suspense>
         </main>
 
         <footer className="credits">
-          Weather data by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Alerts from the{' '}
-          <a href="https://www.weather.gov/">National Weather Service</a>. Radar by{' '}
-          <a href="https://www.rainviewer.com/">RainViewer</a>. Drought map from the{' '}
-          <a href="https://droughtmonitor.unl.edu/">US Drought Monitor</a>. Fire perimeters from{' '}
-          <a href="https://www.nifc.gov/">NIFC</a>; heat detections from <a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a>.
-          Earthquakes from the <a href="https://earthquake.usgs.gov/">USGS</a>. River flow from{' '}
-          <a href="https://waterdata.usgs.gov/">USGS Water Data</a> and the{' '}
-          <a href="https://water.noaa.gov/">National Water Prediction Service</a>; reservoirs from{' '}
-          <a href="https://www.nrcs.usda.gov/">NRCS</a> and <a href="https://cdec.water.ca.gov/">California DWR</a>. Storm history from{' '}
-          <a href="https://www.ncdc.noaa.gov/stormevents/">NOAA</a>; hurricane tracks from{' '}
-          <a href="https://www.ncei.noaa.gov/products/international-best-track-archive">IBTrACS</a>. Seasonal outlooks and El Niño
-          index from the <a href="https://www.cpc.ncep.noaa.gov/">Climate Prediction Center</a>. Air composition from{' '}
-          <a href="https://atmosphere.copernicus.eu/">Copernicus CAMS</a>; monitors from <a href="https://www.airnow.gov/">AirNow</a>.
-          CO₂ from <a href="https://gml.noaa.gov/ccgg/trends/">NOAA GML</a>.
+          Weather data by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), alerts from the{' '}
+          <a href="https://www.weather.gov/">National Weather Service</a>, and more from NOAA, USGS, NASA and others.{' '}
+          <button type="button" className="link-button" onClick={() => navigate('about')}>
+            Every source, privacy and accessibility
+          </button>
         </footer>
       </div>
     </>

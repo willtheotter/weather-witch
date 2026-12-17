@@ -30,3 +30,9 @@ describe('pageMeta', () => {
     expect(pageMeta({ place: { name: 'Singapore', admin1: 'Singapore' }, tab: 'now', tempUnit: '°C' }).title).toBe('Now · Singapore — Weather Witch');
   });
 });
+
+describe('pageMeta for About', () => {
+  it('has no place in its title', () => {
+    expect(pageMeta({ place: denver, tab: 'about', tempUnit: '°F' }).title).toBe('About — Weather Witch');
+  });
+});

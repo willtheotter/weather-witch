@@ -16,6 +16,7 @@ const DESCRIPTIONS = {
   hazards: (where) => `Earthquakes, wildfires, floods, storms and other hazards near ${where}, ordered by what matters there.`,
   earth: (where) => `Air quality, water, oceans and the environment in ${where}.`,
   learn: (where) => `Learn how weather works, with examples from ${where}.`,
+  about: () => `About ${APP}: what it keeps, accessibility, and every data source it uses.`,
 };
 
 const placeLabel = (place) => [place.name, place.admin1 && place.admin1 !== place.name ? place.admin1 : null].filter(Boolean).join(', ');
@@ -28,7 +29,7 @@ const placeLabel = (place) => [place.name, place.admin1 && place.admin1 !== plac
 export function pageMeta({ place, tab, current, tempUnit }) {
   const where = placeLabel(place);
   const label = LABELS[tab] ?? LABELS.now;
-  const title = tab === 'learn' ? `${label} — ${APP}` : `${label} · ${where} — ${APP}`;
+  const title = tab === 'learn' || tab === 'about' ? `${label} — ${APP}` : `${label} · ${where} — ${APP}`;
 
   const sky = current && Number.isFinite(current.temperature_2m)
     ? `${Math.round(current.temperature_2m)}${tempUnit}, ${describeWeather(current.weather_code, current.is_day !== 0).label.toLowerCase()}`

@@ -13,7 +13,7 @@ describe('readUrlState', () => {
   });
 
   it('opens every current tab from a shared link', () => {
-    for (const tab of ['now', 'forecast', 'past', 'maps', 'hazards', 'earth', 'learn']) {
+    for (const tab of ['now', 'forecast', 'past', 'maps', 'hazards', 'earth', 'learn', 'about']) {
       expect(tabOf(`?${LA}&tab=${tab}`)).toBe(tab);
     }
   });
@@ -22,6 +22,7 @@ describe('readUrlState', () => {
     expect(tabOf(`?${LA}&tab=fire`)).toBe('hazards');
     expect(tabOf(`?${LA}&tab=disasters`)).toBe('hazards');
     expect(tabOf(`?${LA}&tab=environment`)).toBe('earth');
+    expect(tabOf(`?${LA}&tab=sources`)).toBe('about');
   });
 
   it('falls back to Now for unknown or missing tabs', () => {

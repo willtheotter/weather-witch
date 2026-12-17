@@ -389,6 +389,7 @@ html[data-sky] .app :is(
   .forecast > section,
   .forecast > details,
   .sheet > .maps,
+  .about > section,
   .maps-extras > section,
   .past > section.history,
   .fire > section,
