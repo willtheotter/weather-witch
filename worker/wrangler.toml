@@ -21,6 +21,8 @@ binding = "DB"
 database_name = "lightmeup-db"
 database_id = "62f070a2-8340-4e58-9fad-618b0a60e16b"
 migrations_dir = "migrations"
+# Weather Witch tracks its own migrations; lightmeup-db is shared with other apps.
+migrations_table = "weather_witch_migrations"
 
 # Scheduled jobs (handled in src/index.js → scheduled):
 #   "0 14 * * *"    daily forecast tracking
