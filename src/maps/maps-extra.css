@@ -985,3 +985,33 @@
 .map-actions {
   flex-wrap: wrap;
 }
+
+/* ---- MapLibre map ---- */
+.glmap {
+  position: relative;
+  height: clamp(420px, 62vh, 640px);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--night);
+}
+.glmap .glmap-canvas {
+  /* MapLibre sets position: relative on this element, so size it outright. */
+  width: 100%;
+  height: 100%;
+}
+.glmap .maplibregl-ctrl-attrib,
+.glmap .maplibregl-ctrl-attrib.maplibregl-compact {
+  background: color-mix(in srgb, var(--night) 85%, transparent);
+  color: var(--mist);
+}
+.glmap .maplibregl-ctrl-attrib a {
+  color: var(--moonlight);
+}
+.glmap .maplibregl-ctrl-attrib-button {
+  filter: invert(0.85);
+}
+.glmap .maplibregl-ctrl-scale {
+  background: color-mix(in srgb, var(--night) 70%, transparent);
+  border-color: var(--mist);
+  color: var(--moonlight);
+}

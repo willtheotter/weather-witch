@@ -43,6 +43,15 @@ const LayerChart = lazy(() => import('../maps/LayerChart.jsx'));
 const PointInspector = lazy(() => import('../maps/PointInspector.jsx'));
 const MapDetails = lazy(() => import('../maps/MapDetails.jsx'));
 const Loading = () => <p className="aside is-loading">Loading…</p>;
+// The MapLibre rebuild, in progress: localStorage['ww.gl'] = '1' to try it.
+const GLMapsSection = lazy(() => import('../maps/gl/GLMapsSection.jsx'));
+const useGL = () => {
+  try {
+    return localStorage.getItem('ww.gl') === '1';
+  } catch {
+    return false;
+  }
+};
 
 const HOURLY_GRID = new Set(['temperature', 'smoke', 'snow']);
 
@@ -831,7 +840,13 @@ export default function MapsSection(props) {
   return (
     <>
       <MapErrorBoundary>
-        <MapsSectionInner {...props} />
+        {useGL() ? (
+          <Suspense fallback={<Loading />}>
+            <GLMapsSection {...props} />
+          </Suspense>
+        ) : (
+          <MapsSectionInner {...props} />
+        )}
       </MapErrorBoundary>
       {/* Places side by side and temperatures across the area: the map's
           neighbours, moved here from Now. */}
