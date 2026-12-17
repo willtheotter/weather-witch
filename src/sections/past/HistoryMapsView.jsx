@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import BaseTiles from '../../maps/BaseTiles.jsx';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { CircleMarker, GeoJSON, MapContainer, Polyline, Tooltip as MapTooltip } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
+import MiniMap, { Areas, Dots, Lines } from '../../maps/gl/MiniMap.jsx';
+import { WFIGS_CREDIT } from '../../maps/gl/FireLayer.jsx';
+import { USGS_QUAKE_CREDIT } from '../../maps/gl/PointLayers.jsx';
 import { fireYear, getDroughtHistory, getFireHistory, getTracksNear } from '../../api/history.js';
 import { describeFire } from '../../api/fires.js';
 import { hasBackend } from '../../api/backend.js';
@@ -33,17 +33,19 @@ const MODES = [
 const LEVEL = { high: 3, medium: 2, low: 1 };
 const CATEGORY_COLORS = ['#7fb8d8', '#f1d36b', '#f0a54a', '#e8743a', '#d6402b', '#9b1d48'];
 
-function BaseMap({ place, theme, colors, zoom = 8, children }) {
-  return (
-    <MapContainer key={`${place.latitude},${place.longitude}`} center={[place.latitude, place.longitude]} zoom={zoom} className="map map-short">
-      <BaseTiles theme={theme} />
-      {children}
-      <CircleMarker center={[place.latitude, place.longitude]} radius={5} pathOptions={{ color: colors.night, weight: 2, fillColor: colors.ember, fillOpacity: 1 }} />
-    </MapContainer>
-  );
-}
+const TRACK_CREDIT = 'Storm tracks: <a href="https://www.ncei.noaa.gov/products/international-best-track-archive" target="_blank" rel="noopener">NOAA IBTrACS</a>';
 
-function FireHistory({ place, theme, colors }) {
+/** Hover label for a past fire perimeter. */
+const fireTip = (feature) => {
+  const fire = describeFire(feature.properties);
+  const y = fireYear(feature.properties);
+  const acres = fire.acres ? `${Math.round(fire.acres).toLocaleString()} acres` : 'size unknown';
+  return `${fire.name}${y ? ` (${y})` : ''}: ${acres}`;
+};
+const quakeTip = (q) => `M${q.mag.toFixed(1)}, ${new Date(q.time).getUTCFullYear()}: ${q.place}`;
+const quakeStyle = (q) => ({ color: '#e0302b', stroke: 'rgba(0,0,0,0.5)', r: Math.max(4, (q.mag - 4) * 6), tip: quakeTip(q) });
+
+function FireHistory({ place, theme, colors, units }) {
   const fires = useAsync(() => getFireHistory(place), [place.latitude, place.longitude]);
   const [year, setYear] = useState('all');
   const years = useMemo(() => {
@@ -71,21 +73,9 @@ function FireHistory({ place, theme, colors }) {
           </select>
         </label>
       </div>
-      <BaseMap place={place} theme={theme} colors={colors}>
-        {filtered && (
-          <GeoJSON
-            key={`${year}-${filtered.features.length}`}
-            data={filtered}
-            style={{ color: '#ff6a3d', weight: 1.2, fillColor: '#ff6a3d', fillOpacity: 0.3 }}
-            onEachFeature={(feature, layer) => {
-              const fire = describeFire(feature.properties);
-              const y = fireYear(feature.properties);
-              const acres = fire.acres ? `${Math.round(fire.acres).toLocaleString()} acres` : 'size unknown';
-              layer.bindTooltip(`${fire.name}${y ? ` (${y})` : ''}: ${acres}`);
-            }}
-          />
-        )}
-      </BaseMap>
+      <MiniMap place={place} zoom={7} theme={theme} units={units} label={`Past wildfire perimeters near ${place.name}`}>
+        <Areas id="past-fires" data={filtered} color="#ff6a3d" tip={fireTip} credit={WFIGS_CREDIT} />
+      </MiniMap>
       <p className="aside">
         {fires.loading && 'Loading fire perimeters… '}
         {fires.error && `Fire history is unavailable: ${fires.error.message}. `}
@@ -96,7 +86,7 @@ function FireHistory({ place, theme, colors }) {
   );
 }
 
-function StormHistory({ place, theme, colors }) {
+function StormHistory({ place, theme, colors, units }) {
   const tracks = useAsync(() => getTracksNear(place), [place.latitude, place.longitude]);
   const [selected, setSelected] = useState(null);
   const storms = tracks.data?.storms ?? [];
@@ -104,24 +94,21 @@ function StormHistory({ place, theme, colors }) {
 
   return (
     <>
-      <BaseMap place={place} theme={theme} colors={colors} zoom={5}>
-        {storms.map((s) => (
-          <Polyline
-            key={s.id}
-            positions={s.track.map(([lat, lon]) => [lat, lon])}
-            pathOptions={{
-              color: CATEGORY_COLORS[s.category] ?? colors.mist,
-              weight: s.id === selected ? 4 : 2,
-              opacity: selected && s.id !== selected ? 0.35 : 0.9,
-            }}
-            eventHandlers={{ click: () => setSelected(s.id) }}
-          >
-            <MapTooltip>
-              {s.name} {s.season}: {s.categoryLabel}, closest {Math.round(s.closestKm)} km
-            </MapTooltip>
-          </Polyline>
-        ))}
-      </BaseMap>
+      <MiniMap place={place} zoom={4} theme={theme} units={units} label={`Hurricane tracks near ${place.name}`}>
+        <Lines
+          id="tracks"
+          lines={storms.map((st) => ({
+            id: st.id,
+            coordinates: st.track,
+            color: CATEGORY_COLORS[st.category] ?? colors.mist,
+            width: st.id === selected ? 4 : 2,
+            opacity: selected && st.id !== selected ? 0.35 : 0.9,
+            tip: `${st.name} ${st.season}: ${st.categoryLabel}, closest ${Math.round(st.closestKm)} km`,
+          }))}
+          credit={TRACK_CREDIT}
+          onClick={setSelected}
+        />
+      </MiniMap>
       {tracks.loading && <p className="status">Finding storms that passed nearby…</p>}
       {tracks.error && <p className="aside">Hurricane history is unavailable right now.</p>}
       {!tracks.loading && !tracks.error && !storms.length && (
@@ -204,20 +191,9 @@ function QuakeHistory({ place, theme, colors, units }) {
   const year = (ms) => new Date(ms).getUTCFullYear();
   return (
     <>
-      <BaseMap place={place} theme={theme} colors={colors} zoom={6}>
-        {list.map((q) => (
-          <CircleMarker
-            key={q.id}
-            center={[q.latitude, q.longitude]}
-            radius={Math.max(4, (q.mag - 4) * 6)}
-            pathOptions={{ color: 'rgba(0,0,0,0.5)', weight: 1, fillColor: '#e0302b', fillOpacity: 0.45 }}
-          >
-            <MapTooltip>
-              M{q.mag.toFixed(1)}, {year(q.time)}: {q.place}
-            </MapTooltip>
-          </CircleMarker>
-        ))}
-      </BaseMap>
+      <MiniMap place={place} zoom={5} theme={theme} units={units} label={`Large earthquakes near ${place.name} since 1900`}>
+        <Dots id="past-quakes" items={list} style={quakeStyle} credit={USGS_QUAKE_CREDIT} />
+      </MiniMap>
       {quakes.loading && <p className="status">Searching the USGS catalog back to 1900…</p>}
       {quakes.error && <p className="aside">Earthquake history is unavailable right now.</p>}
       {quakes.data && !list.length && (
@@ -305,11 +281,11 @@ export default function HistoryMapsView({ place, theme, colors, region, units })
           error={records.error}
         />
       )}
-      {current.id === 'fires' && <FireHistory place={place} theme={theme} colors={colors} />}
-      {current.id === 'storms' && <StormHistory place={place} theme={theme} colors={colors} />}
+      {current.id === 'fires' && <FireHistory place={place} theme={theme} colors={colors} units={units} />}
+      {current.id === 'storms' && <StormHistory place={place} theme={theme} colors={colors} units={units} />}
       {current.id === 'quakes' && <QuakeHistory place={place} theme={theme} colors={colors} units={units} />}
       {current.id === 'drought' && <DroughtHistory place={place} colors={colors} />}
-      {current.id === 'world' && <WorldRecord place={place} theme={theme} colors={colors} />}
+      {current.id === 'world' && <WorldRecord place={place} theme={theme} colors={colors} units={units} />}
       {records.data?.truncated && current.records && (
         <p className="aside">This area has so many records that only the 3,000 most severe are shown.</p>
       )}

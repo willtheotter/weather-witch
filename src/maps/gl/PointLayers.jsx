@@ -265,7 +265,7 @@ function loadIncidents(view) {
 }
 
 /** Where the wind will push a fire over the next 12 hours, as an arrow. */
-function spreadArrow(fire, spread) {
+export function spreadArrow(fire, spread) {
   if (!spread?.steady) return null;
   const km = 6 + spread.speedMph * 0.8;
   const tip = destination(fire.latitude, fire.longitude, spread.toward, km);

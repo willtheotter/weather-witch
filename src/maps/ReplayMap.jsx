@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import BaseTiles from './BaseTiles.jsx';
-import { CircleMarker, MapContainer } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
-import GridLayer from './GridLayer.jsx';
+import MiniMap, { ReplayGrid } from './gl/MiniMap.jsx';
 import { getGrid } from '../api/openMeteo.js';
 import { UNIT_SYSTEMS } from '../config.js';
 import { legendStops } from '../lib/colorScales.js';
@@ -26,7 +23,7 @@ function frameLabel(unixSeconds, offsetSeconds) {
 }
 
 /** Hour-by-hour replay of a past event from the reanalysis archive. */
-export default function ReplayMap({ event, units, theme, colors }) {
+export default function ReplayMap({ event, units, theme }) {
   const [variableId, setVariableId] = useState('precipitation');
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -40,7 +37,6 @@ export default function ReplayMap({ event, units, theme, colors }) {
     () => ({ south: latitude - 2.5, north: latitude + 2.5, west: longitude - 3, east: longitude + 3 }),
     [latitude, longitude]
   );
-  // The region is fixed, so panning reuses the cached response.
   const load = useCallback(
     () =>
       getGrid(bounds, {
@@ -52,6 +48,19 @@ export default function ReplayMap({ event, units, theme, colors }) {
       }),
     [bounds, variableId, event.start, end]
   );
+
+  // The region is fixed, so one request covers the whole replay.
+  useEffect(() => {
+    let live = true;
+    setStatus({ loading: true });
+    load().then(
+      (grid) => live && setStatus({ loading: false, grid }),
+      (error) => live && setStatus({ loading: false, error })
+    );
+    return () => {
+      live = false;
+    };
+  }, [load]);
 
   const times = status?.grid?.times ?? [];
   useEffect(() => setFrame(0), [variableId, event.id]);
@@ -76,11 +85,9 @@ export default function ReplayMap({ event, units, theme, colors }) {
           </button>
         ))}
       </div>
-      <MapContainer key={event.id} center={[latitude, longitude]} zoom={7} minZoom={5} maxZoom={10} className="map map-short">
-        <BaseTiles theme={theme} />
-        <GridLayer load={load} variable={variableId} scale={variable.scale} frame={frame} onStatus={setStatus} cell={5} />
-        <CircleMarker center={[latitude, longitude]} radius={5} pathOptions={{ color: colors.night, weight: 2, fillColor: colors.ember, fillOpacity: 1 }} />
-      </MapContainer>
+      <MiniMap key={event.id} place={event.place} zoom={6} minZoom={4} maxZoom={9} theme={theme} units={units} label={`Replay of ${event.title}`}>
+        <ReplayGrid grid={status?.grid} variable={variableId} scale={variable.scale} frame={frame} />
+      </MiniMap>
       {status?.loading && <p className="status">Loading every hour of this event…</p>}
       {status?.error && <p className="status status-error">The replay is unavailable: {status.error.message}.</p>}
       {times.length > 0 && (

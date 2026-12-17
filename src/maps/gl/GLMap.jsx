@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import './glmap.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { DEM_SOURCE, witchStyle } from './witchStyle.js';
 
@@ -54,7 +55,7 @@ export function viewOf(map) {
  *   label:                   accessible name for the map
  *   status:                  what the map shows now, read by screen readers when it changes
  */
-export default function GLMap({ center, zoom = 6, basemap, tone, relief, terrain = false, exaggeration = 1.4, imperial = true, follow = null, onView, onClick, onMap, label = 'Map', status = '', className = '', children }) {
+export default function GLMap({ center, zoom = 6, minZoom = 1, maxZoom = 16, basemap, tone, relief, terrain = false, exaggeration = 1.4, imperial = true, follow = null, onView, onClick, onMap, label = 'Map', status = '', className = '', children }) {
   const container = useRef(null);
   const ids = useId();
   const hintId = `${ids}-hint`;
@@ -71,8 +72,8 @@ export default function GLMap({ center, zoom = 6, basemap, tone, relief, terrain
       style: witchStyle({ basemap, tone, relief }),
       center: [center[1], center[0]],
       zoom,
-      minZoom: 1,
-      maxZoom: 16,
+      minZoom,
+      maxZoom,
       attributionControl: { compact: true },
       dragRotate: false,
       pitchWithRotate: false,
@@ -132,7 +133,10 @@ export default function GLMap({ center, zoom = 6, basemap, tone, relief, terrain
     if (!map || follow) return undefined;
     const scale = new maplibregl.ScaleControl({ unit: imperial ? 'imperial' : 'metric' });
     map.addControl(scale, 'bottom-left');
-    return () => map.removeControl(scale);
+    return () => {
+      // On unmount the map itself is removed first, taking its controls with it.
+      if (map.style) map.removeControl(scale);
+    };
   }, [map, imperial, follow]);
 
   // The compare side mirrors the main map's camera.

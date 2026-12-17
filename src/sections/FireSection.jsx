@@ -99,7 +99,7 @@ export default function FireSection({ place, units, weather, theme, colors }) {
 
       <section aria-label="Active fires">
         <h2>Active fires nearby</h2>
-        <FireMap place={place} theme={theme} colors={colors} incidents={nearest} spreads={spreads} perimeters={perimeters.data} />
+        <FireMap place={place} theme={theme} units={units} incidents={nearest} spreads={spreads} perimeters={perimeters.data} />
         {incidents.loading && <p className="status">Checking active incidents…</p>}
         {incidents.error && <p className="aside">Active fire data is unavailable: {incidents.error.message}.</p>}
         {incidents.data && !nearest.length && (

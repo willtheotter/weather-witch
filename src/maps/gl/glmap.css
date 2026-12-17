@@ -1,0 +1,168 @@
+/* The MapLibre map and its overlays, wherever a map appears. */
+/* ---- MapLibre map ---- */
+.glmap {
+  position: relative;
+  height: clamp(420px, 62vh, 640px);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--night);
+}
+.glmap .glmap-canvas {
+  /* MapLibre sets position: relative on this element, so size it outright. */
+  width: 100%;
+  height: 100%;
+}
+.glmap .maplibregl-ctrl-attrib,
+.glmap .maplibregl-ctrl-attrib.maplibregl-compact {
+  background: color-mix(in srgb, var(--night) 85%, transparent);
+  color: var(--mist);
+}
+.glmap .maplibregl-ctrl-attrib a {
+  color: var(--moonlight);
+}
+.glmap .maplibregl-ctrl-attrib-button {
+  filter: invert(0.85);
+}
+.glmap .maplibregl-ctrl-scale {
+  background: color-mix(in srgb, var(--night) 70%, transparent);
+  border-color: var(--mist);
+  color: var(--moonlight);
+}
+
+/* HTML panels over the MapLibre map. */
+.glmap .map-overlay {
+  position: absolute;
+  z-index: 2;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--moonlight);
+}
+.glmap .map-overlay-bottom {
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.75rem;
+}
+
+.time-slider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.time-play {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--ember);
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.time-play:focus-visible,
+.time-track input:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
+}
+.time-track {
+  flex: 1;
+  min-width: 0;
+}
+.time-track input {
+  width: 100%;
+  accent-color: var(--ember);
+  /* Past in the theme's purple, forecast in a lighter, dashed-looking tone. */
+  background: linear-gradient(to right, var(--primary) var(--split), color-mix(in srgb, var(--ember) 35%, transparent) var(--split));
+  height: 6px;
+  border-radius: 3px;
+  appearance: none;
+}
+.time-track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--moonlight);
+  border: 2px solid var(--primary);
+}
+.time-track input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--moonlight);
+  border: 2px solid var(--primary);
+}
+.time-legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.2rem;
+  color: var(--mist);
+  font-size: 0.75rem;
+}
+.time-slider output {
+  flex: none;
+  min-width: 9.5rem;
+  text-align: right;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.time-slider output.is-forecast {
+  color: var(--ember);
+}
+@media (max-width: 560px) {
+  .time-slider {
+    flex-wrap: wrap;
+  }
+  .time-slider output {
+    order: -1;
+    flex: 1 1 100%;
+    text-align: left;
+    min-width: 0;
+  }
+}
+
+.map-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  max-width: 18rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  color: var(--moonlight);
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+
+.wind-particles {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+
+/* The map itself takes focus for arrow-key panning: show where it is. */
+.glmap .maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--accent, #c7adf5);
+  outline-offset: -3px;
+}
+
+/* The attribution and scale sit above a bottom panel, never under it.
+   --panel-bottom is set from the panel's measured height (see MapPanel). */
+.glmap .maplibregl-ctrl-bottom-left,
+.glmap .maplibregl-ctrl-bottom-right {
+  bottom: var(--panel-bottom, 0px);
+}
+
+
+/* Short maps on the Past and Fire pages. */
+.glmap.glmap-short {
+  height: min(55vh, 28rem);
+}
