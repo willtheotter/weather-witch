@@ -10,15 +10,6 @@ export const CLERK_KEY = import.meta.env?.VITE_CLERK_PUBLISHABLE_KEY || null;
 const openMeteo = (host, path) =>
   API_BASE ? `${API_BASE}/om/${host}${path}` : `https://${host}.open-meteo.com${path}`;
 
-export const DEFAULT_PLACE = {
-  name: 'Los Angeles',
-  admin1: 'California',
-  country: 'United States',
-  countryCode: 'US',
-  latitude: 34.0522,
-  longitude: -118.2437,
-};
-
 export const UNIT_SYSTEMS = {
   imperial: {
     params: { temperature_unit: 'fahrenheit', wind_speed_unit: 'mph', precipitation_unit: 'inch' },

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { searchPlaces } from '../api/openMeteo.js';
 
-export default function LocationSearch({ onSelect }) {
+export default function LocationSearch({ onSelect, recent = [], autoFocus = false }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState(null);
+  const [showRecent, setShowRecent] = useState(false);
+  const recentShown = showRecent && query.trim().length < 2 && recent.length > 0;
 
   useEffect(() => {
     if (query.trim().length < 2) {
@@ -34,6 +36,7 @@ export default function LocationSearch({ onSelect }) {
     setQuery('');
     setResults([]);
     setOpen(false);
+    setShowRecent(false);
     setMessage(null);
   };
 
@@ -62,19 +65,48 @@ export default function LocationSearch({ onSelect }) {
           placeholder="Search any city"
           aria-label="Search for a city"
           onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => results.length && setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          autoFocus={autoFocus}
+          aria-expanded={(open && results.length > 0) || recentShown}
+          aria-controls="search-results"
+          onFocus={() => {
+            setShowRecent(true);
+            if (results.length) setOpen(true);
+          }}
+          onBlur={() =>
+            setTimeout(() => {
+              setOpen(false);
+              setShowRecent(false);
+            }, 150)
+          }
           onKeyDown={(e) => {
             if (e.key === 'Enter' && results[0]) choose(results[0]);
-            if (e.key === 'Escape') setOpen(false);
+            if (e.key === 'Escape') {
+              setOpen(false);
+              setShowRecent(false);
+            }
           }}
         />
         <button type="button" className="link-button" onClick={useMyLocation}>
           Use my location
         </button>
       </div>
+      {recentShown && (
+        <ul className="search-results" id="search-results" aria-label="Recent places">
+          <li className="search-results-heading" aria-hidden="true">
+            Recent
+          </li>
+          {recent.map((r) => (
+            <li key={`${r.latitude},${r.longitude}`}>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => choose(r)}>
+                {r.name}
+                <span>{[r.admin1, r.country].filter(Boolean).join(', ')}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {open && results.length > 0 && (
-        <ul className="search-results">
+        <ul className="search-results" id="search-results">
           {results.map((r) => (
             <li key={`${r.latitude},${r.longitude}`}>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => choose(r)}>

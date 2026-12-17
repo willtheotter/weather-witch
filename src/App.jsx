@@ -11,7 +11,9 @@ const PastSection = lazy(() => import('./sections/PastSection.jsx'));
 const HazardsSection = lazy(() => import('./sections/HazardsSection.jsx'));
 const EnvironmentSection = lazy(() => import('./sections/EnvironmentSection.jsx'));
 const LearnSection = lazy(() => import('./sections/LearnSection.jsx'));
-import { DEFAULT_PLACE, UNIT_SYSTEMS } from './config.js';
+import { UNIT_SYSTEMS } from './config.js';
+import FirstVisit from './components/FirstVisit.jsx';
+import { useRecentPlaces } from './places/recent.js';
 import { usePersistentState } from './hooks/usePersistentState.js';
 import { pageColors, useResolvedTheme, useThemeColors } from './hooks/useTheme.js';
 import TimeHeader from './components/TimeHeader.jsx';
@@ -19,7 +21,7 @@ import { Loading } from './components/Status.jsx';
 import { prefetchForecast, useWeatherData } from './hooks/useWeatherData.js';
 import { useWeatherWatch } from './hooks/useWeatherWatch.js';
 import { useRegion } from './hooks/useRegion.js';
-import { useSavedPlaces } from './places/useSavedPlaces.js';
+import { placeKey, useSavedPlaces } from './places/useSavedPlaces.js';
 import { readUrlState, writeUrlState } from './lib/urlState.js';
 import { pageMeta } from './lib/pageMeta.js';
 import { sceneFrom, sceneOverride } from './lib/scene.js';
@@ -31,11 +33,30 @@ import './theme.css';
 const REFRESH_MS = 10 * 60 * 1000;
 const fromUrl = readUrlState();
 
+function readStoredPlace() {
+  try {
+    const p = JSON.parse(localStorage.getItem('ww:place'));
+    return p && Number.isFinite(p.latitude) && Number.isFinite(p.longitude) ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A shared link wins; otherwise the last place used on this device. With
+ * neither (a first visit), ask for a region rather than assume one.
+ */
 export default function App() {
-  // A shared link wins; otherwise restore the last session.
-  const [storedPlace, setStoredPlace] = usePersistentState('place', DEFAULT_PLACE);
+  const [start, setStart] = useState(() => fromUrl.place ?? readStoredPlace());
+  const [recent, remember] = useRecentPlaces();
+  if (!start) return <FirstVisit recent={recent} onPlace={setStart} />;
+  return <WeatherApp initialPlace={start} recent={recent} remember={remember} />;
+}
+
+function WeatherApp({ initialPlace, recent, remember }) {
+  const [, setStoredPlace] = usePersistentState('place', null);
   const [storedUnits, setStoredUnits] = usePersistentState('units', 'imperial');
-  const [place, setPlace] = useState(fromUrl.place ?? storedPlace);
+  const [place, setPlace] = useState(initialPlace);
   const [units, setUnits] = useState(fromUrl.units ?? storedUnits);
   const [tab, setTabRaw] = useState(() => normalizeTab(fromUrl.tab ?? 'now'));
   // New key so earlier light/dark choices don't hide the live sky.
@@ -72,7 +93,10 @@ export default function App() {
   useEffect(() => {
     setStoredPlace(place);
     setStoredUnits(units);
+    remember(place);
     writeUrlState({ place, tab, units, keep: keepPreview });
+    // remember is a fresh function each render; recording on place changes is enough.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [place, tab, units, keepPreview, setStoredPlace, setStoredUnits]);
 
   // Tab title and description follow the place, page and current weather.
@@ -123,6 +147,7 @@ export default function App() {
       <div className="app" data-time={timeOf(tab)}>
         <Header
           onPlace={choosePlace}
+          recent={recent.filter((p) => placeKey(p) !== placeKey(place))}
           units={units}
           onUnits={setUnits}
           onPrefetchUnits={(other) => prefetchForecast(place, other)}

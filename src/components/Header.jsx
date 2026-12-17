@@ -7,7 +7,7 @@ const THEMES = [
   { id: 'dark', label: 'Plain dark' },
 ];
 
-export default function Header({ onPlace, units, onUnits, onPrefetchUnits, theme, onTheme }) {
+export default function Header({ onPlace, recent, units, onUnits, onPrefetchUnits, theme, onTheme }) {
   const other = units === 'imperial' ? 'metric' : 'imperial';
   const warm = () => onPrefetchUnits?.(other);
   return (
@@ -16,7 +16,7 @@ export default function Header({ onPlace, units, onUnits, onPrefetchUnits, theme
         <span aria-hidden="true" className="wordmark-moon">☾</span>
         Weather Witch
       </h1>
-      <LocationSearch onSelect={onPlace} />
+      <LocationSearch onSelect={onPlace} recent={recent} />
       <div className="masthead-controls">
         <div className="unit-toggle" role="group" aria-label="Units" onPointerEnter={warm} onFocus={warm}>
           <button type="button" aria-pressed={units === 'imperial'} onClick={() => onUnits('imperial')}>
