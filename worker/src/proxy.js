@@ -6,8 +6,9 @@ import { httpError } from './http.js';
 // Map grids ask for many places at once and cost one call per place (a
 // 12×12 grid is 144). They may use the free tier only up to these marks,
 // so single-place forecasts always have room (limits: 10,000 a day, 5,000
-// an hour).
-export const GRID_DAY_LIMIT = 7000;
+// an hour). The day mark sits 1,000 under records' DAILY_BUDGET (6,000, in
+// records.js, which counts the same spend) so grids can't starve records.
+export const GRID_DAY_LIMIT = 5000;
 export const GRID_HOUR_LIMIT = 3000;
 
 const dayOf = (now) => new Date(now).toISOString().slice(0, 10);
