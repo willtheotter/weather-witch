@@ -84,24 +84,6 @@ export function pollutantToday(hourly, date) {
   });
 }
 
-/** Pollen types present in the data (Europe only). Returns [] elsewhere. */
-export function pollenToday(hourly, date, variables) {
-  const idx = hoursOn(hourly.time, date);
-  return variables
-    .map((v) => {
-      const values = idx.map((i) => hourly[v]?.[i]).filter(isNum);
-      return { id: v, name: v.replace('_pollen', ''), peak: values.length ? Math.max(...values) : null };
-    })
-    .filter((p) => p.peak !== null && p.peak > 0);
-}
-
-export function pollenLevel(grains) {
-  if (grains >= 200) return 'Very high';
-  if (grains >= 50) return 'High';
-  if (grains >= 10) return 'Moderate';
-  return 'Low';
-}
-
 /** Hours today with UV 6 or higher (when skin protection matters most). */
 export function uvWindow(hourly, date) {
   const idx = hoursOn(hourly.time, date).filter((i) => hourly.uv_index?.[i] >= 6);

@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { getAirDetail, getAirHistory, POLLEN_VARIABLES } from '../../api/environment.js';
+import { getAirDetail, getAirHistory } from '../../api/environment.js';
+import { getPollen } from '../../data/providers/pollen';
 import { aqiLevel, getAirSensors } from '../../api/air.js';
 import { useAsync } from '../../hooks/useAsync.js';
-import { AQI_BANDS, aqiBand, aqiSummary, dailyMaxAqi, pollenLevel, pollenToday, pollutantToday, uvWindow } from '../../lib/environment.js';
+import { AQI_BANDS, aqiBand, aqiSummary, dailyMaxAqi, pollutantToday, uvWindow } from '../../lib/environment.js';
 import AqiScale from '../../components/environment/AqiScale.jsx';
 import { haversineKm } from '../../lib/geo.js';
 import { dayName, formatClock, round, shortDate } from '../../utils/format.js';
@@ -105,8 +106,7 @@ export default function AirView({ place, colors, region, onOpenMap, units }) {
   const h = air.data.hourly;
   const today = h.time[0].slice(0, 10);
   const pollutants = pollutantToday(h, today);
-  const pollen = pollenToday(h, today, POLLEN_VARIABLES);
-  const uv = uvWindow(h, today);
+    const uv = uvWindow(h, today);
   const rows = h.time.map((t, i) => ({ t, aqi: h.us_aqi[i] }));
   const tick = { fill: colors.mist, fontSize: 12 };
   const nowIndex = Math.max(0, h.time.findIndex((t) => t >= new Date(Date.now() + air.data.utc_offset_seconds * 1000).toISOString().slice(0, 13)));
@@ -178,22 +178,31 @@ export default function AirView({ place, colors, region, onOpenMap, units }) {
           </p>
         )}
         <h4>Pollen</h4>
-        {pollen.length ? (
-          <ul className="legend">
-            {pollen.map((p) => (
-              <li key={p.id}>
-                {p.name}: {pollenLevel(p.peak)} ({round(p.peak)} grains/m³)
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="aside">Pollen forecasts are available for Europe only in this data source.</p>
-        )}
+        <PollenToday place={place} date={today} />
       </TimeBlock>
 
       <TimeBlock time="past" title="The last 90 days">
         <AirHistory place={place} colors={colors} />
       </TimeBlock>
     </div>
+  );
+}
+
+/** Today's pollen where a source covers this place; a plain note where none does. */
+function PollenToday({ place, date }) {
+  const pollen = useAsync(() => getPollen(place, date), [place.latitude, place.longitude, date]);
+  if (pollen.error) return <ErrorNote error={pollen.error} what="pollen" />;
+  if (!pollen.data) return <p className="aside">Checking pollen…</p>;
+  const p = pollen.data;
+  if (p.status === 'unavailable') return <p className="aside">{p.message}</p>;
+  if (p.status === 'none') return <p>No pollen in the air today.</p>;
+  return (
+    <ul className="legend">
+      {p.types.map((t) => (
+        <li key={t.id}>
+          {t.name}: {t.level} ({round(t.peak)} grains/m³)
+        </li>
+      ))}
+    </ul>
   );
 }

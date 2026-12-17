@@ -6,9 +6,7 @@ import { BACKEND, UNIT_SYSTEMS } from '../config.js';
 const MINUTE = 60 * 1000;
 const at = (place) => ({ latitude: place.latitude.toFixed(2), longitude: place.longitude.toFixed(2) });
 
-export const POLLEN_VARIABLES = ['alder_pollen', 'birch_pollen', 'grass_pollen', 'mugwort_pollen', 'olive_pollen', 'ragweed_pollen'];
-
-/** Pollutants, UV and (in Europe) pollen, hourly for 5 days. */
+/** Pollutants and UV, hourly for 5 days. (Pollen comes from the pollen adapter.) */
 export function getAirDetail(place) {
   return om.air.get(
     OM_URL.air,
@@ -25,7 +23,6 @@ export function getAirDetail(place) {
         'sulphur_dioxide',
         'carbon_monoxide',
         'uv_index',
-        ...POLLEN_VARIABLES,
       ],
     },
     { ttl: 30 * MINUTE }

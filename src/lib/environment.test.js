@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aqiBand, marineStatus, pollenToday, pollutantToday, riverStatus, soilStatus, stripeColor, uvWindow, warmingStripes, waterBalance } from './environment.js';
+import { aqiBand, marineStatus, pollutantToday, riverStatus, soilStatus, stripeColor, uvWindow, warmingStripes, waterBalance } from './environment.js';
 
 const hours = (date, fn) => Array.from({ length: 24 }, (_, h) => fn(h, `${date}T${String(h).padStart(2, '0')}:00`));
 
@@ -21,7 +21,6 @@ describe('air', () => {
   });
   it('finds the high-UV window and pollen present', () => {
     expect(uvWindow(hourly, '2026-10-27').start).toBe('2026-10-27T10:00');
-    expect(pollenToday(hourly, '2026-10-27', ['grass_pollen', 'birch_pollen'])).toHaveLength(1);
   });
   it('bands AQI', () => {
     expect(aqiBand(42).label).toBe('Good');
