@@ -1247,3 +1247,56 @@
 .this-year-rain th[scope='row'] {
   text-align: left;
 }
+
+/* Learn: quick guides. */
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.1rem 1.25rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+}
+
+html[data-sky] .guide {
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.guide-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--ember);
+}
+
+.guide h3 {
+  margin: 0.5rem 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+.guide-points {
+  flex: 1;
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.guide-points li + li {
+  margin-top: 0.4rem;
+}
+
+.guide-see {
+  align-self: flex-start;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  text-align: left;
+}

@@ -120,7 +120,7 @@ function WeatherApp({ initialPlace, recent, remember }) {
   };
 
   // Optional second argument opens Learn on a particular view (e.g. 'history').
-  const [learnView, setLearnView] = useState({ view: 'course', n: 0 });
+  const [learnView, setLearnView] = useState({ view: 'guides', n: 0 });
   const navigate = (next, view) => {
     if (next === 'learn' && view) setLearnView((v) => ({ view, n: v.n + 1 }));
     setTab(next);

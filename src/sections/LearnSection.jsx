@@ -4,22 +4,25 @@ import { usePersistentState } from '../hooks/usePersistentState.js';
 import { emptyProgress, nextLesson, overallProgress, unitProgress } from '../lib/study.js';
 import LessonView from '../components/study/LessonView.jsx';
 import Glossary from '../components/study/Glossary.jsx';
+import QuickGuides from '../components/study/QuickGuides.jsx';
 import Flashcards from '../components/study/Flashcards.jsx';
 import PracticeTest from '../components/study/PracticeTest.jsx';
 import ForecastTimeline from '../components/ForecastTimeline.jsx';
 import { localizeLesson } from '../data/curriculumLocal.js';
 import { localeOf } from '../lib/locale.js';
 
+// Quickest first: one-minute guides, then the glossary, then the course.
 const VIEWS = [
+  { id: 'guides', label: 'Quick guides' },
+  { id: 'glossary', label: 'Glossary' },
   { id: 'course', label: 'Lessons' },
   { id: 'flashcards', label: 'Flashcards' },
   { id: 'practice', label: 'Practice test' },
   { id: 'history', label: 'Forecasting history' },
-  { id: 'glossary', label: 'Glossary' },
   { id: 'sources', label: 'Further reading' },
 ];
 
-export default function LearnSection({ place, units, weather, onNavigate, region, onOpenMap, initialView = 'course' }) {
+export default function LearnSection({ place, units, weather, onNavigate, region, onOpenMap, initialView = 'guides' }) {
   const [progress, setProgress] = usePersistentState('study-progress', emptyProgress);
   const [view, setView] = useState(initialView);
   const [lessonId, setLessonId] = useState(null);
@@ -37,7 +40,7 @@ export default function LearnSection({ place, units, weather, onNavigate, region
   const upNext = progress.lastLesson && !progress.completed[progress.lastLesson] ? progress.lastLesson : nextLesson(progress);
 
   return (
-    <section className="learn" aria-label="Environmental science study">
+    <section className="learn" aria-label="Learn">
       <div className="segmented segmented-wrap" role="group" aria-label="Study view">
         {VIEWS.map((v) => (
           <button
@@ -132,6 +135,7 @@ export default function LearnSection({ place, units, weather, onNavigate, region
         </div>
       )}
 
+      {view === 'guides' && <QuickGuides onNavigate={onNavigate} onOpenLesson={open} />}
       {view === 'flashcards' && <Flashcards progress={progress} setProgress={setProgress} />}
       {view === 'practice' && <PracticeTest progress={progress} />}
       {view === 'history' && <ForecastTimeline />}
