@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { witchStyle } from './witchStyle.js';
+import { DEM_SOURCE, witchStyle } from './witchStyle.js';
 
 // MapLibre looks for its worker beside its own file, which bundling renames;
 // point it at the copy Vite ships.
@@ -47,13 +47,19 @@ export function viewOf(map) {
  *   onView(view):            after each pan or zoom (see viewOf)
  *   onClick({lat, lon}):     a click on open map (not on a clickable layer)
  *   onMap(map):              the MapLibre instance, once
- *   label:                   accessible name for the map region
+ *   terrain:                 3D terrain, tilted (default flat)
+ *   label:                   accessible name for the map
+ *   status:                  what the map shows now, read by screen readers when it changes
  */
-export default function GLMap({ center, zoom = 6, basemap, tone, relief, onView, onClick, onMap, label = 'Map', className = '', children }) {
+export default function GLMap({ center, zoom = 6, basemap, tone, relief, terrain = false, onView, onClick, onMap, label = 'Map', status = '', className = '', children }) {
   const container = useRef(null);
+  const ids = useId();
+  const hintId = `${ids}-hint`;
+  const statusId = `${ids}-status`;
   const [map, setMap] = useState(null);
   const [styleKey, setStyleKey] = useState(0);
   const callbacks = useRef({});
+  const swapping = useRef(false); // a new style is loading: nothing can be added until it has
   callbacks.current = { onView, onClick };
 
   useEffect(() => {
@@ -73,9 +79,26 @@ export default function GLMap({ center, zoom = 6, basemap, tone, relief, onView,
     m.touchZoomRotate.disableRotation();
     m.keyboard.disableRotation?.();
     m.addControl(new maplibregl.ScaleControl({ unit: 'imperial' }), 'bottom-left');
-    m.on('style.load', () => setStyleKey((k) => k + 1));
+    m.on('style.load', () => {
+      swapping.current = false;
+      setStyleKey((k) => k + 1);
+    });
     m.on('moveend', () => callbacks.current.onView?.(viewOf(m)));
     m.on('load', () => callbacks.current.onView?.(viewOf(m)));
+    // On a narrow map the open credits cover a third of it: start them behind
+    // the ⓘ button (MapLibre otherwise opens them until the first drag).
+    const collapseCredits = () => {
+      const attrib = m.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show');
+      if (!attrib) return;
+      if (m.getContainer().clientWidth < 640) {
+        attrib.classList.remove('maplibregl-compact-show');
+        attrib.removeAttribute('open');
+      }
+      m.off('styledata', collapseCredits);
+      m.off('sourcedata', collapseCredits);
+    };
+    m.on('styledata', collapseCredits);
+    m.on('sourcedata', collapseCredits);
     m.on('click', (e) => {
       // A click on a clickable layer belongs to that layer; open map gets the point.
       const layers = [...clickableLayers(m)].filter((id) => m.getLayer(id));
@@ -96,13 +119,76 @@ export default function GLMap({ center, zoom = 6, basemap, tone, relief, onView,
       first.current = false;
       return;
     }
-    map?.setStyle(witchStyle({ basemap, tone, relief }), { diff: false });
+    if (!map) return;
+    swapping.current = true;
+    map.setStyle(witchStyle({ basemap, tone, relief }), { diff: false });
   }, [map, basemap, tone, relief]);
 
+  // The canvas is MapLibre's focusable region: give it our name and say how to use it.
+  useEffect(() => {
+    const canvas = map?.getCanvas();
+    if (!canvas) return;
+    canvas.setAttribute('aria-label', label);
+    canvas.setAttribute('aria-roledescription', 'map');
+    canvas.setAttribute('aria-describedby', `${hintId} ${statusId}`);
+  }, [map, label, hintId, statusId]);
+
+  // 3D terrain: its own DEM source (MapLibre advises not sharing the hill-shade one),
+  // re-added after every style swap.
+  useEffect(() => {
+    if (!map || !styleKey || swapping.current) return; // runs again once the new style loads
+    const duration = prefersReducedMotion() ? 0 : 600;
+    if (terrain) {
+      if (!map.getSource('terrain-dem')) map.addSource('terrain-dem', { ...DEM_SOURCE });
+      map.setTerrain({ source: 'terrain-dem', exaggeration: 1.4 });
+      map.easeTo({ pitch: 55, duration });
+    } else {
+      // A style swap may already have dropped the terrain; the tilt stays until we flatten it.
+      if (map.getTerrain()) map.setTerrain(null);
+      if (map.getPitch() > 0) map.easeTo({ pitch: 0, duration });
+    }
+  }, [map, styleKey, terrain]);
+
   return (
-    <div className={`glmap ${className}`} role="region" aria-label={label}>
+    <div className={`glmap ${className}`}>
       <div ref={container} className="glmap-canvas" />
+      <p id={hintId} className="visually-hidden">
+        Arrow keys pan, plus and minus zoom.
+      </p>
+      <p id={statusId} className="visually-hidden" aria-live="polite">
+        {status}
+      </p>
       <MapContext.Provider value={{ map, styleKey }}>{map && styleKey > 0 && children}</MapContext.Provider>
+    </div>
+  );
+}
+
+/**
+ * An HTML panel over the map. At the bottom, it lifts the map's own
+ * attribution and scale above itself so they stay readable.
+ */
+export function MapPanel({ position = 'bottom', className = '', children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const panel = ref.current;
+    const host = panel?.closest('.glmap');
+    if (position !== 'bottom' || !host || typeof ResizeObserver !== 'function') return undefined;
+    const fit = () => {
+      const gap = host.getBoundingClientRect().bottom - panel.getBoundingClientRect().top;
+      host.style.setProperty('--panel-bottom', `${Math.max(0, Math.ceil(gap)) + 4}px`);
+    };
+    const watch = new ResizeObserver(fit);
+    watch.observe(panel);
+    watch.observe(host);
+    fit();
+    return () => {
+      watch.disconnect();
+      host.style.removeProperty('--panel-bottom');
+    };
+  }, [position]);
+  return (
+    <div ref={ref} className={`map-panel map-panel-${position} ${className}`}>
+      {children}
     </div>
   );
 }

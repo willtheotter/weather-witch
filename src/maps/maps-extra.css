@@ -1030,7 +1030,7 @@
 .map-panel-bottom {
   left: 0.75rem;
   right: 0.75rem;
-  bottom: 2.25rem;
+  bottom: 0.75rem;
 }
 
 .time-slider {
@@ -1132,4 +1132,29 @@
   left: 0;
   z-index: 1;
   pointer-events: none;
+}
+
+.maps-gl .map-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.maps-gl .map-controls .chips {
+  margin: 0;
+}
+
+/* The map itself takes focus for arrow-key panning: show where it is. */
+.glmap .maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--accent, #c7adf5);
+  outline-offset: -3px;
+}
+
+/* The attribution and scale sit above a bottom panel, never under it.
+   --panel-bottom is set from the panel's measured height (see MapPanel). */
+.glmap .maplibregl-ctrl-bottom-left,
+.glmap .maplibregl-ctrl-bottom-right {
+  bottom: var(--panel-bottom, 0px);
 }

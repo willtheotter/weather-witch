@@ -843,7 +843,8 @@ main {
   color: var(--moonlight);
 }
 
-.chip[aria-current='true'] {
+.chip[aria-current='true'],
+.chip[aria-pressed='true'] {
   border-color: var(--ember);
   color: var(--moonlight);
 }
