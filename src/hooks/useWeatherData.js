@@ -8,6 +8,7 @@ import {
   getRecentPrecip,
 } from '../api/openMeteo.js';
 import { getAlerts } from '../api/nws.js';
+import { airQualityNow, getAirNow } from '../data/providers/air';
 import { getClimateRecord } from '../data/providers/records';
 import { getEnsembleDaily } from '../api/ensemble.js';
 import { dailyEnsemble } from '../lib/ensemble.js';
@@ -33,6 +34,16 @@ export function useWeatherData(place, units, refresh) {
   const alertTick = useTick(60 * 1000);
   const alerts = useAsync(() => (maybeUS ? getAlerts(place) : Promise.resolve(null)), [...where, maybeUS, refresh, alertTick], `${here},${maybeUS}`);
   const air = useAsync(() => getAirQuality(place), [...where, refresh], here);
+  // A measured AirNow reading beats the model where there's a monitor nearby (US).
+  const airnow = useAsync(() => (maybeUS ? getAirNow(place).catch(() => null) : Promise.resolve(null)), [...where, maybeUS, refresh], `${here},${maybeUS}`);
+  const airNow = useMemo(
+    () => ({
+      data: airQualityNow(airnow.data, air.data),
+      loading: airnow.loading || (air.loading && !air.data),
+      error: !airnow.data?.aqi && air.error ? air.error : null,
+    }),
+    [airnow.data, airnow.loading, air.data, air.loading, air.error]
+  );
   const climate = useAsync(() => getClimateRecord(place).then(parseRecord), where);
   const recent = useAsync(() => getRecentPrecip(place), where);
   const ensemble = useAsync(() => getEnsembleDaily(place, units), [...where, units]);
@@ -58,6 +69,7 @@ export function useWeatherData(place, units, refresh) {
     models,
     alerts,
     air,
+    airNow,
     climate,
     climateInUnits,
     recent,

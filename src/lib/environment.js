@@ -48,15 +48,8 @@ export const POLLUTANTS = [
   },
 ];
 
-export const AQI_BANDS = [
-  { max: 50, label: 'Good', color: '#58b368' },
-  { max: 100, label: 'Moderate', color: '#e9c74b' },
-  { max: 150, label: 'Unhealthy for sensitive groups', color: '#ef9a3c' },
-  { max: 200, label: 'Unhealthy', color: '#e0533d' },
-  { max: 300, label: 'Very unhealthy', color: '#9b4ca5' },
-  { max: Infinity, label: 'Hazardous', color: '#7e2337' },
-];
-export const aqiBand = (aqi) => AQI_BANDS.find((b) => aqi <= b.max);
+// The AQI scale lives with the air adapter, once for the whole app.
+export { AQI_BANDS, aqiBand } from '../data/providers/air';
 
 /** Index range of a given local date in an hourly series. */
 function hoursOn(times, date) {

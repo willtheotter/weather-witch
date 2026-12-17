@@ -1934,6 +1934,59 @@ html[data-sky] .tabs {
   color: var(--mist);
 }
 
+/* Air quality chip: a dot in the category color, the category in words. */
+.aqi-chip-slot {
+  min-height: 2.5rem;
+  margin: 0.75rem 0 0;
+}
+
+.aqi-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.9rem 0.35rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--aqi) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--aqi) 14%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.aqi-chip:hover {
+  background: color-mix(in srgb, var(--aqi) 24%, transparent);
+}
+
+.aqi-chip:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.aqi-chip small {
+  color: var(--mist);
+  font-size: 0.8rem;
+}
+
+.aqi-dot {
+  display: inline-block;
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: var(--aqi);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  vertical-align: -0.05em;
+}
+
+.aqi-chip .aqi-dot {
+  margin-right: 0;
+}
+
 .sky-preview {
   margin-top: 0.75rem;
   font-size: 0.9rem;

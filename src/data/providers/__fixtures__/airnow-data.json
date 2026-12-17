@@ -1,0 +1,7 @@
+[
+  {"Latitude":39.7518,"Longitude":-104.9876,"UTC":"2026-12-17T20:00","Parameter":"PM2.5","AQI":38,"Category":1,"SiteName":"DENVER - CAMP","AgencyName":"Colorado Department of Public Health and Environment","FullAQSCode":"080310027","IntlAQSCode":"840080310027"},
+  {"Latitude":39.7518,"Longitude":-104.9876,"UTC":"2026-12-17T21:00","Parameter":"PM2.5","AQI":44,"Category":1,"SiteName":"DENVER - CAMP","AgencyName":"Colorado Department of Public Health and Environment","FullAQSCode":"080310027","IntlAQSCode":"840080310027"},
+  {"Latitude":39.7518,"Longitude":-104.9876,"UTC":"2026-12-17T21:00","Parameter":"OZONE","AQI":61,"Category":2,"SiteName":"DENVER - CAMP","AgencyName":"Colorado Department of Public Health and Environment","FullAQSCode":"080310027","IntlAQSCode":"840080310027"},
+  {"Latitude":39.9128,"Longitude":-105.1886,"UTC":"2026-12-17T21:00","Parameter":"OZONE","AQI":29,"Category":1,"SiteName":"ROCKY FLATS - N","AgencyName":"Colorado Department of Public Health and Environment","FullAQSCode":"080590006","IntlAQSCode":"840080590006"},
+  {"Latitude":40.1,"Longitude":-104.9,"UTC":"2026-12-17T21:00","Parameter":"PM2.5","AQI":-999,"Category":0,"SiteName":"BROKEN","AgencyName":"Test","FullAQSCode":"000000000","IntlAQSCode":"000000000000"}
+]

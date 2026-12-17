@@ -132,9 +132,8 @@ export default function PointInspector({ probe, units, imperial, colors, onClear
         )}
         {air.data && (
           <Row label="Air quality">
-            <span style={{ color: aqiLevel(air.data.aqi).color === '#ffff00' ? undefined : aqiLevel(air.data.aqi).color }}>
-              AQI {round(air.data.aqi)}
-            </span>{' '}
+            <span className="aqi-dot" style={{ '--aqi': aqiLevel(air.data.aqi).color }} aria-hidden="true" />
+            AQI {round(air.data.aqi)}{' '}
             ({aqiLevel(air.data.aqi).label.toLowerCase()}, modeled)
           </Row>
         )}

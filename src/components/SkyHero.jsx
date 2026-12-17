@@ -1,8 +1,32 @@
 import { UNIT_SYSTEMS } from '../config.js';
 import { compass, formatClock, round } from '../utils/format.js';
 
+/**
+ * Air quality as a chip: a color dot plus the category in words (the color is
+ * never the only signal), and where the number comes from. Opens the Air view.
+ */
+function AqiChip({ air, onOpen }) {
+  const a = air?.data;
+  if (!a) {
+    // Hold the line while loading so the hero doesn't grow; say nothing if there's no reading at all.
+    return air?.loading ? <p className="aqi-chip-slot" aria-hidden="true" /> : null;
+  }
+  const source = a.source === 'airnow' ? (a.station ? `AirNow monitor, ${a.station}` : 'AirNow monitor') : 'modeled (Open-Meteo)';
+  return (
+    <p className="aqi-chip-slot">
+      <button type="button" className="aqi-chip" style={{ '--aqi': a.band.color }} onClick={onOpen}>
+        <span className="aqi-dot" aria-hidden="true" />
+        <span>
+          Air: <strong>{a.band.label}</strong> · AQI {a.aqi}
+        </span>
+        <small>{source}</small>
+      </button>
+    </p>
+  );
+}
+
 /** The opening line on the Now tab: what the sky is doing, in words first. */
-export default function SkyHero({ forecast, scene, units, previewing, onEndPreview }) {
+export default function SkyHero({ forecast, scene, units, previewing, onEndPreview, air, onOpenAir }) {
   const u = UNIT_SYSTEMS[units];
   if (!forecast.data) {
     // Same shape as the loaded hero (invisible stand-in lines), so the
@@ -17,6 +41,7 @@ export default function SkyHero({ forecast, scene, units, previewing, onEndPrevi
         <p className="sky-details reserved" aria-hidden="true">
           Wind 0 {u.wind}.
         </p>
+        <p className="aqi-chip-slot" aria-hidden="true" />
       </section>
     );
   }
@@ -39,6 +64,7 @@ export default function SkyHero({ forecast, scene, units, previewing, onEndPrevi
       <p className="sky-details">
         Wind {compass(c.wind_direction_10m)} {round(c.wind_speed_10m)} {u.wind}. {sunEvent}.
       </p>
+      <AqiChip air={air} onOpen={onOpenAir} />
       {previewing && (
         <p className="sky-preview">
           Previewing a sky that isn’t the live weather.{' '}

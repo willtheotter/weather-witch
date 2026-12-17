@@ -125,6 +125,13 @@ function WeatherApp({ initialPlace, recent, remember }) {
   const [learnView, setLearnView] = useState({ view: 'guides', n: 0 });
   const navigate = (next, view) => {
     if (next === 'learn' && view) setLearnView((v) => ({ view, n: v.n + 1 }));
+    if (normalizeTab(next) === 'earth' && view) {
+      try {
+        localStorage.setItem('ww:environment-view', JSON.stringify(view));
+      } catch {
+        // storage off: Environment opens on its last view
+      }
+    }
     setTab(next);
     window.scrollTo({ top: 0 });
   };
@@ -171,6 +178,8 @@ function WeatherApp({ initialPlace, recent, remember }) {
             units={units}
             previewing={Boolean(previewScene)}
             onEndPreview={() => setPreview('')}
+            air={weather.airNow}
+            onOpenAir={() => navigate('environment', 'air')}
           />
         )}
 
