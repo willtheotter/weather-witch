@@ -1,0 +1,21 @@
+{
+  // Type-checks the TypeScript under src/data (the provider adapters and
+  // apiSources.ts). The rest of the app is plain JavaScript; it is allowed
+  // in so imports resolve, but not checked.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": false,
+    "types": ["vite/client"]
+  },
+  "include": ["src/data/**/*.ts"]
+}

@@ -10,7 +10,8 @@
     "test": "vitest run",
     "deploy": "vite build && npx wrangler@4.153.0 deploy --config wrangler.site.toml",
     "lint": "eslint .",
-    "size": "node scripts/bundle-size.mjs --max=101"
+    "size": "node scripts/bundle-size.mjs --max=101",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",
@@ -27,6 +28,8 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
     "vite": "^8.4.4",
     "vitest": "^5.1.0"
   }

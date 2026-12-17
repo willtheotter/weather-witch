@@ -4,6 +4,7 @@
 import js from '@eslint/js';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
 export default [
   { ignores: ['dist/', 'worker/', '.storm-events/', '.wrangler/'] },
@@ -35,9 +36,20 @@ export default [
     },
   },
 
+  // TypeScript (src/data): the data adapters and the API source list.
+  ...tseslint.configs.recommended.map((c) => ({ ...c, files: ['src/**/*.ts'] })),
+  {
+    files: ['src/**/*.ts'],
+    languageOptions: { globals: globals.browser },
+    rules: {
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': ['error', { args: 'none', varsIgnorePattern: '^_', caughtErrors: 'none' }],
+    },
+  },
+
   // Tests run in Node under Vitest.
   {
-    files: ['src/**/*.test.js'],
+    files: ['src/**/*.test.{js,ts}'],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
 

@@ -8,22 +8,8 @@ export const BACKEND = API_BASE || null;
 const openMeteo = (host, path) =>
   API_BASE ? `${API_BASE}/om/${host}${path}` : `https://${host}.open-meteo.com${path}`;
 
-export const UNIT_SYSTEMS = {
-  imperial: {
-    params: { temperature_unit: 'fahrenheit', wind_speed_unit: 'mph', precipitation_unit: 'inch' },
-    temp: '°F',
-    wind: 'mph',
-    precip: 'in',
-    snow: 'in',
-  },
-  metric: {
-    params: { temperature_unit: 'celsius', wind_speed_unit: 'kmh', precipitation_unit: 'mm' },
-    temp: '°C',
-    wind: 'km/h',
-    precip: 'mm',
-    snow: 'cm',
-  },
-};
+// Units live with the data adapters so they're defined once.
+export { UNIT_SYSTEMS } from './data/providers/core/units';
 
 export const SOURCES = {
   forecast: openMeteo('api', '/v1/forecast'),

@@ -100,6 +100,15 @@ function forCaller(promise, signal, release) {
  *              waiting on the same URL has given up.
  */
 export async function getJSON(base, params = {}, options = {}) {
+  return (await getJSONEntry(base, params, options)).data;
+}
+
+/**
+ * Like getJSON, but resolves to `{ data, time, stale }`, where `time` is when
+ * the data was fetched from the network (not when it was read from cache).
+ * The provider adapters use this to report each source's last good fetch.
+ */
+export async function getJSONEntry(base, params = {}, options = {}) {
   const { ttl = 0, persist = false, staleOk = false, retries = 2, timeout = 20000, headers, signal } = options;
   const url = base instanceof URL ? base : buildUrl(base, params);
   const key = url.toString();
@@ -107,7 +116,7 @@ export async function getJSON(base, params = {}, options = {}) {
 
   if (ttl) {
     const hit = memory.get(key) ?? (persist ? readStored(key) : null);
-    if (hit && now - hit.time < ttl) return hit.data;
+    if (hit && now - hit.time < ttl) return { data: hit.data, time: hit.time, stale: false };
   }
 
   let entry = inflight.get(key);
@@ -115,17 +124,17 @@ export async function getJSON(base, params = {}, options = {}) {
     const controller = new AbortController();
     const promise = fetchWithRetry(url, { retries, timeout, headers, cancel: controller.signal })
       .then((data) => {
+        const fresh = { time: Date.now(), data };
         if (ttl) {
-          const fresh = { time: Date.now(), data };
           memory.set(key, fresh);
           if (persist) writeStored(key, fresh);
         }
-        return data;
+        return { ...fresh, stale: false };
       })
       .catch((err) => {
         if (staleOk && err.name !== 'AbortError') {
           const old = memory.get(key) ?? readStored(key);
-          if (old) return { ...old.data, __stale: true, __staleTime: old.time };
+          if (old) return { data: { ...old.data, __stale: true, __staleTime: old.time }, time: old.time, stale: true };
         }
         throw err;
       })
