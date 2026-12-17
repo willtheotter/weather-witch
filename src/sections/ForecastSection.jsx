@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { UNIT_SYSTEMS } from '../config.js';
 import { describeWeather } from '../utils/weatherCodes.js';
@@ -15,6 +15,7 @@ import HourlyStrip from '../components/HourlyStrip.jsx';
 import SignalsPanel from '../components/SignalsPanel.jsx';
 import BestTimePlanner from '../components/BestTimePlanner.jsx';
 import { TimelineTeaser } from '../components/ForecastTimeline.jsx';
+import { confidenceNote, weekendOutlook } from '../lib/outlook.js';
 
 const SkyReading = lazy(() => import('../components/sky/SkyReading.jsx'));
 const StarSigns = lazy(() => import('../components/sky/StarSigns.jsx'));
@@ -42,9 +43,46 @@ function HourTooltip({ active, payload, unit }) {
 
 const CONFIDENCE_MARK = { high: '●●●', medium: '●●○', low: '●○○', limited: '○○○' };
 
+const VIEWS = [
+  { id: 'hourly', label: 'Hourly' },
+  { id: 'days', label: '10 Day' },
+];
+
+/** The weekend in one card: a sentence, then each day. */
+function WeekendCard({ daily, confidence }) {
+  const w = weekendOutlook(daily, confidence);
+  if (!w) return null;
+  return (
+    <section className="weekend" aria-labelledby="weekend-title">
+      <h2 id="weekend-title">{w.days[0].name === 'Today' ? 'The rest of the weekend' : 'This weekend'}</h2>
+      <p className="weekend-summary">{w.summary}</p>
+      <ul className="weekend-days">
+        {w.days.map((d) => {
+          const sky = describeWeather(d.code);
+          return (
+            <li key={d.date}>
+              <span className="weekend-name">{d.name}</span>
+              <span className="weekend-glyph" aria-hidden="true">
+                {sky.glyph}
+              </span>
+              <span>{sky.label}</span>
+              <span>
+                {round(d.high)}° / {round(d.low)}°
+              </span>
+              <span>{d.pop}% chance of rain</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export default function ForecastSection({ place, units, weather, colors, onOpenTimeline }) {
   const { forecast, confidence, models, ensemble, ensembleDays } = weather;
   const u = UNIT_SYSTEMS[units];
+  const [view, setView] = usePersistentState('future-view', 'hourly');
+  const [allDays, setAllDays] = useState(false);
   const track = useAsync(() => getTrackRecord(place), [place.latitude, place.longitude]);
   const [adjust, setAdjust] = usePersistentState('adjust-bias', false);
   const bias = biasByLead(track.data, units);
@@ -72,9 +110,18 @@ export default function ForecastSection({ place, units, weather, colors, onOpenT
   return (
     <section className="forecast" aria-label="Forecast">
       <WitchReading place={place} weather={weather} units={units} />
-      <HourlyStrip forecast={forecast.data} />
-      <SignalsPanel signals={weather.signals} />
 
+      <div className="segmented future-views" role="group" aria-label="Forecast view">
+        {VIEWS.map((v) => (
+          <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => setView(v.id)}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      {view === 'hourly' && (
+      <>
+      <HourlyStrip forecast={forecast.data} />
       <section aria-label="Next 48 hours">
       <h2>Next 48 hours</h2>
       <div className="chart">
@@ -97,11 +144,17 @@ export default function ForecastSection({ place, units, weather, colors, onOpenT
       </section>
 
       <BestTimePlanner forecast={forecast.data} units={units} />
+      </>
+      )}
 
-      <section aria-label="Next 16 days">
-      <h2>Next 16 days</h2>
-      <ol className="days">
-        {daily.time.map((day, i) => {
+      {view === 'days' && (
+      <>
+      <WeekendCard daily={daily} confidence={confidence} />
+      <section aria-label="Next 10 days">
+      <h2>{allDays ? `Next ${daily.time.length} days` : 'Next 10 days'}</h2>
+      <p className="confidence-note">{confidenceNote(confidence) ?? (models.error ? '\u00a0' : 'Checking how closely the forecast models agree…')}</p>
+      <ol className="days" id="day-list">
+        {daily.time.slice(0, allDays ? daily.time.length : 10).map((day, i) => {
           const sky = describeWeather(daily.weather_code[i]);
           const pop = daily.precipitation_probability_max[i];
           const rain = daily.precipitation_sum[i];
@@ -139,9 +192,14 @@ export default function ForecastSection({ place, units, weather, colors, onOpenT
           );
         })}
       </ol>
+      {daily.time.length > 10 && (
+        <button type="button" className="link-button show-more-days" aria-expanded={allDays} aria-controls="day-list" onClick={() => setAllDays((v) => !v)}>
+          {allDays ? 'Show 10 days' : `Show days 11–${daily.time.length}`}
+        </button>
+      )}
       <p className="aside">
         Dots show how closely four independent forecast models agree on each day’s high and on whether it rains. Days 8
-        to 16 are shown fainter because long-range forecasts are much less certain.
+        and later are shown fainter because long-range forecasts are much less certain.
       </p>
 
       {Object.keys(bias).length > 0 && adjust && (
@@ -150,6 +208,10 @@ export default function ForecastSection({ place, units, weather, colors, onOpenT
 
       <ModelCheck confidence={confidence} models={models} units={units} />
       </section>
+      </>
+      )}
+
+      <SignalsPanel signals={weather.signals} />
       <EnsemblePanel ensemble={ensemble} days={ensembleDays} units={units} colors={colors} />
       {/* Local winds for this region: Santa Ana, Diablo, Chinook, mistral… (nothing where none apply). */}
       <SantaAnaOutlook place={place} />
