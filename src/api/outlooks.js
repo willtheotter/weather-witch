@@ -1,5 +1,6 @@
 // Season-ahead outlooks: NOAA CPC three-month outlooks (US) and ENSO status.
-import { getJSON } from './http.js';
+import { noaaCpc } from '../data/providers/noaa';
+import { weatherWitchApi } from '../data/providers/backend';
 import { BACKEND, SOURCES } from '../config.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -20,7 +21,7 @@ function readOutlook(json) {
 }
 
 async function queryOutlook(base, place) {
-  const json = await getJSON(
+  const json = await noaaCpc.get(
     base,
     {
       geometry: `${place.longitude},${place.latitude}`,
@@ -39,7 +40,7 @@ async function queryOutlook(base, place) {
 /** { precipitation, temperature } for the next three-month season. */
 export async function getSeasonalOutlook(place) {
   if (BACKEND) {
-    return getJSON(
+    return weatherWitchApi.get(
       `${BACKEND}/outlook`,
       { lat: place.latitude.toFixed(2), lon: place.longitude.toFixed(2) },
       { ttl: DAY, retries: 1 }
@@ -55,7 +56,7 @@ export async function getSeasonalOutlook(place) {
 /** Oceanic Niño Index history and current phase (through the Worker). */
 export async function getEnso() {
   if (!BACKEND) return null;
-  return getJSON(`${BACKEND}/enso`, {}, { ttl: DAY, retries: 1, persist: true });
+  return weatherWitchApi.get(`${BACKEND}/enso`, {}, { ttl: DAY, retries: 1, persist: true });
 }
 
 export { readOutlook };

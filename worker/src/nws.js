@@ -47,6 +47,8 @@ export async function handleAlerts(request, env, ctx) {
   const upstream = await fetch(`${NWS}?point=${point}`, {
     headers: { 'User-Agent': USER_AGENT, Accept: 'application/geo+json' },
     signal: AbortSignal.timeout(15000),
+  }).catch((err) => {
+    throw httpError(504, err?.name === 'TimeoutError' ? 'api.weather.gov took too long to answer' : 'api.weather.gov could not be reached');
   });
   // A point outside NWS coverage (e.g. over the ocean or abroad) is a 400 from
   // NWS; that's "no alerts here", not an error.

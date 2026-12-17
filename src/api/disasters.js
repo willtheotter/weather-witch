@@ -1,6 +1,7 @@
 // Disaster history: NOAA Storm Events near a place (US, through the Worker),
 // and NASA's event archive for everywhere else.
-import { getJSON } from './http.js';
+import { EONET, nasaEonet } from '../data/providers/eonet';
+import { weatherWitchApi } from '../data/providers/backend';
 import { BACKEND } from '../config.js';
 import { EONET_CATEGORIES } from './eonet.js';
 
@@ -9,7 +10,7 @@ export const HISTORY_RADIUS_KM = 150;
 
 export function getDisasterHistory(place) {
   if (!BACKEND) return Promise.resolve(null);
-  return getJSON(
+  return weatherWitchApi.get(
     `${BACKEND}/disasters/history`,
     { lat: place.latitude.toFixed(2), lon: place.longitude.toFixed(2), radiusKm: HISTORY_RADIUS_KM },
     { ttl: DAY, retries: 1, timeout: 30000 }
@@ -21,8 +22,8 @@ export async function getEonetHistory(place, radiusKm = 600) {
   const dLat = radiusKm / 111;
   const dLon = radiusKm / (111 * Math.max(0.2, Math.cos((place.latitude * Math.PI) / 180)));
   const bbox = [place.longitude - dLon, place.latitude + dLat, place.longitude + dLon, place.latitude - dLat].map((v) => v.toFixed(2)).join(',');
-  const data = await getJSON(
-    'https://eonet.gsfc.nasa.gov/api/v3/events',
+  const data = await nasaEonet.get(
+    EONET,
     { status: 'all', start: '2000-01-01', bbox, limit: 300 },
     { ttl: DAY, retries: 1, timeout: 30000 }
   );

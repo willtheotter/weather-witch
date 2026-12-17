@@ -49,6 +49,12 @@ describe('NWS alerts route', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('answers 504, not a crash, when NWS times out', async () => {
+    vi.stubGlobal('caches', { default: fakeCache() });
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(Object.assign(new Error('t'), { name: 'TimeoutError' }))));
+    await expect(handleAlerts(new Request('https://x/alerts?point=36.4,-84.1'), {}, { waitUntil() {} })).rejects.toMatchObject({ status: 504 });
+  });
+
   it('treats points outside NWS coverage as no alerts', async () => {
     vi.stubGlobal('caches', { default: fakeCache() });
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 400 })));

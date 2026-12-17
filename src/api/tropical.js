@@ -1,10 +1,10 @@
-import { getJSON } from './http.js';
+import { weatherWitchApi } from '../data/providers/backend';
 import { BACKEND } from '../config.js';
 
 /** Active Atlantic and eastern/central Pacific storms, through the Worker. */
 export async function getTropicalStorms() {
   if (!BACKEND) return null;
-  return getJSON(`${BACKEND}/tropical`, {}, { ttl: 10 * 60 * 1000, retries: 1 });
+  return weatherWitchApi.get(`${BACKEND}/tropical`, {}, { ttl: 10 * 60 * 1000, retries: 1 });
 }
 
 const CLASSES = {

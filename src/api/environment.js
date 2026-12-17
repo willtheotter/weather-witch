@@ -1,5 +1,5 @@
 // Environmental data: air composition, pollen, UV, soil water, rivers, ocean, CO2.
-import { getJSON } from './http.js';
+import { weatherWitchApi } from '../data/providers/backend';
 import { om, OM_URL } from '../data/providers/openMeteo';
 import { BACKEND, UNIT_SYSTEMS } from '../config.js';
 
@@ -80,7 +80,7 @@ export function getMarine(place, unitSystem, { pastDays = 0 } = {}) {
 /** Monthly CO2 at Mauna Loa (NOAA GML), through the Worker. */
 export async function getCo2() {
   if (!BACKEND) return null;
-  return getJSON(`${BACKEND}/co2`, {}, { ttl: 24 * 60 * MINUTE, persist: true, retries: 1 });
+  return weatherWitchApi.get(`${BACKEND}/co2`, {}, { ttl: 24 * 60 * MINUTE, persist: true, retries: 1 });
 }
 
 /** Air quality over the last 90 days, hourly (for the Air view's history). */

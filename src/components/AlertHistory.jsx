@@ -1,12 +1,12 @@
+import { weatherWitchApi } from '../data/providers/backend';
 import { useMemo } from 'react';
-import { getJSON } from '../api/http.js';
 import { BACKEND } from '../config.js';
 import { alertColor } from '../api/alerts.js';
 import { useAsync } from '../hooks/useAsync.js';
 
 function getAlertHistory(place) {
   if (!BACKEND) return Promise.resolve(null);
-  return getJSON(
+  return weatherWitchApi.get(
     `${BACKEND}/alerts/history`,
     { lat: place.latitude.toFixed(2), lon: place.longitude.toFixed(2), name: place.name },
     { ttl: 15 * 60 * 1000, retries: 1 }

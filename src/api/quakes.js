@@ -1,11 +1,11 @@
-import { getJSON } from './http.js';
+import { USGS_DETAIL, USGS_FDSN, USGS_FEED, usgsQuakes } from '../data/providers/usgs';
 
-const FEED = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary';
+const FEED = USGS_FEED;
 const TTL = { ttl: 5 * 60 * 1000 };
 
 /** Worldwide M2.5+ for the past week, plus every quake in the past day. Oldest first. */
 export async function getQuakes() {
-  const [week, day] = await Promise.all([getJSON(`${FEED}/2.5_week.geojson`, {}, TTL), getJSON(`${FEED}/all_day.geojson`, {}, TTL)]);
+  const [week, day] = await Promise.all([usgsQuakes.get(`${FEED}/2.5_week.geojson`, {}, TTL), usgsQuakes.get(`${FEED}/all_day.geojson`, {}, TTL)]);
   const byId = new Map();
   for (const f of [...(week.features ?? []), ...(day.features ?? [])]) byId.set(f.id, f);
   return [...byId.values()]
@@ -28,7 +28,7 @@ export const quakeRadius = (mag) => Math.max(3, Math.min(26, 2.2 * 1.6 ** mag));
 
 /** USGS event details: felt reports, intensity, PAGER alert level. */
 export async function getQuakeDetail(id) {
-  const data = await getJSON(`${FEED.replace('/summary', '/detail')}/${id}.geojson`, {}, TTL);
+  const data = await usgsQuakes.get(`${USGS_DETAIL}/${id}.geojson`, {}, TTL);
   const p = data.properties ?? {};
   return {
     title: p.title,
@@ -65,8 +65,8 @@ export function intensityLabel(value) {
  * strongest first.
  */
 export async function getQuakeHistory(place, { radiusKm = 300, minMagnitude = 5, limit = 40 } = {}) {
-  const data = await getJSON(
-    'https://earthquake.usgs.gov/fdsnws/event/1/query',
+  const data = await usgsQuakes.get(
+    USGS_FDSN,
     {
       format: 'geojson',
       starttime: '1900-01-01',

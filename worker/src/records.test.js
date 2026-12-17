@@ -142,6 +142,13 @@ describe('Open-Meteo archive in D1 (elsewhere)', () => {
     expect((await readCell(env, '51.50,-0.25')).time[0]).toBe('1987-01-01');
   });
 
+  it('gives the budget back when the upstream fetch fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 429 })));
+    await expect(fillCell(env, '48.75,2.25', '2026-12-11')).rejects.toThrow(/429/);
+    const row = await env.DB.prepare('SELECT used FROM weather_om_budget WHERE day = ?').bind('2026-12-17').first();
+    expect(row.used).toBe(0);
+  });
+
   it('refuses a new cell once the daily budget is spent, but keeps serving stored ones', async () => {
     stubArchive();
     await env.DB.prepare('INSERT INTO weather_om_budget (day, used) VALUES (?, ?)').bind('2026-12-17', DAILY_BUDGET - 10).run();

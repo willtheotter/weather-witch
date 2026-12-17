@@ -1,4 +1,5 @@
-import { getJSON } from './http.js';
+import { FLOOD_FORECASTS, noaaWater } from '../data/providers/noaa';
+import { weatherWitchApi } from '../data/providers/backend';
 import { BACKEND } from '../config.js';
 
 const MINUTE = 60 * 1000;
@@ -6,13 +7,13 @@ const MINUTE = 60 * 1000;
 // Reservoir storage: NRCS (western US) and California DWR, merged by the Worker.
 export async function getReservoirs() {
   if (!BACKEND) return null;
-  return getJSON(`${BACKEND}/water/reservoirs`, {}, { ttl: 60 * MINUTE, retries: 1 });
+  return weatherWitchApi.get(`${BACKEND}/water/reservoirs`, {}, { ttl: 60 * MINUTE, retries: 1 });
 }
 
 // USGS river gauges in view, each classed against the historical range for today's date.
 export async function getRiverGauges({ south, west, north, east }) {
   if (!BACKEND) return null;
-  return getJSON(
+  return weatherWitchApi.get(
     `${BACKEND}/water/rivers`,
     { south: south.toFixed(2), west: west.toFixed(2), north: north.toFixed(2), east: east.toFixed(2) },
     { ttl: 15 * MINUTE, retries: 1 }
@@ -56,7 +57,7 @@ export function formatFlow(cfs, imperial) {
 // SNOTEL snowpack (western US mountains), through the Worker.
 export async function getSnowpack() {
   if (!BACKEND) return null;
-  return getJSON(`${BACKEND}/water/snow`, {}, { ttl: 60 * MINUTE, retries: 1 });
+  return weatherWitchApi.get(`${BACKEND}/water/snow`, {}, { ttl: 60 * MINUTE, retries: 1 });
 }
 
 export const SNOW_LEVELS = [
@@ -73,11 +74,9 @@ export const snowLevel = (percent) =>
 
 // NWS river forecast points: the worst flood category forecast over the full
 // forecast period (National Water Prediction Service). Called directly; no key.
-const FLOOD_FORECASTS =
-  'https://mapservices.weather.noaa.gov/eventdriven/rest/services/water/riv_gauges/MapServer/15/query';
 
 export async function getFloodGauges({ south, west, north, east }) {
-  const data = await getJSON(
+  const data = await noaaWater.get(
     FLOOD_FORECASTS,
     {
       where: '1=1',
@@ -122,8 +121,8 @@ export const FLOOD_LEVELS = [
 export const FLOOD_BY_STATUS = Object.fromEntries(FLOOD_LEVELS.map((l) => [l.status, l]));
 
 // Click-through details (through the Worker).
-const detail = (path, id, ttl) => getJSON(`${BACKEND}/water/${path}`, { id }, { ttl, retries: 1 });
+const detail = (path, id, ttl) => weatherWitchApi.get(`${BACKEND}/water/${path}`, { id }, { ttl, retries: 1 });
 export const getReservoirHistory = (id) => detail('reservoir', id, 60 * MINUTE);
 export const getGaugeHistory = (id) => detail('gauge', id, 15 * MINUTE);
 export const getFloodDetail = (id) => detail('flood', id, 15 * MINUTE);
-export const getSnowHistory = (id) => getJSON(`${BACKEND}/water/snow/history`, { id }, { ttl: 60 * MINUTE, retries: 1 });
+export const getSnowHistory = (id) => weatherWitchApi.get(`${BACKEND}/water/snow/history`, { id }, { ttl: 60 * MINUTE, retries: 1 });

@@ -1,8 +1,6 @@
 // NASA EONET: natural events worldwide (wildfires, severe storms, volcanoes,
 // floods, dust, sea ice…), curated from NASA and partner sources.
-import { getJSON } from './http.js';
-
-const EONET = 'https://eonet.gsfc.nasa.gov/api/v3/events';
+import { EONET, nasaEonet } from '../data/providers/eonet';
 
 export const EONET_CATEGORIES = {
   wildfires: 'Wildfires',
@@ -35,7 +33,7 @@ export const EONET_FOR_HAZARD = {
 
 /** Open events from the last 30 days, each reduced to its latest position. */
 export async function getEonetEvents() {
-  const data = await getJSON(EONET, { status: 'open', days: 30, limit: 500 }, { ttl: 30 * 60 * 1000, retries: 1 });
+  const data = await nasaEonet.get(EONET, { status: 'open', days: 30, limit: 500 }, { ttl: 30 * 60 * 1000, retries: 1 });
   return (data?.events ?? [])
     .map((e) => {
       const points = (e.geometry ?? []).filter((g) => g.type === 'Point' && Array.isArray(g.coordinates));

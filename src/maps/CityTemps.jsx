@@ -1,7 +1,7 @@
+import { om, OM_URL } from '../data/providers/openMeteo';
 import L from 'leaflet';
 import { Marker } from 'react-leaflet';
-import { getJSON } from '../api/http.js';
-import { SOURCES, UNIT_SYSTEMS } from '../config.js';
+import { UNIT_SYSTEMS } from '../config.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { useMapView } from './useViewData.js';
 
@@ -30,8 +30,8 @@ const CITIES = [
 const MIN_ZOOM = { 1: 0, 2: 6, 3: 8 };
 
 function loadCityTemps(units) {
-  return getJSON(
-    SOURCES.forecast,
+  return om.forecast.get(
+    OM_URL.forecast,
     {
       latitude: CITIES.map((c) => c[1]),
       longitude: CITIES.map((c) => c[2]),

@@ -1,5 +1,5 @@
-import { getJSON } from '../api/http.js';
-import { SOURCES, UNIT_SYSTEMS } from '../config.js';
+import { om, OM_URL } from '../data/providers/openMeteo';
+import { UNIT_SYSTEMS } from '../config.js';
 import { placeKey } from '../places/useSavedPlaces.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { describeWeather } from '../utils/weatherCodes.js';
@@ -9,8 +9,8 @@ import Icon from './icons/Icon.jsx';
 const MAX = 4;
 
 function loadCompare(places, units) {
-  return getJSON(
-    SOURCES.forecast,
+  return om.forecast.get(
+    OM_URL.forecast,
     {
       latitude: places.map((p) => p.latitude.toFixed(2)),
       longitude: places.map((p) => p.longitude.toFixed(2)),

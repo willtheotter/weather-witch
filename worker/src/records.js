@@ -154,6 +154,24 @@ export const cellOf = (lat, lon) => `${(Math.round(lat * 4) / 4).toFixed(2)},${(
 const VARS = ['temperature_2m_max', 'temperature_2m_min', 'precipitation_sum', 'wind_gusts_10m_max', 'wind_direction_10m_dominant'];
 const KEYS = ['tmax', 'tmin', 'precip', 'gust', 'dir'];
 
+async function refund(env, cost) {
+  await env.DB.prepare('UPDATE weather_om_budget SET used = MAX(0, used - ?) WHERE day = ?').bind(cost, iso(new Date())).run();
+}
+
+/**
+ * Fetches and stores a range. If Open-Meteo refused the request outright
+ * (an HTTP error) it wasn't counted there, so the budget is given back. A
+ * timeout may still have been counted upstream, so that spend stands.
+ */
+async function fetchAndStore(env, cell, from, to, cost) {
+  try {
+    await storeYears(env, cell, await fetchArchive(env, cell, from, to));
+  } catch (err) {
+    if (!['TimeoutError', 'AbortError'].includes(err?.name)) await refund(env, cost);
+    throw err;
+  }
+}
+
 async function spend(env, cost) {
   const day = iso(new Date());
   const row = await env.DB.prepare('SELECT used FROM weather_om_budget WHERE day = ?').bind(day).first();
@@ -224,22 +242,24 @@ export async function fillCell(env, cell, end) {
   const row = await env.DB.prepare('SELECT first_day, last_day FROM weather_archive_cells WHERE cell = ?').bind(cell).first();
   if (!row) {
     const from = `${Number(end.slice(0, 4)) - FIRST_YEARS + 1}-01-01`;
-    if (!(await spend(env, omCost(daysBetween(from, end))))) return false;
+    const cost = omCost(daysBetween(from, end));
+    if (!(await spend(env, cost))) return false;
     await env.DB.prepare("INSERT OR IGNORE INTO weather_archive_cells (cell, first_day, last_day, busy_until) VALUES (?, ?, ?, ?)")
       .bind(cell, from, from, new Date(Date.now() + 2 * 60000).toISOString())
       .run();
-    await storeYears(env, cell, await fetchArchive(env, cell, from, end));
+    await fetchAndStore(env, cell, from, end, cost);
     await env.DB.prepare("UPDATE weather_archive_cells SET last_day = ?, busy_until = NULL, updated_at = datetime('now') WHERE cell = ?").bind(end, cell).run();
     return true;
   }
   if (row.last_day >= end) return true;
   if (!(await claim(env, cell))) return true; // another request is topping it up; serve what's stored
   const from = addDays(row.last_day, 1);
-  if (!(await spend(env, omCost(daysBetween(from, end))))) {
+  const cost = omCost(daysBetween(from, end));
+  if (!(await spend(env, cost))) {
     await env.DB.prepare('UPDATE weather_archive_cells SET busy_until = NULL WHERE cell = ?').bind(cell).run();
     return true; // slightly old data beats no data
   }
-  await storeYears(env, cell, await fetchArchive(env, cell, from, end));
+  await fetchAndStore(env, cell, from, end, cost);
   await env.DB.prepare("UPDATE weather_archive_cells SET last_day = ?, busy_until = NULL, updated_at = datetime('now') WHERE cell = ?").bind(end, cell).run();
   return true;
 }
@@ -272,7 +292,7 @@ export async function runRecordsBackfill(env) {
   const cost = omCost(daysBetween(from, to));
   if (used + cost > DAILY_BUDGET / 2) return;
   if (!(await claim(env, row.cell)) || !(await spend(env, cost))) return;
-  await storeYears(env, row.cell, await fetchArchive(env, row.cell, from, to));
+  await fetchAndStore(env, row.cell, from, to, cost);
   await env.DB.prepare("UPDATE weather_archive_cells SET first_day = ?, busy_until = NULL WHERE cell = ?").bind(from, row.cell).run();
 }
 

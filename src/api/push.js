@@ -1,5 +1,6 @@
 // Push notifications: subscribe this device so alerts arrive with the app closed.
-import { getJSON, sendJSON } from './http.js';
+import { weatherWitchApi } from '../data/providers/backend';
+import { sendJSON } from './http.js';
 import { BACKEND } from '../config.js';
 
 export const pushSupported = () =>
@@ -31,7 +32,7 @@ export async function enablePush(places) {
   const reg = await registration();
   let sub = await reg.pushManager.getSubscription();
   if (!sub) {
-    const { publicKey } = await getJSON(`${BACKEND}/push/key`, {}, { ttl: 24 * 60 * 60 * 1000 });
+    const { publicKey } = await weatherWitchApi.get(`${BACKEND}/push/key`, {}, { ttl: 24 * 60 * 60 * 1000 });
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
   }
   await sendJSON(`${BACKEND}/push/subscribe`, { body: { subscription: sub.toJSON(), places: slim(places) } });
