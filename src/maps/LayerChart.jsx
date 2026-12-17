@@ -317,7 +317,7 @@ function SmokeChart({ focus, label, colors, mapTime, onHoverTime }) {
   const cards = worst
     ? [
         { label: 'Worst smoke', value: `${round(worst.pm)} µg/m³`, sub: dayHour(worst.t) },
-        { label: 'Worst AQI', value: Number.isFinite(worst.aqi) ? `${round(worst.aqi)}` : '—' },
+        { label: 'Worst AQI', value: Number.isFinite(worst.aqi) ? `${round(worst.aqi)}` : '—', sub: Number.isFinite(worst.aqi) ? aqiLevel(worst.aqi).label : undefined },
       ]
     : [];
   return (

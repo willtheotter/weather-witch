@@ -4,6 +4,7 @@ import { getAirDetail, getAirHistory, POLLEN_VARIABLES } from '../../api/environ
 import { aqiLevel, getAirSensors } from '../../api/air.js';
 import { useAsync } from '../../hooks/useAsync.js';
 import { AQI_BANDS, aqiBand, aqiSummary, dailyMaxAqi, pollenLevel, pollenToday, pollutantToday, uvWindow } from '../../lib/environment.js';
+import AqiScale from '../../components/environment/AqiScale.jsx';
 import { haversineKm } from '../../lib/geo.js';
 import { dayName, formatClock, round, shortDate } from '../../utils/format.js';
 import { ErrorNote, Loading } from '../../components/Status.jsx';
@@ -119,6 +120,7 @@ export default function AirView({ place, colors, region, onOpenMap, units }) {
             Air quality index {round(nowAqi)}: {aqiBand(nowAqi).label.toLowerCase()}.
           </p>
         )}
+        <AqiScale aqi={nowAqi} />
         <h4>What’s in the air today</h4>
         <ul className="pollutants">
           {pollutants.map((p) => (

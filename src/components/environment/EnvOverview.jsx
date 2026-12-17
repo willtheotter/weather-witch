@@ -74,14 +74,23 @@ export default function EnvOverview({ place, units, weather, region, onView }) {
             onClick={() => onView('water')}
           />
         )}
-        {region?.coastal && (
-          <Card
-            title="Sea temperature"
-            value={Number.isFinite(sea?.seaTemp) ? `${round(sea.seaTemp)}${u.temp}` : marine.loading ? null : '–'}
-            sub={Number.isFinite(sea?.waveNow) ? `Waves ${round(sea.waveNow, 1)} ${units === 'imperial' ? 'ft' : 'm'}` : null}
-            onClick={() => onView('ocean')}
-          />
-        )}
+        {/* Always shown, so the grid doesn't reflow when the coast check finishes. */}
+        <Card
+          title="Sea temperature"
+          value={
+            region?.coastal
+              ? Number.isFinite(sea?.seaTemp)
+                ? `${round(sea.seaTemp)}${u.temp}`
+                : marine.loading
+                  ? null
+                  : '–'
+              : region?.settled === false
+                ? null
+                : 'No coast nearby'
+          }
+          sub={Number.isFinite(sea?.waveNow) ? `Waves ${round(sea.waveNow, 1)} ${units === 'imperial' ? 'ft' : 'm'}` : null}
+          onClick={() => onView('ocean')}
+        />
         <Card
           title={`${ytd?.year ?? 'This year'} so far`}
           value={ytd ? `${ytd.anomaly >= 0 ? '+' : '−'}${round(Math.abs(delta(ytd.anomaly)), 1)}${u.temp}` : weather.climate.loading ? null : '–'}
