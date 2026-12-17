@@ -22,6 +22,8 @@ export function parseRecord(data) {
     precip: d.precipitation_sum,
     gust: d.wind_gusts_10m_max ?? d.time.map(() => null),
     dir: d.wind_direction_10m_dominant ?? d.time.map(() => null),
+    // Where the record came from (station or model grid), for the credit line.
+    source: data.source ? { source: data.source, station: data.station, cell: data.cell, coverage: data.coverage } : null,
   };
 }
 
@@ -35,6 +37,7 @@ export function recordInUnits(record, units) {
     precip: record.precip.map((v) => mmToUser(v, units)),
     gust: record.gust.map((v) => kmhToUser(v, units)),
     dir: record.dir,
+    source: record.source,
   };
 }
 

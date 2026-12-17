@@ -3,12 +3,12 @@ import { useAsync } from './useAsync.js';
 import { useTick } from './useTick.js';
 import {
   getAirQuality,
-  getClimateRecord,
   getForecast,
   getModelComparison,
   getRecentPrecip,
 } from '../api/openMeteo.js';
 import { getAlerts } from '../api/nws.js';
+import { getClimateRecord } from '../data/providers/records';
 import { getEnsembleDaily } from '../api/ensemble.js';
 import { dailyEnsemble } from '../lib/ensemble.js';
 import { modelConfidence } from '../lib/confidence.js';

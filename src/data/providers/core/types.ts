@@ -5,6 +5,7 @@ export type ProviderId =
   | 'open-meteo-forecast'
   | 'open-meteo-geocoding'
   | 'open-meteo-archive'
+  | 'rcc-acis'
   | 'open-meteo-air'
   | 'open-meteo-ensemble'
   | 'open-meteo-marine'

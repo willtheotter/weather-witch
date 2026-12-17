@@ -11,6 +11,7 @@ import TodayInHistory from '../components/TodayInHistory.jsx';
 
 const SkyOnDate = lazy(() => import('../components/sky/SkyOnDate.jsx'));
 import { getArchive } from '../api/openMeteo.js';
+import { describeSource } from '../data/providers/records';
 import { getEventsNear, getEventsOnThisDay, hasBackend } from '../api/backend.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { ARCHIVE_LAG_DAYS, UNIT_SYSTEMS } from '../config.js';
@@ -187,7 +188,7 @@ function OnThisDay({ place, units, weather }) {
           {hasBackend ? ' near here.' : '. Connecting the backend adds NOAA storm records nationwide.'}
         </p>
       )}
-      <p className="aside">Records come from a weather-model reanalysis grid, so they can read milder than station records.</p>
+      {record?.source && <p className="aside">{describeSource(record.source)}</p>}
     </div>
   );
 }

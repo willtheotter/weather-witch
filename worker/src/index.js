@@ -16,6 +16,7 @@ import { handleTropical } from './tropical.js';
 import { handleDisasterHistory } from './disasterHistory.js';
 import { handleFeedback } from './feedback.js';
 import { handleAlerts } from './nws.js';
+import { handleRecords, runRecordsBackfill } from './records.js';
 
 const ROUTES = {
   '/co2': handleCo2,
@@ -32,6 +33,7 @@ const ROUTES = {
   '/disasters/history': handleDisasterHistory,
   '/feedback': handleFeedback,
   '/alerts': handleAlerts,
+  '/records': handleRecords,
 };
 
 async function route(request, env, ctx) {
@@ -95,5 +97,7 @@ export default {
     }
     const onTheHour = new Date(event.scheduledTime).getUTCMinutes() === 0;
     ctx.waitUntil(runAlertWatch(env, { includeTracked: onTheHour }));
+    // Fill in older decades of climate records while the Open-Meteo budget allows.
+    ctx.waitUntil(runRecordsBackfill(env).catch((err) => console.error('records backfill', err)));
   },
 };

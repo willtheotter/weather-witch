@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { getArchive, getClimateRecord } from '../../api/openMeteo.js';
+import { getArchive } from '../../api/openMeteo.js';
+import { getClimateRecord } from '../../data/providers/records';
 import { useAsync } from '../../hooks/useAsync.js';
 import { parseRecord } from '../../lib/climate.js';
 import { eventRanks, ordinal } from '../../lib/ranks.js';
