@@ -412,6 +412,11 @@ html[data-sky] :is(.masthead, .place-bar, .more-nav, .time-card, .time-header, .
   border-radius: var(--radius-leaf);
 }
 
+/* Text inside those veiled bars needs room from the panel's edge. */
+html[data-sky] :is(.masthead, .place-bar, .more-nav, .time-header, .alerts-banner) {
+  padding-inline: 0.75rem;
+}
+
 /* The headline keeps the sky and astrolabe visible: a navy wash behind the
    text column that fades out before the rings. */
 html[data-sky] .sky-hero {
