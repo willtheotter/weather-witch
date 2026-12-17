@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getRainViewerFrames, getUSRadarFrames } from '../../data/providers/radar';
-import { useGLMap } from './GLMap.jsx';
+import { styleReady, useGLMap } from './GLMap.jsx';
 import { WEATHER_ANCHOR } from './witchStyle.js';
 
 export const RADAR_CREDIT = {
@@ -73,7 +73,7 @@ export default function RadarLayer({ frames, index, opacity = 0.8 }) {
 
   // Add sources and layers as frames become wanted; remove everything on change.
   useEffect(() => {
-    if (!map || !frames?.length) return undefined;
+    if (!map || !frames?.length || !styleReady(map)) return undefined; // re-runs when the style loads
     const ids = [];
     frames.forEach((f, i) => {
       const id = sourceId(i);
@@ -98,7 +98,7 @@ export default function RadarLayer({ frames, index, opacity = 0.8 }) {
     if (!map || !frames?.length) return undefined;
     const n = frames.length;
     return () => {
-      if (!map.style) return;
+      if (!styleReady(map)) return;
       for (let i = 0; i < n; i++) {
         if (map.getLayer(sourceId(i))) map.removeLayer(sourceId(i));
         if (map.getSource(sourceId(i))) map.removeSource(sourceId(i));
@@ -108,7 +108,7 @@ export default function RadarLayer({ frames, index, opacity = 0.8 }) {
 
   // Show only the current frame.
   useEffect(() => {
-    if (!map || !frames?.length) return;
+    if (!map || !frames?.length || !styleReady(map)) return;
     frames.forEach((_, i) => {
       if (map.getLayer(sourceId(i))) map.setPaintProperty(sourceId(i), 'raster-opacity', i === index ? opacity : 0);
     });

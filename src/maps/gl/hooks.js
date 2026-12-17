@@ -1,13 +1,13 @@
 // Small hooks that add and remove MapLibre sources and layers from React.
 // Each re-adds its pieces whenever the style reloads (styleKey changes).
 import { useEffect, useRef, useState } from 'react';
-import { clickableLayers, useGLMap } from './GLMap.jsx';
+import { clickableLayers, styleReady, useGLMap } from './GLMap.jsx';
 import { MARKER_ANCHOR, POLYGON_ANCHOR, WEATHER_ANCHOR } from './witchStyle.js';
 
 const BEFORE = { weather: WEATHER_ANCHOR, polygon: POLYGON_ANCHOR, marker: MARKER_ANCHOR };
 
 function removeAll(map, sourceId, layerIds) {
-  if (!map.style) return; // map already removed
+  if (!styleReady(map)) return; // map removed, or mid style swap (which drops them anyway)
   for (const id of layerIds) if (map.getLayer(id)) map.removeLayer(id);
   if (map.getSource(sourceId)) map.removeSource(sourceId);
 }
@@ -31,7 +31,7 @@ export function useSourceLayers(id, source, layers, below = 'weather') {
 
   // Add (or re-add after a style swap) when the source kind or layer set changes.
   useEffect(() => {
-    if (!map || !source) return undefined;
+    if (!map || !source || !styleReady(map)) return undefined; // re-runs when the style loads
     removeAll(map, id, layerIds);
     map.addSource(id, source);
     for (const layer of layers) map.addLayer({ ...layer, source: id }, map.getLayer(BEFORE[below]) ? BEFORE[below] : undefined);
@@ -45,21 +45,21 @@ export function useSourceLayers(id, source, layers, below = 'weather') {
   // New GeoJSON data: update in place.
   const data = source?.type === 'geojson' ? source.data : null;
   useEffect(() => {
-    if (!map || !data || !added.current) return;
+    if (!map || !data || !added.current || !styleReady(map)) return;
     map.getSource(id)?.setData(data);
   }, [map, id, data]);
 
   // A new picture for an image source: swap it in place.
   const image = source?.type === 'image' ? `${source.url}|${JSON.stringify(source.coordinates)}` : null;
   useEffect(() => {
-    if (!map || !image || !added.current) return;
+    if (!map || !image || !added.current || !styleReady(map)) return;
     map.getSource(id)?.updateImage({ url: source.url, coordinates: source.coordinates });
   }, [map, id, image]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Paint and layout changes: apply in place.
   const style = JSON.stringify(layers.map((l) => [l.paint, l.layout, l.filter, l.minzoom, l.maxzoom]));
   useEffect(() => {
-    if (!map || !added.current) return;
+    if (!map || !added.current || !styleReady(map)) return;
     for (const l of layers) {
       if (!map.getLayer(l.id)) continue;
       for (const [k, v] of Object.entries(l.paint ?? {})) map.setPaintProperty(l.id, k, v);

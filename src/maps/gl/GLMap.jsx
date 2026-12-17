@@ -9,6 +9,15 @@ import { DEM_SOURCE, witchStyle } from './witchStyle.js';
 // point it at the copy Vite ships.
 maplibregl.setWorkerUrl(workerUrl);
 
+/**
+ * Whether the map's style can take sources and layers now. While a new style
+ * loads (basemap, theme or relief change), MapLibre throws on any add or
+ * remove; the old style's pieces are gone anyway, and 'style.load' bumps
+ * styleKey so every layer re-adds itself. `_loaded` is the flag MapLibre's
+ * own check reads (isStyleLoaded() also waits for tiles, which is too strict).
+ */
+export const styleReady = (map) => Boolean(map?.style?._loaded);
+
 /** { map, styleKey }: styleKey changes each time a style finishes loading, so layers re-add themselves. */
 const MapContext = createContext({ map: null, styleKey: 0 });
 export const useGLMap = () => useContext(MapContext);
@@ -114,14 +123,15 @@ export default function GLMap({ center, zoom = 6, minZoom = 1, maxZoom = 16, bas
     return () => m.remove();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Swap the style when the basemap, theme or relief changes.
-  const first = useRef(true);
+  // Swap the style when the basemap, theme or relief changes. The map was
+  // built with the first one, so compare against what it has rather than
+  // skipping the first run (which, with map still null, let the next run
+  // reload the same style on every mount).
+  const applied = useRef(`${basemap}|${tone}|${relief}`);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    if (!map) return;
+    const want = `${basemap}|${tone}|${relief}`;
+    if (!map || applied.current === want) return;
+    applied.current = want;
     swapping.current = true;
     map.setStyle(witchStyle({ basemap, tone, relief }), { diff: false });
   }, [map, basemap, tone, relief]);
