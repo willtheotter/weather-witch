@@ -47,11 +47,14 @@ export function viewOf(map) {
  *   onView(view):            after each pan or zoom (see viewOf)
  *   onClick({lat, lon}):     a click on open map (not on a clickable layer)
  *   onMap(map):              the MapLibre instance, once
- *   terrain:                 3D terrain, tilted (default flat)
+ *   terrain:                 3D terrain, tilted, and the map may turn (default flat)
+ *   exaggeration:            terrain height multiplier in 3D
+ *   imperial:                scale bar in miles (else kilometres)
+ *   follow:                  another map to mirror (for the compare side): this one then takes no input
  *   label:                   accessible name for the map
  *   status:                  what the map shows now, read by screen readers when it changes
  */
-export default function GLMap({ center, zoom = 6, basemap, tone, relief, terrain = false, onView, onClick, onMap, label = 'Map', status = '', className = '', children }) {
+export default function GLMap({ center, zoom = 6, basemap, tone, relief, terrain = false, exaggeration = 1.4, imperial = true, follow = null, onView, onClick, onMap, label = 'Map', status = '', className = '', children }) {
   const container = useRef(null);
   const ids = useId();
   const hintId = `${ids}-hint`;
@@ -75,10 +78,10 @@ export default function GLMap({ center, zoom = 6, basemap, tone, relief, terrain
       pitchWithRotate: false,
       fadeDuration: prefersReducedMotion() ? 0 : 300,
       renderWorldCopies: true,
+      interactive: !follow,
     });
     m.touchZoomRotate.disableRotation();
     m.keyboard.disableRotation?.();
-    m.addControl(new maplibregl.ScaleControl({ unit: 'imperial' }), 'bottom-left');
     m.on('style.load', () => {
       swapping.current = false;
       setStyleKey((k) => k + 1);
@@ -108,7 +111,7 @@ export default function GLMap({ center, zoom = 6, basemap, tone, relief, terrain
     setMap(m);
     onMap?.(m);
     // TEMP while the rebuild is behind its test flag: inspect from the console.
-    if (localStorage.getItem('ww.gl') === '1') window.__wwMap = m;
+    if (localStorage.getItem('ww.gl') === '1') window[follow ? '__wwCompare' : '__wwMap'] = m;
     return () => m.remove();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -124,14 +127,37 @@ export default function GLMap({ center, zoom = 6, basemap, tone, relief, terrain
     map.setStyle(witchStyle({ basemap, tone, relief }), { diff: false });
   }, [map, basemap, tone, relief]);
 
+  // Scale bar in the reader's units.
+  useEffect(() => {
+    if (!map || follow) return undefined;
+    const scale = new maplibregl.ScaleControl({ unit: imperial ? 'imperial' : 'metric' });
+    map.addControl(scale, 'bottom-left');
+    return () => map.removeControl(scale);
+  }, [map, imperial, follow]);
+
+  // The compare side mirrors the main map's camera.
+  useEffect(() => {
+    if (!map || !follow) return undefined;
+    const sync = () => map.jumpTo({ center: follow.getCenter(), zoom: follow.getZoom(), bearing: follow.getBearing(), pitch: follow.getPitch() });
+    sync();
+    follow.on('move', sync);
+    return () => follow.off('move', sync);
+  }, [map, follow]);
+
   // The canvas is MapLibre's focusable region: give it our name and say how to use it.
   useEffect(() => {
     const canvas = map?.getCanvas();
     if (!canvas) return;
+    if (follow) {
+      // The compare side is a picture of the same place: keep it out of the tab order.
+      canvas.setAttribute('tabindex', '-1');
+      canvas.setAttribute('aria-hidden', 'true');
+      return;
+    }
     canvas.setAttribute('aria-label', label);
     canvas.setAttribute('aria-roledescription', 'map');
     canvas.setAttribute('aria-describedby', `${hintId} ${statusId}`);
-  }, [map, label, hintId, statusId]);
+  }, [map, label, hintId, statusId, follow]);
 
   // 3D terrain: its own DEM source (MapLibre advises not sharing the hill-shade one),
   // re-added after every style swap.
@@ -140,14 +166,25 @@ export default function GLMap({ center, zoom = 6, basemap, tone, relief, terrain
     const duration = prefersReducedMotion() ? 0 : 600;
     if (terrain) {
       if (!map.getSource('terrain-dem')) map.addSource('terrain-dem', { ...DEM_SOURCE });
-      map.setTerrain({ source: 'terrain-dem', exaggeration: 1.4 });
-      map.easeTo({ pitch: 55, duration });
+      map.setTerrain({ source: 'terrain-dem', exaggeration });
+      if (map.getPitch() < 10 && !follow) map.easeTo({ pitch: 55, duration });
+      if (!follow) {
+        map.dragRotate.enable();
+        map.touchZoomRotate.enableRotation();
+        map.keyboard.enableRotation?.();
+      }
     } else {
+      if (!follow) {
+        map.dragRotate.disable();
+        map.touchZoomRotate.disableRotation();
+        map.keyboard.disableRotation?.();
+        if (map.getBearing()) map.easeTo({ bearing: 0, duration });
+      }
       // A style swap may already have dropped the terrain; the tilt stays until we flatten it.
       if (map.getTerrain()) map.setTerrain(null);
       if (map.getPitch() > 0) map.easeTo({ pitch: 0, duration });
     }
-  }, [map, styleKey, terrain]);
+  }, [map, styleKey, terrain, exaggeration, follow]);
 
   return (
     <div className={`glmap ${className}`}>
@@ -187,7 +224,7 @@ export function MapPanel({ position = 'bottom', className = '', children }) {
     };
   }, [position]);
   return (
-    <div ref={ref} className={`map-panel map-panel-${position} ${className}`}>
+    <div ref={ref} className={`map-overlay map-overlay-${position} ${className}`}>
       {children}
     </div>
   );

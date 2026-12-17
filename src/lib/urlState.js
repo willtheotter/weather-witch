@@ -40,5 +40,8 @@ export function writeUrlState({ place, tab, units, keep }) {
   p.set('lon', place.longitude.toFixed(4));
   p.set('tab', tab);
   p.set('units', units);
+  // The map view (layer, style, center, zoom) belongs to the Maps page; keep it there.
+  const map = new URLSearchParams(window.location.search).get('map');
+  if (map && tab === 'maps') p.set('map', map);
   window.history.replaceState(null, '', `${window.location.pathname}?${p}`);
 }

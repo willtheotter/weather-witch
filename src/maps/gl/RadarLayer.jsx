@@ -37,6 +37,17 @@ export function useRadarFrames(view, enabled = true) {
 const PRELOAD = 2; // frames after the current one that load tiles ahead of time
 const sourceId = (i) => `radar-${i}`;
 
+// Rough radar intensity key. NEXRAD (US) and RainViewer (elsewhere) use
+// slightly different palettes, so this reads as light to severe, not exact dBZ.
+export const RADAR_LEGEND = [
+  { color: '#5fd3b5', label: 'Very light' },
+  { color: '#3fbf5f', label: 'Light' },
+  { color: '#f2d33a', label: 'Moderate' },
+  { color: '#f2952a', label: 'Heavy' },
+  { color: '#e3402f', label: 'Very heavy' },
+  { color: '#c84fd8', label: 'Extreme, hail likely' },
+];
+
 /**
  * The radar loop as one raster layer per frame. Only the current frame is
  * visible; the next couple load tiles in the background so playback is

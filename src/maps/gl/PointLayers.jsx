@@ -19,6 +19,10 @@ export const SNOTEL_CREDIT = 'Snowpack: <a href="https://www.nrcs.usda.gov/wps/p
 export const WATER_CREDIT = 'Water: <a href="https://waterdata.usgs.gov/" target="_blank" rel="noopener">USGS</a>, <a href="https://water.noaa.gov/" target="_blank" rel="noopener">NOAA NWPS</a>, reservoir operators';
 export const INCIDENT_CREDIT = 'Fire incidents: <a href="https://data-nifc.opendata.arcgis.com/" target="_blank" rel="noopener">NIFC WFIGS</a>';
 
+// Hydrography (rivers, streams, lakes) from The National Map. US only.
+export const HYDRO_TILES = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSHydroCached/MapServer/tile/{z}/{y}/{x}';
+export const HYDRO_CREDIT = 'Hydrography: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener">USGS The National Map</a>';
+
 // Leaflet zooms are one higher than MapLibre's (256 vs 512 px tiles).
 export const RIVER_MIN_ZOOM = 6;
 export const FLOOD_MIN_ZOOM = 4;
@@ -166,6 +170,12 @@ const FLOW_BY_ID = Object.fromEntries(FLOW_CLASSES.map((c) => [c.id, c]));
 
 /** Reservoir storage, river flow (zoom 6+) and flood forecasts (zoom 4+). show = { reservoirs, rivers, floods }. */
 export function WaterLayer({ view, show, imperial, onStatus, onSelect, selectedId }) {
+  useSourceLayers(
+    'hydro',
+    show.waterways ? { type: 'raster', tiles: [HYDRO_TILES], tileSize: 256, maxzoom: 16, attribution: HYDRO_CREDIT } : null,
+    [{ id: 'hydro', type: 'raster', paint: { 'raster-opacity': 0.9, 'raster-fade-duration': 0 } }],
+    'weather'
+  );
   const reservoirs = useAsync(() => (show.reservoirs ? getReservoirs() : Promise.resolve(null)), [show.reservoirs]);
   const rivers = useViewLoad(getRiverGauges, view, { minZoom: RIVER_MIN_ZOOM, enabled: Boolean(show.rivers) });
   const floods = useViewLoad(getFloodGauges, view, { minZoom: FLOOD_MIN_ZOOM, enabled: Boolean(show.floods) });

@@ -25,6 +25,7 @@ import { HYDRO_TILES } from '../maps/WaterLayer.jsx';
 import { BASEMAPS, basemapById } from '../maps/basemaps.js';
 import { ALL_LAYERS, COMPARE_CHOICES, LAYER_GROUPS, NONE, isLayer, layerLabel } from '../maps/layers.js';
 import { readMapLink, writeMapLink } from '../maps/useMapLink.js';
+import { useMapSetting } from '../maps/useMapSetting.js';
 import { getRadarFrames } from '../api/radar.js';
 import { DROUGHT_LEVELS, getDroughtMap } from '../api/drought.js';
 import { snowLevel, storageLevel } from '../api/water.js';
@@ -64,26 +65,6 @@ const CLICKABLE = {
   snowpack: 'a snow site',
 };
 const HOURLY_SAMPLED = new Set(['fireDanger', 'ocean']);
-
-function usePersistentState(key, initial, override) {
-  const [value, setValue] = useState(() => {
-    if (override !== undefined) return override;
-    try {
-      const raw = localStorage.getItem(key);
-      return raw === null ? initial : JSON.parse(raw);
-    } catch {
-      return initial;
-    }
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // Private browsing or storage full: the choice just won't persist.
-    }
-  }, [key, value]);
-  return [value, setValue];
-}
 
 // A soft pulsing ring around whatever marker's card is open.
 const haloIcon = L.divIcon({ className: 'selection-halo', html: '<span></span>', iconSize: [44, 44], iconAnchor: [22, 22] });
@@ -130,20 +111,20 @@ function MapsSectionInner({ place, units, theme, colors, savedPlaces = [], onPla
   const linkView = link && Number.isFinite(link.lat) && placeKey === firstPlaceKey ? link : null;
 
   const [layer, setLayer] = useState(() => (link && isLayer(link.layer) ? link.layer : 'rain'));
-  const [basemap, setBasemap] = usePersistentState(
+  const [basemap, setBasemap] = useMapSetting(
     'ww.map.basemap',
     'standard',
     link && BASEMAPS.some((b) => b.id === link.style) ? link.style : undefined
   );
-  const [relief, setRelief] = usePersistentState('ww.map.relief', false);
-  const [night, setNight] = usePersistentState('ww.map.night', true);
-  const [palette, setPaletteChoice] = usePersistentState('ww.map.palette', 'standard');
+  const [relief, setRelief] = useMapSetting('ww.map.relief', false);
+  const [night, setNight] = useMapSetting('ww.map.night', true);
+  const [palette, setPaletteChoice] = useMapSetting('ww.map.palette', 'standard');
   // The shared color scales follow this choice (set before anything below draws).
   setPalette(palette);
   const [showHelp, setShowHelp] = useState(false);
-  const [opacity, setOpacity] = usePersistentState('ww.map.opacity', 0.85);
-  const [water, setWater] = usePersistentState('ww.map.water', { reservoirs: true, rivers: true, floods: true, waterways: true });
-  const [oceanVar, setOceanVar] = usePersistentState('ww.map.ocean', 'sst');
+  const [opacity, setOpacity] = useMapSetting('ww.map.opacity', 0.85);
+  const [water, setWater] = useMapSetting('ww.map.water', { reservoirs: true, rivers: true, floods: true, waterways: true });
+  const [oceanVar, setOceanVar] = useMapSetting('ww.map.ocean', 'sst');
 
   const [compare, setCompare] = useState({ on: false, layer: 'satellite', ratio: 0.5 });
   const [threeD, setThreeD] = useState(false);

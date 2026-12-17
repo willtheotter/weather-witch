@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { WIND_BANDS } from './WindLayer.jsx';
+import { WIND_BANDS } from './gl/WindLayer.jsx';
+import { RADAR_LEGEND } from './gl/RadarLayer.jsx';
 import { layerLabel } from './layers.js';
 import { DROUGHT_LEVELS } from '../api/drought.js';
 import { SNOW_LEVELS, SNOW_OFF_SEASON, STORAGE_LEVELS } from '../api/water.js';
@@ -8,7 +9,7 @@ import { QUAKE_AGES } from '../api/quakes.js';
 import { legendRows as sampledRows } from '../api/sampled.js';
 import { UNIT_SYSTEMS } from '../config.js';
 import { legendStops } from '../lib/colorScales.js';
-import { cToUser, metersToUserSnow, mmToUser, msToUser, precipDigits } from '../lib/units.js';
+import { cToUser, metersToUserSnow, msToUser } from '../lib/units.js';
 import { round } from '../utils/format.js';
 
 function rowsFor(layer, { units, imperial, oceanVar, statuses, palette }) {
@@ -16,11 +17,7 @@ function rowsFor(layer, { units, imperial, oceanVar, statuses, palette }) {
   const scale = (name, format) => legendStops(name).map((s) => ({ color: s.css, label: format(s.value) }));
   switch (layer) {
     case 'rain':
-      // 0.1 mm/h is 0.004 in/h: give tiny rates an extra digit so they don't read as 0.
-      return scale('precipitation', (v) => {
-        const x = mmToUser(v, units);
-        return `${round(x, x > 0 && x < 0.01 ? 3 : precipDigits(units))} ${unit.precip}/h`;
-      });
+      return RADAR_LEGEND;
     case 'temperature':
       return scale('temperature', (v) => `${round(cToUser(v, units))}°`);
     case 'smoke':

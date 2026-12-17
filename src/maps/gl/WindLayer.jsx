@@ -24,7 +24,7 @@ const EMPTY = { type: 'FeatureCollection', features: [] };
  * Wind as drifting particles over the map, from NOAA GFS (global, 1°).
  * onStatus({ loading, error, valid }) reports the field's valid time.
  */
-export default function WindLayer({ onStatus }) {
+export default function WindLayer({ onStatus, opacity = 1 }) {
   const { map } = useGLMap();
   const canvasRef = useRef(null);
   const status = useRef(onStatus);
@@ -144,5 +144,5 @@ export default function WindLayer({ onStatus }) {
     };
   }, [map]);
 
-  return <canvas ref={canvasRef} className="wind-particles" aria-hidden="true" />;
+  return <canvas ref={canvasRef} className="wind-particles" style={{ opacity }} aria-hidden="true" />;
 }

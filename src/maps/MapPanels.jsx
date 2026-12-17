@@ -1,8 +1,8 @@
 // Legends, timelines and status text under the map, one panel per layer.
-import { WIND_BANDS } from './WindLayer.jsx';
-import TimelineBar, { hourLabel } from './Timeline.jsx';
-import { AIR_MIN_ZOOM } from './AirLayer.jsx';
-import { FLOOD_MIN_ZOOM, RIVER_MIN_ZOOM } from './WaterLayer.jsx';
+import { WIND_BANDS } from './gl/WindLayer.jsx';
+import { RADAR_LEGEND } from './gl/RadarLayer.jsx';
+import { AIR_MIN_ZOOM } from './gl/AirLayer.jsx';
+import { FLOOD_MIN_ZOOM, RIVER_MIN_ZOOM } from './gl/PointLayers.jsx';
 import { DROUGHT_LEVELS } from '../api/drought.js';
 import { FLOOD_LEVELS, FLOW_CLASSES, SNOW_LEVELS, SNOW_OFF_SEASON, STORAGE_LEVELS } from '../api/water.js';
 import { AQI_LEVELS } from '../api/air.js';
@@ -12,10 +12,9 @@ import { hasBackend } from '../api/backend.js';
 import { friendlyError } from '../api/errors.js';
 import { UNIT_SYSTEMS } from '../config.js';
 import { legendStops } from '../lib/colorScales.js';
-import { cToUser, metersToUserSnow, mmToUser, msToUser, precipDigits } from '../lib/units.js';
+import { cToUser, metersToUserSnow, msToUser } from '../lib/units.js';
 import { round } from '../utils/format.js';
 
-const clock = (unixSeconds) => new Date(unixSeconds * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const NEEDS_BACKEND = 'needs the Weather Witch backend (see the README).';
 
 function Legend({ rows, round: roundKeys = false }) {
@@ -54,58 +53,18 @@ function ScaleLegend({ scale, format, status, what, note }) {
   );
 }
 
-/** A bar under the rain slider: the radar part, the forecast part, and where "now" is. */
-function TimelineSplit({ timeline, index }) {
-  const radarCount = timeline.filter((t) => t.kind === 'radar').length;
-  if (!radarCount || radarCount === timeline.length) return null;
-  const pct = (n) => `${(n / Math.max(timeline.length - 1, 1)) * 100}%`;
-  return (
-    <div className="timeline-split" aria-hidden="true">
-      <span className="timeline-split-radar" style={{ width: pct(radarCount - 1) }}>
-        Radar
-      </span>
-      <span className="timeline-split-forecast">Forecast</span>
-      <span className="timeline-split-now" style={{ left: pct(radarCount - 1) }} />
-      <span className="timeline-split-thumb" style={{ left: pct(index) }} />
-    </div>
-  );
-}
-
-function RainPanel({ rain, status, units }) {
-  const { radar, timeline, index, current, setStep, playing, setPlaying } = rain;
-  if (radar.loading) return <p className="aside">Loading radar…</p>;
-  if (!timeline.length || !current) {
-    return <p className="aside">{radar.error ? `Radar is unavailable: ${radar.error.message}.` : 'No radar frames are available right now.'}</p>;
-  }
-  const label = current.kind === 'forecast' ? `${clock(current.time)} forecast` : `${clock(current.time)} radar`;
+/** Radar key and what the loop covers; the time slider lives on the map. */
+function RainPanel({ rain }) {
+  if (rain?.error) return <p className="aside">Radar is unavailable: {friendlyError(rain.error)}.</p>;
   return (
     <>
-      <div className="radar-timeline">
-        <button type="button" className="play" onClick={() => setPlaying((p) => !p)}>
-          {playing ? 'Pause' : 'Play'}
-        </button>
-        <input
-          type="range"
-          min={0}
-          max={timeline.length - 1}
-          value={index}
-          aria-label="Map time"
-          aria-valuetext={label}
-          onChange={(e) => {
-            setPlaying(false);
-            setStep(Number(e.target.value));
-          }}
-        />
-        <output>{label}</output>
-      </div>
-      <TimelineSplit timeline={timeline} index={index} />
-      <ScaleLegend
-        scale="precipitation"
-        format={(v) => `${round(mmToUser(v, units), precipDigits(units))} ${UNIT_SYSTEMS[units].precip}/h`}
-        status={status}
-        what="forecast rain"
-        note="Slide left for the past two hours of radar, right for the next 12 hours of forecast rain. Radar has gaps over open ocean."
-      />
+      <Legend rows={RADAR_LEGEND} />
+      <p className="aside">
+        {rain?.region === 'us'
+          ? 'The past hour of NEXRAD radar, then the HRRR model’s next 3 hours (marked forecast on the slider). '
+          : 'The past two hours of radar from RainViewer. Forecast radar covers the United States only. '}
+        Radar has gaps over open ocean and far from radar sites.
+      </p>
     </>
   );
 }
@@ -286,7 +245,6 @@ function AlertsPanel({ status }) {
 function SampledPanel({ kind, status, hourly, imperial, note, palette }) {
   return (
     <>
-      <TimelineBar times={hourly.times} timeline={hourly.timeline} label={hourLabel} />
       <Legend rows={legendRows(kind, imperial, palette)} />
       {note && <p className="aside">{note}</p>}
       <p className="aside">
@@ -377,20 +335,18 @@ export default function LayerPanel(props) {
   const { layer, statuses: st, units, imperial, place, rain, hourly, perimeters, drought, water, setWater, oceanVar, setOceanVar, palette } = props;
   switch (layer) {
     case 'rain':
-      return <RainPanel rain={rain} status={st.rainGrid} units={units} />;
+      return <RainPanel rain={rain} />;
     case 'wind':
       return <WindPanel status={st.wind} units={units} />;
     case 'temperature':
       return (
         <>
-          <TimelineBar times={hourly.times} timeline={hourly.timeline} />
           <ScaleLegend scale="temperature" status={st.temperature} format={(v) => `${round(cToUser(v, units))}°`} what="temperature" />
         </>
       );
     case 'smoke':
       return (
         <>
-          <TimelineBar times={hourly.times} timeline={hourly.timeline} />
           <ScaleLegend
             scale="smoke"
             status={st.smoke}
@@ -403,7 +359,6 @@ export default function LayerPanel(props) {
     case 'snow':
       return (
         <>
-          <TimelineBar times={hourly.times} timeline={hourly.timeline} />
           <ScaleLegend
             scale="snow"
             status={st.snow}

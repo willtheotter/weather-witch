@@ -1017,7 +1017,7 @@
 }
 
 /* HTML panels over the MapLibre map. */
-.map-panel {
+.glmap .map-overlay {
   position: absolute;
   z-index: 2;
   padding: 0.5rem 0.75rem;
@@ -1027,7 +1027,7 @@
   backdrop-filter: blur(6px);
   color: var(--moonlight);
 }
-.map-panel-bottom {
+.glmap .map-overlay-bottom {
   left: 0.75rem;
   right: 0.75rem;
   bottom: 0.75rem;
@@ -1157,4 +1157,52 @@
 .glmap .maplibregl-ctrl-bottom-left,
 .glmap .maplibregl-ctrl-bottom-right {
   bottom: var(--panel-bottom, 0px);
+}
+
+/* The Maps page on MapLibre. The time slider owns the bottom edge, so the
+   legend moves to the top left. */
+.maps-gl .map-legend {
+  top: 0.6rem;
+  bottom: auto;
+}
+.maps-gl.is-fullscreen .glmap {
+  flex: 1 1 auto;
+  min-height: 60vh;
+  height: auto;
+}
+/* The compare side: a second map over the first, clipped to the right of the
+   divider and following its camera. Panels on the main map stay above it. */
+.glmap-compare {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.glmap-compare .maplibregl-ctrl-bottom-left,
+.glmap-compare .maplibregl-ctrl-top-right,
+.glmap-compare .maplibregl-ctrl-top-left {
+  display: none;
+}
+/* Its credits sit top right, under the side label, so they never stack on the
+   main map's credits. */
+.glmap-compare .maplibregl-ctrl-bottom-right {
+  top: 2rem;
+  bottom: auto;
+  pointer-events: auto;
+}
+
+/* Phones: the details sheet's handle covers the bottom 2.75rem of the map, so
+   the time slider and credits sit above it, and the stage clips the rest of the
+   collapsed sheet. */
+@media (max-width: 700px) {
+  .maps-gl .map-stage {
+    overflow: hidden;
+  }
+  .maps-gl .glmap .map-overlay-bottom {
+    bottom: calc(2.75rem + 0.5rem);
+  }
+  .maps-gl .glmap .maplibregl-ctrl-bottom-left,
+  .maps-gl .glmap .maplibregl-ctrl-bottom-right {
+    bottom: max(var(--panel-bottom, 0px), 2.75rem);
+  }
 }

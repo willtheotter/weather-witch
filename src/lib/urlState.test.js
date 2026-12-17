@@ -76,4 +76,12 @@ describe('writeUrlState', () => {
     expect(written).toMatch(/^\/\?sky=storm&time=night&name=Denver/);
     expect(written).not.toContain('junk');
   });
+
+  it('keeps a shared map view on the Maps page only', () => {
+    window.location.search = '?name=X&tab=maps&map=temperature~standard~39.739~-104.990~6';
+    writeUrlState({ place: denver, tab: 'maps', units: 'imperial' });
+    expect(written).toMatch(/&map=temperature%7Estandard%7E39\.739/);
+    writeUrlState({ place: denver, tab: 'now', units: 'imperial' });
+    expect(written).not.toContain('map=');
+  });
 });
