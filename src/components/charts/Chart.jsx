@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import './charts.css';
-import { axisRange, categoryTicks, formatValue, stackTotals, tableOf, toAligned, valueOf } from './chartModel.js';
+import { axisRange, categoryTicks, formatValue, stackTotals, tableOf, toAligned, valueOf, xUnit } from './chartModel.js';
 
 /**
  * One chart, drawn on canvas by uPlot, with an accessible table of the same
@@ -11,7 +11,7 @@ import { axisRange, categoryTicks, formatValue, stackTotals, tableOf, toAligned,
  * reserved before anything draws, so the page never jumps.
  *
  *   rows     the data, one object per x position
- *   x        { key | value(row, i), type: 'index' (default) | 'number',
+ *   x        { key | value(row, i), type: 'index' (default) | 'number' | 'time' (epoch ms),
  *              tick(row|value, i) axis label, format(row, i) table and tooltip text,
  *              every, minGap, at(row, i, rows) to place ticks, label, min, max }
  *   y, y2    { min, max (number, or a function of the data extreme), unit,
@@ -20,11 +20,11 @@ import { axisRange, categoryTicks, formatValue, stackTotals, tableOf, toAligned,
  *              'points' | 'band', color, axis: 'y' | 'y2', width, dash,
  *              opacity, smooth, step, base, stack (bars with the same name pile up),
  *              colorOf(row, i), sizeOf(row, i),
- *              lowKey | low(row, i) for bands, format(v, row, i), unit, hideInTable }]
+ *              lowKey | low(row, i) for bands, connect (bridge gaps), format(v, row, i), unit, hideInTable }]
  *   refs     { hLines: [{ y, axis, color, dash, label }], vLines: [{ x, color, dash, label }],
  *              hBands: [{ from, to, axis, color, opacity }], vBands: [{ from, to, color, opacity }] }
  *   tooltip  (row, i) => content; default lists every series
- *   onHover  (i | null) => void;  onSelect (i) => void;  highlight: index to mark
+ *   onHover  (i | null) => void;  onSelect (i) => void;  highlight: index to mark, highlightColor
  *   colors   theme colors ({ mist, line, night, moonlight })
  */
 export default function Chart({
@@ -41,6 +41,7 @@ export default function Chart({
   onHover,
   onSelect,
   highlight = null,
+  highlightColor,
   className = '',
   table = true,
 }) {
@@ -52,7 +53,7 @@ export default function Chart({
   const [showTable, setShowTable] = useState(false);
   const tableId = useId();
 
-  latest.current = { rows, x, y, y2, series, refs, tooltip, onHover, onSelect, highlight, colors };
+  latest.current = { rows, x, y, y2, series, refs, tooltip, onHover, onSelect, highlight, highlightColor, colors };
 
   // Everything that changes the drawing, as one string: rebuild only when it changes,
   // so a parent re-rendering with equal data (new arrays, same numbers) doesn't reset hover.
@@ -112,7 +113,7 @@ export default function Chart({
   // An outside marker (say, the map's time) only needs a redraw.
   useEffect(() => {
     plot.current?.redraw(false, false);
-  }, [highlight]);
+  }, [highlight, highlightColor]);
 
   const { head, body } = useMemo(() => tableOf(rows, x, series), [rows, x, series]);
   const u = plot.current;
@@ -231,7 +232,7 @@ function options(latest, model, width, height, setHover) {
   const lowSeries = [];
   series.forEach((s, k) => {
     const scale = scaleOf(s);
-    const base = { label: s.label ?? s.key, scale, stroke: s.color, width: s.width ?? 2, dash: s.dash, points: { show: false }, spanGaps: false };
+    const base = { label: s.label ?? s.key, scale, stroke: s.color, width: s.width ?? 2, dash: s.dash, points: { show: false }, spanGaps: Boolean(s.connect) };
     if (s.type === 'bars' || s.type === 'points') {
       uSeries.push({ ...base, paths: () => null, width: 0 });
     } else if (s.type === 'band') {
@@ -251,9 +252,13 @@ function options(latest, model, width, height, setHover) {
   });
   uSeries.push(...lowSeries);
 
-  const xRange =
-    x.type === 'number'
-      ? (u, lo, hi) => [x.min ?? lo, x.max ?? hi]
+  const continuous = x.type === 'number' || x.type === 'time';
+  const xRange = continuous
+      ? (u, lo, hi) => {
+          // Dots sit on the data's first and last x: leave room so they aren't cut in half.
+          const pad = series.some((s) => s.type === 'points') ? Math.max((hi - lo) * 0.03, 0.5) : 0;
+          return [x.min !== undefined ? xUnit(x, x.min) : lo - pad, x.max !== undefined ? xUnit(x, x.max) : hi + pad];
+        }
       : () => (hasBars ? [-0.5, Math.max(0.5, n - 0.5)] : [0, Math.max(1, n - 1)]);
 
   const yAxis = (spec, side) => ({
@@ -280,7 +285,7 @@ function options(latest, model, width, height, setHover) {
       points: { size: 7, width: 2, fill: colors.night, stroke: (u, i) => series[i - 1]?.color ?? colors.mist },
     },
     scales: {
-      x: { time: false, range: xRange },
+      x: { time: x.type === 'time', range: xRange },
       y: { range: () => model.ranges.y },
       ...(model.ranges.y2 ? { y2: { range: () => model.ranges.y2 } } : {}),
     },
@@ -294,7 +299,25 @@ function options(latest, model, width, height, setHover) {
         gap: 4,
         ticks: { show: false },
         grid: { show: false },
-        ...(x.type === 'number'
+        ...(x.type === 'time'
+          ? {
+              space: x.minGap ?? 56,
+              // A day-level label on 12-hour ticks would repeat: show each label once.
+              // and never closer than minGap to the last one shown.
+              values: (u, splits) => {
+                let last = null;
+                let lastAt = -Infinity;
+                return splits.map((v) => {
+                  const label = x.tick ? x.tick(v * 1000) : new Date(v * 1000).toLocaleDateString();
+                  const at = u.valToPos(v, 'x');
+                  if (label === last || at - lastAt < (x.minGap ?? 56)) return '';
+                  last = label;
+                  lastAt = at;
+                  return label;
+                });
+              },
+            }
+          : x.type === 'number'
           ? { values: (u, splits) => splits.map((v) => (x.tick ? x.tick(v) : v)) }
           : {
               splits: (u) => categoryTicks(n, u.bbox.width / px, x, rows),
@@ -320,6 +343,7 @@ function options(latest, model, width, height, setHover) {
 
 /** Reference bands and lines, then bars: under the lines and areas. */
 function drawUnder(u, { rows, x, series, refs }, px) {
+  const xr = (v) => xUnit(x, v);
   const ctx = u.ctx;
   const { left, top, width, height } = u.bbox;
   ctx.save();
@@ -336,8 +360,8 @@ function drawUnder(u, { rows, x, series, refs }, px) {
     ctx.fillRect(left, Math.min(a, z), width, Math.abs(z - a));
   }
   for (const b of refs.vBands ?? []) {
-    const a = xPos(b.from);
-    const z = xPos(b.to);
+    const a = xPos(xr(b.from));
+    const z = xPos(xr(b.to));
     ctx.fillStyle = withAlpha(b.color, b.opacity ?? 0.1);
     ctx.fillRect(Math.min(a, z), top, Math.abs(z - a), height);
   }
@@ -346,7 +370,7 @@ function drawUnder(u, { rows, x, series, refs }, px) {
     line(ctx, left, py, left + width, py, l, px);
   }
   for (const l of refs.vLines ?? []) {
-    const p = Math.round(xPos(l.x)) + 0.5;
+    const p = Math.round(xPos(xr(l.x))) + 0.5;
     line(ctx, p, top, p, top + height, l, px);
   }
 
@@ -359,7 +383,7 @@ function drawUnder(u, { rows, x, series, refs }, px) {
       if (slot) slot.members.push(b);
       else slots.push({ stack: b.s.stack ?? null, members: [b] });
     }
-    const slotWidth = x.type === 'number' ? width / Math.max(1, rows.length) : Math.abs(xPos(1) - xPos(0));
+    const slotWidth = x.type === 'number' || x.type === 'time' ? width / Math.max(1, rows.length) : Math.abs(xPos(1) - xPos(0));
     const group = Math.min(slotWidth * 0.78, 48 * px);
     const each = group / slots.length;
     const gap = each > 3 * px ? px : 0;
@@ -392,7 +416,7 @@ function drawUnder(u, { rows, x, series, refs }, px) {
 }
 
 /** Points, reference-line labels (on a backing so dots can't hide them), then the outside marker. */
-function drawOver(u, { rows, series, highlight, colors, refs }, px) {
+function drawOver(u, { rows, x, series, highlight, highlightColor, colors, refs }, px) {
   const ctx = u.ctx;
   const { left, top, width, height } = u.bbox;
   ctx.save();
@@ -432,11 +456,11 @@ function drawOver(u, { rows, series, highlight, colors, refs }, px) {
     if (l.label) label(l.label, left + width - 2 * px, Math.round(u.valToPos(l.y, l.axis ?? 'y', true)) - 9 * px, l.color, 'right');
   }
   for (const l of refs.vLines ?? []) {
-    if (l.label) label(l.label, Math.round(u.valToPos(l.x, 'x', true)) + 3 * px, top + 9 * px, l.color, 'left');
+    if (l.label) label(l.label, Math.round(u.valToPos(xUnit(x, l.x), 'x', true)) + 3 * px, top + 9 * px, l.color, 'left');
   }
   if (highlight !== null && highlight !== undefined && u.data[0][highlight] !== undefined) {
     const p = Math.round(u.valToPos(u.data[0][highlight], 'x', true)) + 0.5;
-    line(ctx, p, top, p, top + height, { color: colors.moonlight ?? colors.mist, width: 1.5 }, px);
+    line(ctx, p, top, p, top + height, { color: highlightColor ?? colors.moonlight ?? colors.mist, width: highlightColor ? 2 : 1.5 }, px);
   }
   ctx.restore();
 }

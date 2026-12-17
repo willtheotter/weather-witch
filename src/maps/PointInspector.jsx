@@ -1,4 +1,3 @@
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { getElevation } from '../api/elevation.js';
 import { getAlertsAtPoint } from '../api/alerts.js';
 import {
@@ -19,6 +18,7 @@ import { FLOW_CLASSES, formatFlow, storageLevel } from '../api/water.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { UNIT_SYSTEMS } from '../config.js';
 import { compass, round } from '../utils/format.js';
+import Chart from '../components/charts/Chart.jsx';
 
 const FLOW_LABEL = Object.fromEntries(FLOW_CLASSES.map((c) => [c.id, c.label.toLowerCase()]));
 
@@ -76,7 +76,6 @@ export default function PointInspector({ probe, units, imperial, colors, onClear
     temp: hourly.temperature_2m?.[i],
     rain: hourly.precipitation_probability?.[i],
   }));
-  const tick = { fill: colors.mist, fontSize: 11 };
 
   const elevationText =
     elevation.loading
@@ -185,20 +184,19 @@ export default function PointInspector({ probe, units, imperial, colors, onClear
 
       {chart.length > 1 && (
         <div className="inspector-chart">
-          <ResponsiveContainer width="100%" height={120}>
-            <AreaChart data={chart} margin={{ top: 6, right: 4, bottom: 0, left: -24 }}>
-              <XAxis dataKey="time" tick={tick} stroke={colors.line} tickFormatter={hourTick} minTickGap={24} />
-              <YAxis yAxisId="t" tick={tick} stroke={colors.line} domain={['auto', 'auto']} unit="°" />
-              <YAxis yAxisId="p" hide domain={[0, 100]} />
-              <Tooltip
-                contentStyle={{ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight }}
-                labelFormatter={hourTick}
-                formatter={(v, name) => (name === 'temp' ? [`${round(v)}°`, 'Temperature'] : [`${v}%`, 'Chance of rain'])}
-              />
-              <Area yAxisId="p" dataKey="rain" stroke="none" fill={colors.mist} fillOpacity={0.25} isAnimationActive={false} />
-              <Area yAxisId="t" dataKey="temp" stroke={colors.ember} fill={colors.ember} fillOpacity={0.15} isAnimationActive={false} />
-            </AreaChart>
-          </ResponsiveContainer>
+          <Chart
+            title="Temperature and chance of rain for the next 24 hours"
+            rows={chart}
+            height={120}
+            colors={colors}
+            x={{ key: 'time', label: 'Hour', tick: (r) => hourTick(r.time), format: (r) => hourTick(r.time), minGap: 44 }}
+            y={{ min: (lo) => Math.floor(lo - 2), max: (hi) => Math.ceil(hi + 2), unit: '°', width: 36 }}
+            y2={{ min: 0, max: 100, hide: true }}
+            series={[
+              { key: 'rain', label: 'Chance of rain', type: 'area', axis: 'y2', color: colors.mist, width: 0, opacity: 0.25, base: 0, format: (v) => `${v}%` },
+              { key: 'temp', label: 'Temperature', type: 'area', color: colors.ember, opacity: 0.15, width: 2, base: 'min', format: (v) => `${round(v)}°` },
+            ]}
+          />
           <p className="aside">Next 24 hours: temperature, with the chance of rain shaded behind it.</p>
         </div>
       )}

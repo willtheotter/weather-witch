@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { getActiveIncidents, getFireWeather, getSmokeForecast } from '../api/wildfire.js';
 import { getFirePerimeters, describeFire } from '../api/fires.js';
 import { fireYear, getFireHistory } from '../api/history.js';
@@ -10,6 +9,7 @@ import { aqiBand } from '../lib/environment.js';
 import { bearing } from '../lib/geo.js';
 import { mmToUser, precipDigits } from '../lib/units.js';
 import { compass, dayName, formatClock, longDate, round, shortDate } from '../utils/format.js';
+import Chart from '../components/charts/Chart.jsx';
 import { ErrorNote, Loading } from '../components/Status.jsx';
 import SantaAnaOutlook from '../components/SantaAnaOutlook.jsx';
 import FireMap from './fire/FireMap.jsx';
@@ -55,7 +55,6 @@ export default function FireSection({ place, units, weather, theme, colors }) {
   if (forecast.error) return <ErrorNote error={forecast.error} what="fire weather" />;
   if (!forecast.data) return <Loading>Reading the fire weather…</Loading>;
   const today = outlook[0];
-  const tick = { fill: colors.mist, fontSize: 12 };
 
   return (
     <div className="fire">
@@ -148,7 +147,7 @@ export default function FireSection({ place, units, weather, theme, colors }) {
       <section aria-label="Smoke outlook">
         <h2>Smoke and air quality, next 4 days</h2>
         {smoke.error && <p className="aside">The smoke forecast is unavailable right now.</p>}
-        {smoke.data && <SmokeChart data={smoke.data} colors={colors} tick={tick} />}
+        {smoke.data && <SmokeChart data={smoke.data} colors={colors} />}
       </section>
 
       <section aria-label="Fire history">
@@ -158,18 +157,15 @@ export default function FireSection({ place, units, weather, theme, colors }) {
         {burned.length > 0 && (
           <>
             <div className="chart">
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={burned} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-                  <CartesianGrid stroke={colors.line} vertical={false} />
-                  <XAxis dataKey="year" tick={tick} stroke={colors.line} />
-                  <YAxis tick={tick} stroke={colors.line} tickFormatter={(v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : v)} />
-                  <Tooltip
-                    contentStyle={{ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight }}
-                    formatter={(v, name, item) => [`${Math.round(v).toLocaleString()} acres in ${item.payload.fires} fires`, 'Burned']}
-                  />
-                  <Bar dataKey="acres" fill="#ff6a3d" fillOpacity={0.75} />
-                </BarChart>
-              </ResponsiveContainer>
+              <Chart
+                title={`Acres burned within 150 km of ${place.name}, by year`}
+                rows={burned}
+                height={220}
+                colors={colors}
+                x={{ key: 'year', label: 'Year', tick: (r) => String(r.year), format: (r) => String(r.year), minGap: 40 }}
+                y={{ min: 0, tick: (v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(Math.round(v))), width: 48 }}
+                series={[{ key: 'acres', label: 'Burned', type: 'bars', color: '#ff6a3d', opacity: 0.75, format: (v, r) => `${Math.round(v).toLocaleString()} acres in ${r.fires} ${r.fires === 1 ? 'fire' : 'fires'}` }]}
+              />
             </div>
             <p className="aside">
               From interagency perimeters, complete from 2021 with certified older fires. See every perimeter on the Past
@@ -183,7 +179,7 @@ export default function FireSection({ place, units, weather, theme, colors }) {
   );
 }
 
-function SmokeChart({ data, colors, tick }) {
+function SmokeChart({ data, colors }) {
   const h = data.hourly;
   const rows = h.time.map((t, i) => ({ t, label: `${dayName(t.slice(0, 10))} ${formatClock(t)}`, pm: h.pm2_5[i], aqi: h.us_aqi[i] }));
   const peak = rows.reduce((a, b) => ((b.aqi ?? -1) > (a.aqi ?? -1) ? b : a), rows[0]);
@@ -197,21 +193,19 @@ function SmokeChart({ data, colors, tick }) {
         </p>
       )}
       <div className="chart">
-        <ResponsiveContainer width="100%" height={220}>
-          <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-            <CartesianGrid stroke={colors.line} vertical={false} />
-            <XAxis dataKey="t" tick={tick} stroke={colors.line} tickFormatter={(t) => `${dayName(t.slice(0, 10))}`} interval={23} />
-            <YAxis tick={tick} stroke={colors.line} />
-            <Tooltip
-              contentStyle={{ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight }}
-              labelFormatter={(t) => `${dayName(t.slice(0, 10))} ${shortDate(t.slice(0, 10))}, ${formatClock(t)}`}
-              formatter={(v, name) => [name === 'PM2.5' ? `${round(v)} µg/m³` : round(v), name]}
-            />
-            <ReferenceLine y={35} stroke="#ef9a3c" strokeDasharray="4 4" />
-            <Line dataKey="pm" name="PM2.5" stroke={colors.ember} dot={false} strokeWidth={2} isAnimationActive={false} />
-            <Line dataKey="aqi" name="US AQI" stroke={colors.mist} dot={false} strokeWidth={1.5} isAnimationActive={false} />
-          </LineChart>
-        </ResponsiveContainer>
+        <Chart
+          title="Modeled smoke (PM2.5) and US air quality index, hour by hour for the next days"
+          rows={rows}
+          height={220}
+          colors={colors}
+          x={{ key: 't', label: 'Hour', tick: (r) => dayName(r.t.slice(0, 10)), format: (r) => `${dayName(r.t.slice(0, 10))} ${shortDate(r.t.slice(0, 10))}, ${formatClock(r.t)}`, minGap: 36, at: (r, i, all) => i > 0 && r.t.slice(0, 10) !== all[i - 1].t.slice(0, 10) }}
+          y={{ min: 0 }}
+          series={[
+            { key: 'pm', label: 'PM2.5', type: 'line', color: colors.ember, width: 2, format: (v) => `${round(v)} µg/m³` },
+            { key: 'aqi', label: 'US AQI', type: 'line', color: colors.mist, width: 1.5, format: (v) => String(round(v)) },
+          ]}
+          refs={{ hLines: [{ y: 35, color: '#ef9a3c', dash: [4, 4], label: '35 µg/m³' }] }}
+        />
       </div>
       <p className="aside">
         PM2.5 is the smoke-related pollutant; the dashed line at 35 µg/m³ is where it becomes unhealthy for sensitive groups.

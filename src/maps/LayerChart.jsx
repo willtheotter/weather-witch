@@ -1,22 +1,6 @@
 // The chart under the map. Every layer gets one: a 48-hour forecast at the
 // focus point for the weather layers, a ranked list of what's in view for the
 // marker layers, a drought timeline, or a terrain profile for "Map only".
-import {
-  Area,
-  Bar,
-  BarChart,
-  Cell,
-  ComposedChart,
-  Line,
-  ReferenceLine,
-  ResponsiveContainer,
-  Scatter,
-  ScatterChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-  ZAxis,
-} from 'recharts';
 import { getElevationProfile, getOceanSeries, getPointSeries } from '../api/series.js';
 import { getSmokeForecast } from '../api/wildfire.js';
 import { getDroughtHistory } from '../api/history.js';
@@ -32,6 +16,7 @@ import { useAsync } from '../hooks/useAsync.js';
 import { friendlyError } from '../api/errors.js';
 import { UNIT_SYSTEMS } from '../config.js';
 import { round } from '../utils/format.js';
+import Chart from '../components/charts/Chart.jsx';
 
 const dayHour = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', hour: 'numeric' });
 const tickHour = (ms) => {
@@ -45,11 +30,39 @@ const year = (ms) => String(new Date(ms).getFullYear());
 const inView = (item, b) =>
   !b || (item.latitude >= b.south && item.latitude <= b.north && item.longitude >= b.west && item.longitude <= b.east);
 
-function theme(colors) {
-  return {
-    tick: { fill: colors.mist, fontSize: 11 },
-    tooltip: { background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight },
-  };
+// "Now", to the minute, so a chart's shape (and its canvas) stays put between renders.
+const nowMinute = () => Math.floor(Date.now() / 60000) * 60000;
+
+/** The row nearest a time, for marking the hour the map shows. */
+const nearestIndex = (rows, t) => {
+  if (!t || !rows.length) return null;
+  let best = 0;
+  for (let i = 1; i < rows.length; i++) if (Math.abs(rows[i].t - t) < Math.abs(rows[best].t - t)) best = i;
+  return best;
+};
+
+/**
+ * An hourly chart under the map: time on x with day names at midnight, a
+ * dotted "now", the map's hour marked in the accent color, and hovering moves
+ * the map to that hour.
+ */
+function TimeChart({ title, rows, colors, mapTime, onHoverTime, tick = tickHour, format = dayHour, refs = {}, ...rest }) {
+  const now = nowMinute();
+  const inRange = rows.length && now >= rows[0].t && now <= rows.at(-1).t;
+  return (
+    <Chart
+      title={title}
+      rows={rows}
+      height={200}
+      colors={colors}
+      x={{ type: 'time', key: 't', label: 'Time', tick, format: (r) => format(r.t), minGap: 40 }}
+      refs={{ ...refs, vLines: [...(refs.vLines ?? []), ...(inRange ? [{ x: now, color: colors.mist, dash: [2, 3] }] : [])] }}
+      highlight={nearestIndex(rows, mapTime)}
+      highlightColor={colors.ember}
+      onHover={onHoverTime ? (i) => onHoverTime(i === null ? null : (rows[i]?.t ?? null)) : undefined}
+      {...rest}
+    />
+  );
 }
 
 function Frame({ title, summary, note, state, cards, children }) {
@@ -119,8 +132,6 @@ function PointChart({ kind, focus, label, units, imperial, colors, palette, mapT
       danger: fosberg(imperial ? temp : (temp * 9) / 5 + 32, h.relative_humidity_2m?.[i], wind * mph),
     };
   });
-  const { tick, tooltip } = theme(colors);
-  const now = Date.now();
   const snowUnit = imperial ? 'in' : 'cm';
   const sum = (key) => rows.reduce((a, r) => a + (Number.isFinite(r[key]) ? r[key] : 0), 0);
   const avg = (key) => {
@@ -176,116 +187,58 @@ function PointChart({ kind, focus, label, units, imperial, colors, palette, mapT
   }
 
   const dangerTop = Math.max(60, Math.ceil((peak(rows, 'danger')?.danger ?? 0) / 10) * 10);
-  const hover = {
-    onMouseMove: (st) => {
-      const t = st?.activePayload?.[0]?.payload?.t;
-      if (t) onHoverTime?.(t);
+  const fmt = (suffix, digits = 0) => (v) => `${round(v, digits)}${suffix}`;
+  const chartTitle = `${POINT_TITLES[kind]} at ${label}, hour by hour for the next 48 hours`;
+  const SPECS = {
+    rain: {
+      y: { min: 0, max: (hi) => Math.max(1, hi) },
+      y2: { min: 0, max: 100, unit: '%' },
+      series: [
+        { key: 'precip', label: 'Rain', type: 'bars', color: '#4f93c9', format: (v) => `${v} ${unit.precip}` },
+        { key: 'chance', label: 'Chance', type: 'line', axis: 'y2', color: colors.mist, width: 1.5, dash: [5, 4], format: fmt('%') },
+      ],
+    },
+    wind: {
+      y: { min: 0 },
+      series: [
+        { key: 'wind', label: 'Wind', type: 'area', color: '#4fa7c9', opacity: 0.3, width: 2, format: (v) => `${round(v)} ${unit.wind}` },
+        { key: 'gust', label: 'Gusts', type: 'line', color: '#f0883a', width: 1.5, dash: [5, 4], format: (v) => `${round(v)} ${unit.wind}` },
+      ],
+    },
+    temperature: {
+      y: { min: (lo) => Math.floor(lo - 2), max: (hi) => Math.ceil(hi + 2), unit: '°' },
+      series: [
+        { key: 'temp', label: 'Temperature', type: 'area', color: colors.ember, opacity: 0.25, width: 2, base: 'min', format: fmt('°', 1) },
+        { key: 'feels', label: 'Feels like', type: 'line', color: colors.mist, width: 1.5, dash: [5, 4], format: fmt('°', 1) },
+      ],
+    },
+    clouds: {
+      y: { min: 0, max: 100, unit: '%' },
+      series: [
+        { key: 'cloud', label: 'All clouds', type: 'area', color: '#9aa3ad', opacity: 0.35, width: 1.5, format: fmt('%') },
+        { key: 'low', label: 'Low clouds and fog', type: 'line', color: '#4fa7c9', width: 1.5, format: fmt('%') },
+        { key: 'high', label: 'High clouds', type: 'line', color: colors.mist, width: 1.5, dash: [5, 4], format: fmt('%') },
+      ],
+    },
+    // The danger bands sit behind the curve, so its height reads as a level.
+    fireDanger: {
+      y: { min: 0, max: dangerTop },
+      series: [{ key: 'danger', label: 'Fire danger', type: 'line', color: dangerStops[3].color, width: 2, format: (v) => `index ${Math.round(v)} (${dangerLabel(v)})` }],
+      refs: {
+        hBands: dangerStops.map((st, i) => ({
+          from: Math.max(0, Number.isFinite(st.min) ? st.min : 0),
+          to: Math.min(dangerTop, Number.isFinite(dangerStops[i + 1]?.min) ? dangerStops[i + 1].min : dangerTop),
+          color: st.color,
+          opacity: 0.14,
+        })),
+      },
+    },
+    snow: {
+      y: { min: 0, max: (hi) => Math.max(0.5, hi) },
+      series: [{ key: 'snow', label: 'Snowfall', type: 'bars', color: '#7fc8d8', format: (v) => `${v} ${snowUnit}` }],
     },
   };
-  const xAxis = (
-    <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tick={tick} stroke={colors.line} tickFormatter={tickHour} minTickGap={22} />
-  );
-  // "now" (dotted) and the hour the map is showing (solid, in the accent color).
-  const marks = (axis) => [
-    <ReferenceLine key="now" yAxisId={axis} x={now} stroke={colors.mist} strokeDasharray="2 3" />,
-    mapTime ? <ReferenceLine key="map" yAxisId={axis} x={mapTime} stroke={colors.ember} strokeWidth={2} /> : null,
-  ];
-  const fmtTip = (suffix) => (v, name) => [`${round(v, suffix === '%' ? 0 : 1)}${suffix}`, name];
-  const gradient = (id, color, top = 0.45, bottom = 0.02) => (
-    <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stopColor={color} stopOpacity={top} />
-      <stop offset="100%" stopColor={color} stopOpacity={bottom} />
-    </linearGradient>
-  );
-
-  let chart = null;
-  if (rows.length) {
-    if (kind === 'rain') {
-      chart = (
-        <ComposedChart data={rows} margin={{ top: 8, right: 0, bottom: 0, left: -12 }} {...hover}>
-          <defs>
-            <linearGradient id="ww-rain" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#2b6fb8" />
-              <stop offset="100%" stopColor="#8fcde3" />
-            </linearGradient>
-          </defs>
-          {xAxis}
-          <YAxis yAxisId="p" tick={tick} stroke={colors.line} domain={[0, 'auto']} />
-          <YAxis yAxisId="c" orientation="right" tick={tick} stroke={colors.line} domain={[0, 100]} unit="%" />
-          <Tooltip contentStyle={tooltip} labelFormatter={dayHour} formatter={(v, name) => [name === 'Chance' ? `${v}%` : `${v} ${unit.precip}`, name]} />
-          <Bar yAxisId="p" dataKey="precip" name="Rain" fill="url(#ww-rain)" radius={[2, 2, 0, 0]} isAnimationActive={false} />
-          <Line yAxisId="c" dataKey="chance" name="Chance" stroke={colors.mist} dot={false} strokeDasharray="5 4" isAnimationActive={false} />
-          {marks('p')}
-        </ComposedChart>
-      );
-    } else if (kind === 'wind') {
-      chart = (
-        <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -12 }} {...hover}>
-          <defs>{gradient('ww-wind', '#4fa7c9')}</defs>
-          {xAxis}
-          <YAxis tick={tick} stroke={colors.line} domain={[0, 'auto']} />
-          <Tooltip contentStyle={tooltip} labelFormatter={dayHour} formatter={(v, name) => [`${round(v)} ${unit.wind}`, name]} />
-          <Area dataKey="wind" name="Wind" stroke="#4fa7c9" strokeWidth={2} fill="url(#ww-wind)" isAnimationActive={false} />
-          <Line dataKey="gust" name="Gusts" stroke="#f0883a" strokeDasharray="5 4" dot={false} isAnimationActive={false} />
-          {marks(0)}
-        </ComposedChart>
-      );
-    } else if (kind === 'temperature') {
-      chart = (
-        <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -12 }} {...hover}>
-          <defs>{gradient('ww-temp', colors.ember)}</defs>
-          {xAxis}
-          <YAxis tick={tick} stroke={colors.line} domain={['auto', 'auto']} unit="°" />
-          <Tooltip contentStyle={tooltip} labelFormatter={dayHour} formatter={fmtTip('°')} />
-          <Area dataKey="temp" name="Temperature" stroke={colors.ember} strokeWidth={2} fill="url(#ww-temp)" isAnimationActive={false} />
-          <Line dataKey="feels" name="Feels like" stroke={colors.mist} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
-          {marks(0)}
-        </ComposedChart>
-      );
-    } else if (kind === 'clouds') {
-      chart = (
-        <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -12 }} {...hover}>
-          <defs>{gradient('ww-cloud', '#9aa3ad', 0.6, 0.1)}</defs>
-          {xAxis}
-          <YAxis tick={tick} stroke={colors.line} domain={[0, 100]} unit="%" />
-          <Tooltip contentStyle={tooltip} labelFormatter={dayHour} formatter={fmtTip('%')} />
-          <Area dataKey="cloud" name="All clouds" stroke="#9aa3ad" fill="url(#ww-cloud)" isAnimationActive={false} />
-          <Line dataKey="low" name="Low clouds and fog" stroke="#4fa7c9" dot={false} isAnimationActive={false} />
-          <Line dataKey="high" name="High clouds" stroke={colors.mist} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
-          {marks(0)}
-        </ComposedChart>
-      );
-    } else if (kind === 'fireDanger') {
-      // The fill changes color with height, so the curve shows the danger level itself.
-      chart = (
-        <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -12 }} {...hover}>
-          <defs>
-            <linearGradient id="ww-danger" x1="0" y1="1" x2="0" y2="0">
-              {dangerStops.map((st, i) => (
-                <stop key={st.label} offset={`${(Math.max(0, Number.isFinite(st.min) ? st.min : 0) / dangerTop) * 100}%`} stopColor={st.color} stopOpacity={0.75} />
-              ))}
-            </linearGradient>
-          </defs>
-          {xAxis}
-          <YAxis tick={tick} stroke={colors.line} domain={[0, dangerTop]} />
-          <Tooltip contentStyle={tooltip} labelFormatter={dayHour} formatter={(v) => [`index ${Math.round(v)} (${dangerLabel(v)})`, 'Fire danger']} />
-          <Area dataKey="danger" name="Fire danger" stroke={dangerStops[3].color} strokeWidth={2} fill="url(#ww-danger)" isAnimationActive={false} />
-          {marks(0)}
-        </ComposedChart>
-      );
-    } else if (kind === 'snow') {
-      chart = (
-        <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -12 }} {...hover}>
-          <defs>{gradient('ww-snow', '#7fc8d8', 0.95, 0.5)}</defs>
-          {xAxis}
-          <YAxis tick={tick} stroke={colors.line} domain={[0, (max) => Math.max(0.5, max)]} />
-          <Tooltip contentStyle={tooltip} labelFormatter={dayHour} formatter={(v) => [`${v} ${snowUnit}`, 'Snowfall']} />
-          <Bar dataKey="snow" name="Snowfall" fill="url(#ww-snow)" radius={[2, 2, 0, 0]} isAnimationActive={false} />
-          {marks(0)}
-        </ComposedChart>
-      );
-    }
-  }
+  const spec = rows.length ? SPECS[kind] : null;
 
   return (
     <Frame
@@ -295,13 +248,7 @@ function PointChart({ kind, focus, label, units, imperial, colors, palette, mapT
       state={series}
       note="Hover the chart to move the map to that hour. Click anywhere on the map to chart a different spot."
     >
-      {chart && (
-        <div onMouseLeave={() => onHoverTime?.(null)}>
-          <ResponsiveContainer width="100%" height={200}>
-            {chart}
-          </ResponsiveContainer>
-        </div>
-      )}
+      {spec && <TimeChart title={chartTitle} rows={rows} colors={colors} mapTime={mapTime} onHoverTime={onHoverTime} {...spec} />}
     </Frame>
   );
 }
@@ -313,7 +260,6 @@ function SmokeChart({ focus, label, colors, mapTime, onHoverTime }) {
   const h = smoke.data?.hourly ?? {};
   const rows = (h.time ?? []).map((time, i) => ({ t: Date.parse(time), pm: h.pm2_5?.[i], aqi: h.us_aqi?.[i] }));
   const worst = peak(rows, 'pm');
-  const { tick, tooltip } = theme(colors);
   const cards = worst
     ? [
         { label: 'Worst smoke', value: `${round(worst.pm)} µg/m³`, sub: dayHour(worst.t) },
@@ -328,28 +274,16 @@ function SmokeChart({ focus, label, colors, mapTime, onHoverTime }) {
       note="Modeled fine particles (PM2.5). The dashed line at 35 µg/m³ is where air becomes unhealthy for sensitive groups."
     >
       {rows.length > 1 && (
-        <ResponsiveContainer width="100%" height={200}>
-          <ComposedChart
-            data={rows}
-            margin={{ top: 8, right: 8, bottom: 0, left: -12 }}
-            onMouseMove={(st) => st?.activePayload?.[0] && onHoverTime?.(st.activePayload[0].payload.t)}
-            onMouseLeave={() => onHoverTime?.(null)}
-          >
-            <defs>
-              <linearGradient id="ww-smoke" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#8f6b5a" stopOpacity={0.6} />
-                <stop offset="100%" stopColor="#8f6b5a" stopOpacity={0.05} />
-              </linearGradient>
-            </defs>
-            <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tick={tick} stroke={colors.line} tickFormatter={tickHour} minTickGap={28} />
-            <YAxis tick={tick} stroke={colors.line} domain={[0, (max) => Math.max(40, Math.ceil(max / 10) * 10)]} />
-            {mapTime && <ReferenceLine x={mapTime} stroke={colors.ember} strokeWidth={2} />}
-            <Tooltip contentStyle={tooltip} labelFormatter={dayHour} formatter={(v, name) => [name === 'AQI' ? round(v) : `${round(v)} µg/m³`, name]} />
-            <ReferenceLine y={35} stroke="#ff7e00" strokeDasharray="5 4" />
-            <Area dataKey="pm" name="PM2.5" stroke="#8f6b5a" strokeWidth={2} fill="url(#ww-smoke)" isAnimationActive={false} />
-            <ReferenceLine x={Date.now()} stroke={colors.mist} strokeDasharray="2 3" />
-          </ComposedChart>
-        </ResponsiveContainer>
+        <TimeChart
+          title={`Modeled smoke (PM2.5) at ${label}, hour by hour for the next 4 days`}
+          rows={rows}
+          colors={colors}
+          mapTime={mapTime}
+          onHoverTime={onHoverTime}
+          y={{ min: 0, max: (hi) => Math.max(40, Math.ceil(hi / 10) * 10) }}
+          series={[{ key: 'pm', label: 'PM2.5', type: 'area', color: '#8f6b5a', opacity: 0.35, width: 2, format: (v) => `${round(v)} µg/m³` }]}
+          refs={{ hLines: [{ y: 35, color: '#ff7e00', dash: [5, 4], label: '35 µg/m³' }] }}
+        />
       )}
     </Frame>
   );
@@ -370,7 +304,6 @@ function OceanChart({ focus, label, imperial, oceanVar, colors, mapTime, onHover
   const hasData = rows.some((r) => r.v !== null);
   const top = peak(rows, 'v');
   const low = peak(rows, 'v', Math.min);
-  const { tick, tooltip } = theme(colors);
   return (
     <Frame
       title={`${sst ? 'Sea surface temperature' : 'Wave height'} at ${label}, next 5 days`}
@@ -399,27 +332,15 @@ function OceanChart({ focus, label, imperial, oceanVar, colors, mapTime, onHover
       }
     >
       {hasData && (
-        <ResponsiveContainer width="100%" height={200}>
-          <ComposedChart
-            data={rows}
-            margin={{ top: 8, right: 8, bottom: 0, left: -12 }}
-            onMouseMove={(st) => st?.activePayload?.[0] && onHoverTime?.(st.activePayload[0].payload.t)}
-            onMouseLeave={() => onHoverTime?.(null)}
-          >
-            <defs>
-              <linearGradient id="ww-ocean" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#2b6fb8" stopOpacity={0.55} />
-                <stop offset="100%" stopColor="#8fcde3" stopOpacity={0.08} />
-              </linearGradient>
-            </defs>
-            <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tick={tick} stroke={colors.line} tickFormatter={tickHour} minTickGap={28} />
-            <YAxis tick={tick} stroke={colors.line} domain={sst ? ['auto', 'auto'] : [0, 'auto']} unit={` ${unitLabel}`} />
-            {mapTime && <ReferenceLine x={mapTime} stroke={colors.ember} strokeWidth={2} />}
-            <Tooltip contentStyle={tooltip} labelFormatter={dayHour} formatter={(v) => [`${v.toFixed(1)} ${unitLabel}`, sst ? 'Sea surface' : 'Waves']} />
-            <Area dataKey="v" stroke="#2b6fb8" strokeWidth={2} fill="url(#ww-ocean)" connectNulls isAnimationActive={false} />
-            <ReferenceLine x={Date.now()} stroke={colors.mist} strokeDasharray="2 3" />
-          </ComposedChart>
-        </ResponsiveContainer>
+        <TimeChart
+          title={`${sst ? 'Sea surface temperature' : 'Wave height'} at ${label}, hour by hour for the next 5 days`}
+          rows={rows}
+          colors={colors}
+          mapTime={mapTime}
+          onHoverTime={onHoverTime}
+          y={sst ? { min: (lo) => Math.floor(lo - 1), max: (hi) => Math.ceil(hi + 1), unit: ` ${unitLabel}` } : { min: 0, unit: ` ${unitLabel}` }}
+          series={[{ key: 'v', label: sst ? 'Sea surface' : 'Waves', type: 'area', color: '#2b6fb8', opacity: 0.3, width: 2, connect: true, base: sst ? 'min' : 0, format: (v) => `${v.toFixed(1)} ${unitLabel}` }]}
+        />
       )}
     </Frame>
   );
@@ -437,7 +358,6 @@ function DroughtChart({ focus, label, colors }) {
   const rows = weeks.map((w) => ({ ...w, t: Date.parse(`${w.date}T12:00:00`) }));
   const worst = rows.reduce((a, w) => (!a || (w.d3 ?? 0) > (a.d3 ?? 0) ? w : a), null);
   const latest = rows.at(-1);
-  const { tick, tooltip } = theme(colors);
   return (
     <Frame
       title={history.data?.county ? `Drought in ${history.data.county} since ${year(rows[0]?.t ?? Date.now())}` : `Drought history near ${label}`}
@@ -450,24 +370,15 @@ function DroughtChart({ focus, label, colors }) {
       note="Weekly share of the county in each drought level, from the US Drought Monitor. US counties only."
     >
       {rows.length > 1 && (
-        <ResponsiveContainer width="100%" height={200}>
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-            <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tick={tick} stroke={colors.line} tickFormatter={year} minTickGap={40} />
-            <YAxis tick={tick} stroke={colors.line} domain={[0, 100]} unit="%" />
-            <Tooltip contentStyle={tooltip} labelFormatter={longDay} formatter={(v, name) => [`${Math.round(v)}%`, name]} />
-            {[1, 2, 3, 4].map((dm) => (
-              <Area
-                key={dm}
-                dataKey={`d${dm}`}
-                name={`${DROUGHT_LEVELS[dm].label} or worse`}
-                stroke="none"
-                fill={DROUGHT_LEVELS[dm].color}
-                fillOpacity={0.85}
-                isAnimationActive={false}
-              />
-            ))}
-          </ComposedChart>
-        </ResponsiveContainer>
+        <Chart
+          title={`Weekly share of ${history.data?.county ?? 'the county'} in each drought level`}
+          rows={rows}
+          height={200}
+          colors={colors}
+          x={{ type: 'time', key: 't', label: 'Week of', tick: year, format: (r) => r.date, minGap: 44 }}
+          y={{ min: 0, max: 100, unit: '%' }}
+          series={[1, 2, 3, 4].map((dm) => ({ key: `d${dm}`, label: `${DROUGHT_LEVELS[dm].label} or worse`, type: 'area', color: DROUGHT_LEVELS[dm].color, width: 0, opacity: 0.85, base: 0, format: (v) => `${Math.round(v)}%` }))}
+        />
       )}
     </Frame>
   );
@@ -485,7 +396,6 @@ function ProfileChart({ focus, label, bounds, imperial, colors }) {
     h: p.meters === null ? null : imperial ? p.meters * 3.28084 : p.meters,
   }));
   const hi = peak(rows, 'h');
-  const { tick, tooltip } = theme(colors);
   const hUnit = imperial ? 'ft' : 'm';
   const dUnit = imperial ? 'mi' : 'km';
   return (
@@ -496,14 +406,15 @@ function ProfileChart({ focus, label, bounds, imperial, colors }) {
       note="A west-to-east slice through the marked point (or your place), as wide as the map. Pan or zoom to change it."
     >
       {rows.length > 1 && (
-        <ResponsiveContainer width="100%" height={200}>
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-            <XAxis dataKey="x" type="number" domain={['dataMin', 'dataMax']} tick={tick} stroke={colors.line} unit={` ${dUnit}`} tickFormatter={(v) => Math.round(v)} />
-            <YAxis tick={tick} stroke={colors.line} domain={[0, 'auto']} tickFormatter={(v) => Math.round(v).toLocaleString()} />
-            <Tooltip contentStyle={tooltip} labelFormatter={(v) => `${Math.round(v)} ${dUnit} from the left edge`} formatter={(v) => [`${Math.round(v).toLocaleString()} ${hUnit}`, 'Elevation']} />
-            <Area dataKey="h" stroke="#7a6a52" fill="#b9a27d" fillOpacity={0.5} connectNulls isAnimationActive={false} />
-          </ComposedChart>
-        </ResponsiveContainer>
+        <Chart
+          title={`Elevation along a west-to-east line through ${label}`}
+          rows={rows}
+          height={200}
+          colors={colors}
+          x={{ type: 'number', key: 'x', label: `Distance from the left edge (${dUnit})`, tick: (v) => `${Math.round(v)} ${dUnit}`, format: (r) => `${Math.round(r.x)} ${dUnit}` }}
+          y={{ min: 0, tick: (v) => Math.round(v).toLocaleString(), width: 52 }}
+          series={[{ key: 'h', label: 'Elevation', type: 'area', color: '#b9a27d', opacity: 0.5, width: 2, connect: true, base: 0, format: (v) => `${Math.round(v).toLocaleString()} ${hUnit}` }]}
+        />
       )}
     </Frame>
   );
@@ -511,29 +422,41 @@ function ProfileChart({ focus, label, bounds, imperial, colors }) {
 
 // ---------- marker layers: ranked bars of what's in view ----------
 
-function Bars({ title, summary, note, rows, unit, colors, onSelect, kind, max }) {
-  const { tick, tooltip } = theme(colors);
+/**
+ * A ranked list of what's in view: each row a button (opens its card on the
+ * map) with a bar for its value. HTML rather than canvas, so it reads and
+ * tabs like any list.
+ */
+function Bars({ title, summary, note, rows, unit, onSelect, kind, max }) {
   if (!rows.length) return <Frame title={title} summary="Nothing in view right now. Pan or zoom out to include more." />;
+  const top = max ?? Math.max(...rows.map((r) => r.value ?? 0), 1);
+  const clickable = Boolean(onSelect && kind);
   return (
     <Frame title={title} summary={summary} note={note}>
-      <ResponsiveContainer width="100%" height={36 + rows.length * 26}>
-        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
-          <XAxis type="number" tick={tick} stroke={colors.line} domain={[0, max ?? 'auto']} />
-          <YAxis type="category" dataKey="name" tick={tick} stroke={colors.line} width={170} interval={0} />
-          <Tooltip contentStyle={tooltip} cursor={{ fill: colors.line, fillOpacity: 0.3 }} formatter={(v, _n, p) => [p.payload.detail ?? `${v}${unit}`, '']} />
-          {max === 100 && <ReferenceLine x={100} stroke={colors.mist} strokeDasharray="2 3" />}
-          <Bar
-            dataKey="value"
-            isAnimationActive={false}
-            cursor={onSelect && kind ? 'pointer' : undefined}
-            onClick={(d) => kind && onSelect?.({ kind, item: d.payload?.item ?? d.item })}
-          >
-            {rows.map((r) => (
-              <Cell key={r.key} fill={r.color} />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
+      <ol className={`rank-bars${max === 100 ? ' rank-bars-percent' : ''}`}>
+        {rows.map((r) => {
+          const body = (
+            <>
+              <span className="rank-name">{r.name}</span>
+              <span className="rank-track" aria-hidden="true">
+                <span className="rank-fill" style={{ width: `${Math.max(1, Math.min(100, ((r.value ?? 0) / top) * 100))}%`, background: r.color }} />
+              </span>
+              <span className="rank-value">{r.detail ?? `${r.value}${unit ?? ''}`}</span>
+            </>
+          );
+          return (
+            <li key={r.key}>
+              {clickable && r.item ? (
+                <button type="button" className="rank-row" onClick={() => onSelect({ kind, item: r.item })}>
+                  {body}
+                </button>
+              ) : (
+                <div className="rank-row">{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </Frame>
   );
 }
@@ -664,8 +587,9 @@ function MarkerChart({ layer, statuses, bounds, imperial, colors, onSelect }) {
 
 function QuakeChart({ statuses, bounds, colors, onSelect }) {
   const list = (statuses.quakes?.items ?? []).filter((q) => inView(q, bounds));
-  const { tick, tooltip } = theme(colors);
-  const rows = list.map((q) => ({ t: q.time, mag: q.mag, size: quakeRadius(q.mag) ** 2, color: quakeAge(q.time).color, item: q }));
+  const rows = list
+    .map((q) => ({ t: q.time, mag: q.mag, size: Math.min(14, Math.max(3, quakeRadius(q.mag) * 0.7)), color: quakeAge(q.time).color, item: q }))
+    .sort((a, b) => a.t - b.t);
   const big = list.reduce((a, q) => (!a || q.mag > a.mag ? q : a), null);
   return (
     <Frame
@@ -674,23 +598,16 @@ function QuakeChart({ statuses, bounds, colors, onSelect }) {
       note="Each dot is a quake, placed by time and magnitude. Click one for details."
     >
       {rows.length > 0 && (
-        <ResponsiveContainer width="100%" height={220}>
-          <ScatterChart margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-            <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tick={tick} stroke={colors.line} tickFormatter={longDay} minTickGap={28} />
-            <YAxis dataKey="mag" type="number" tick={tick} stroke={colors.line} domain={[0, 'auto']} />
-            <ZAxis dataKey="size" range={[20, 500]} />
-            <Tooltip
-              contentStyle={tooltip}
-              formatter={(v, name, p) => (name === 'mag' ? [`M${v.toFixed(1)}, ${p.payload.item.place}`, ''] : [null, null])}
-              labelFormatter={() => ''}
-            />
-            <Scatter data={rows} isAnimationActive={false} cursor="pointer" onClick={(d) => onSelect?.({ kind: 'quake', item: d.payload?.item ?? d.item })}>
-              {rows.map((r) => (
-                <Cell key={r.item.id} fill={r.color} fillOpacity={0.8} stroke="rgba(0,0,0,0.5)" />
-              ))}
-            </Scatter>
-          </ScatterChart>
-        </ResponsiveContainer>
+        <Chart
+          title="Earthquakes in view over the past week, by time and magnitude"
+          rows={rows}
+          height={220}
+          colors={colors}
+          x={{ type: 'time', key: 't', label: 'Time', tick: longDay, format: (r) => `${dayHour(r.t)}, ${r.item.place}`, minGap: 56 }}
+          y={{ min: 0, max: (hi) => Math.ceil(hi + 0.5) }}
+          series={[{ key: 'mag', label: 'Magnitude', type: 'points', color: colors.ember, colorOf: (r) => r.color, sizeOf: (r) => r.size, format: (v) => `M${v.toFixed(1)}` }]}
+          onSelect={onSelect ? (i) => rows[i] && onSelect({ kind: 'quake', item: rows[i].item }) : undefined}
+        />
       )}
     </Frame>
   );

@@ -678,3 +678,75 @@
     bottom: max(var(--panel-bottom, 0px), 2.75rem);
   }
 }
+
+/* Ranked list of what's in view (reservoirs, snow sites, gauges, fires, alerts). */
+.rank-bars {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.rank-row {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(3rem, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.25rem 0.35rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--moonlight);
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+button.rank-row {
+  cursor: pointer;
+}
+
+button.rank-row:hover,
+button.rank-row:focus-visible {
+  background: color-mix(in srgb, var(--line) 45%, transparent);
+}
+
+.rank-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-track {
+  position: relative;
+  height: 0.65rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 40%, transparent);
+  overflow: hidden;
+}
+
+.rank-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+}
+
+.rank-value {
+  color: var(--mist);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .rank-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.2rem;
+  }
+
+  .rank-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

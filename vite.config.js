@@ -10,7 +10,6 @@ const VENDOR_CHUNKS = [
   { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 40 },
   { name: 'map', test: /[\\/]node_modules[\\/]maplibre-gl[\\/].*\.mjs$/, priority: 30 },
   { name: 'uplot', test: /[\\/]node_modules[\\/]uplot[\\/]/, priority: 25 },
-  { name: 'charts', test: /[\\/]node_modules[\\/](recharts|d3-[^/\\]+|victory-vendor|recharts-scale|decimal\.js-light)[\\/]/, priority: 20 },
 ];
 
 export default defineConfig({

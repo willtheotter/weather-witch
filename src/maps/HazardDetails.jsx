@@ -1,14 +1,5 @@
-import {
-  Area,
-  ComposedChart,
-  Line,
-  ReferenceArea,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { Card, Status, chartTheme } from './WaterDetails.jsx';
+import { Card, Status } from './WaterDetails.jsx';
+import Chart from '../components/charts/Chart.jsx';
 import { getFireOutlook } from '../api/fireOutlook.js';
 import { getQuakeDetail, intensityLabel, quakeAge } from '../api/quakes.js';
 import { AQI_LEVELS, aqiLevel, getAirHistory } from '../api/air.js';
@@ -55,7 +46,6 @@ const dangerLabel = (v) => [...SAMPLED.fireDanger.stops].reverse().find((s) => v
 export function FireDetails({ item, units, imperial, colors, place, onClose }) {
   const outlook = useAsync(() => getFireOutlook(item, units), [item.id, units]);
   const o = outlook.data;
-  const { tick, tooltip } = chartTheme(colors);
   const state = String(item.state ?? '').replace(/^US-/, '');
   const where = [item.county && `${item.county} County`, state].filter(Boolean).join(', ');
   const started = item.discovered ? new Date(item.discovered) : null;
@@ -90,21 +80,20 @@ export function FireDetails({ item, units, imperial, colors, place, onClose }) {
       <Status state={outlook} what="fire weather" />
       {points.length > 1 && (
         <div className="inspector-chart">
-          <ResponsiveContainer width="100%" height={170}>
-            <ComposedChart data={points} margin={{ top: 6, right: 0, bottom: 0, left: -18 }}>
-              <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tick={tick} stroke={colors.line} tickFormatter={hourTick} minTickGap={28} />
-              <YAxis yAxisId="w" tick={tick} stroke={colors.line} domain={[0, 'auto']} />
-              <YAxis yAxisId="rh" orientation="right" hide domain={[0, 100]} />
-              <Tooltip
-                contentStyle={tooltip}
-                labelFormatter={dayHour}
-                formatter={(v, name) => [name === 'Humidity' ? `${Math.round(v)}%` : `${Math.round(v)} ${o.windUnit}`, name]}
-              />
-              <Area yAxisId="rh" dataKey="rh" name="Humidity" stroke="none" fill={colors.mist} fillOpacity={0.2} isAnimationActive={false} />
-              <Line yAxisId="w" dataKey="gust" name="Gusts" stroke="#ffd23f" strokeDasharray="5 4" dot={false} isAnimationActive={false} />
-              <Line yAxisId="w" dataKey="wind" name="Wind" stroke="#ff6a3d" strokeWidth={2} dot={false} isAnimationActive={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <Chart
+            title={`${item.name}: wind, gusts and humidity over the next hours`}
+            rows={points}
+            height={170}
+            colors={colors}
+            x={{ type: 'time', key: 't', label: 'Time', tick: hourTick, format: (p) => dayHour(p.t) }}
+            y={{ min: 0 }}
+            y2={{ min: 0, max: 100, hide: true }}
+            series={[
+              { key: 'rh', label: 'Humidity', type: 'area', axis: 'y2', color: colors.mist, width: 0, opacity: 0.2, base: 0, format: (v) => `${Math.round(v)}%` },
+              { key: 'gust', label: 'Gusts', type: 'line', color: '#ffd23f', width: 1.5, dash: [5, 4], format: (v) => `${Math.round(v)} ${o.windUnit}` },
+              { key: 'wind', label: 'Wind', type: 'line', color: '#ff6a3d', width: 2, format: (v) => `${Math.round(v)} ${o.windUnit}` },
+            ]}
+          />
           <p className="aside">
             Next 24 hours at the fire: wind and gusts, with humidity shaded behind. The yellow arrow on the map shows where a
             steady wind will push it.
@@ -175,8 +164,6 @@ export function AirDetails({ item, colors, onClose }) {
     return v > (a?.v ?? -1) ? { v, t: p.t } : a;
   }, null);
   const top = Math.max(100, ...points.flatMap((p) => [p.pm25 ?? 0, p.ozone ?? 0])) + 10;
-  const { tick, tooltip } = chartTheme(colors);
-  let lower = 0;
 
   return (
     <Card title={item.name} subtitle={`Air quality monitor${item.agency ? `, run by ${item.agency}` : ''}`} onClose={onClose}
@@ -191,20 +178,19 @@ export function AirDetails({ item, colors, onClose }) {
       <Status state={history} what="past day of readings" />
       {points.length > 1 && (
         <div className="inspector-chart">
-          <ResponsiveContainer width="100%" height={170}>
-            <ComposedChart data={points} margin={{ top: 6, right: 8, bottom: 0, left: -18 }}>
-              {AQI_LEVELS.map((l) => {
-                const band = <ReferenceArea key={l.label} y1={lower} y2={Math.min(l.max, top)} fill={l.color} fillOpacity={0.08} stroke="none" ifOverflow="hidden" />;
-                lower = l.max;
-                return band;
-              })}
-              <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tick={tick} stroke={colors.line} tickFormatter={hourTick} minTickGap={28} />
-              <YAxis tick={tick} stroke={colors.line} domain={[0, Math.ceil(top / 50) * 50]} />
-              <Tooltip contentStyle={tooltip} labelFormatter={dayHour} formatter={(v, name) => [`AQI ${Math.round(v)}`, name]} />
-              <Line dataKey="pm25" name="PM2.5" stroke={colors.ember} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
-              <Line dataKey="ozone" name="Ozone" stroke={colors.mist} strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls isAnimationActive={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <Chart
+            title={`${item.name}: air quality index for PM2.5 and ozone over the past day`}
+            rows={points}
+            height={170}
+            colors={colors}
+            x={{ type: 'time', key: 't', label: 'Time', tick: hourTick, format: (p) => dayHour(p.t) }}
+            y={{ min: 0, max: Math.ceil(top / 50) * 50 }}
+            series={[
+              { key: 'pm25', label: 'PM2.5', type: 'line', color: colors.ember, width: 2, connect: true, format: (v) => `AQI ${Math.round(v)}` },
+              { key: 'ozone', label: 'Ozone', type: 'line', color: colors.mist, width: 2, dash: [5, 4], connect: true, format: (v) => `AQI ${Math.round(v)}` },
+            ]}
+            refs={{ hBands: AQI_LEVELS.map((l, i) => ({ from: i === 0 ? 0 : AQI_LEVELS[i - 1].max, to: Math.min(l.max, top), color: l.color, opacity: 0.08 })).filter((b) => b.from < top) }}
+          />
           <p className="aside">
             Past 24 hours. PM2.5 (fine particles, mostly smoke and exhaust) is solid; ozone is dashed and usually peaks in the
             afternoon. Background colors are the AQI categories.
@@ -231,7 +217,6 @@ export function SnowDetails({ item, imperial, colors, onClose }) {
   }));
   const lastPeak = points.reduce((a, p) => (p.lastSeason !== null && (!a || p.lastSeason > a.lastSeason) ? p : a), null);
   const level = snowLevel(item.percentOfMedian);
-  const { tick, tooltip } = chartTheme(colors);
   const elevation = item.elevationFt
     ? imperial
       ? `${Math.round(item.elevationFt).toLocaleString()} ft`
@@ -265,16 +250,19 @@ export function SnowDetails({ item, imperial, colors, onClose }) {
       <Status state={history} what="season history" />
       {points.length > 1 && (
         <div className="inspector-chart">
-          <ResponsiveContainer width="100%" height={180}>
-            <ComposedChart data={points} margin={{ top: 6, right: 8, bottom: 0, left: -18 }}>
-              <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tick={tick} stroke={colors.line} tickFormatter={month} minTickGap={24} />
-              <YAxis tick={tick} stroke={colors.line} domain={[0, 'auto']} unit={` ${unit}`} />
-              <Tooltip contentStyle={tooltip} labelFormatter={longDay} formatter={(v, name) => [`${fmt(v)} ${unit}`, name]} />
-              <Line dataKey="median" name="Typical" stroke={colors.mist} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
-              <Line dataKey="lastSeason" name="Last season" stroke={colors.line} dot={false} isAnimationActive={false} />
-              <Area dataKey="swe" name="This season" stroke="#5ab4d6" fill="#5ab4d6" fillOpacity={0.25} strokeWidth={2} isAnimationActive={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <Chart
+            title={`${item.name}: water in the snowpack this season, against typical and last season`}
+            rows={points}
+            height={180}
+            colors={colors}
+            x={{ type: 'time', key: 't', label: 'Date', tick: month, format: (p) => longDay(p.t) }}
+            y={{ min: 0, unit: ` ${unit}` }}
+            series={[
+              { key: 'swe', label: 'This season', type: 'area', color: '#5ab4d6', opacity: 0.25, width: 2, format: (v) => `${fmt(v)} ${unit}` },
+              { key: 'median', label: 'Typical', type: 'line', color: colors.mist, width: 1.5, dash: [5, 4], format: (v) => `${fmt(v)} ${unit}` },
+              { key: 'lastSeason', label: 'Last season', type: 'line', color: colors.line, width: 1.5, format: (v) => `${fmt(v)} ${unit}` },
+            ]}
+          />
           <p className="aside">
             The snow season from October to September. Blue is this season so far, dashed is a typical year, and the thin line is
             last season. Snow water is how much water the snow would melt into.

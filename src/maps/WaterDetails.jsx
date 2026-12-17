@@ -1,14 +1,4 @@
 import {
-  Area,
-  ComposedChart,
-  Line,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import {
   FLOOD_BY_STATUS,
   FLOOD_LEVELS,
   FLOW_CLASSES,
@@ -21,6 +11,7 @@ import {
 } from '../api/water.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { friendlyError } from '../api/errors.js';
+import Chart from '../components/charts/Chart.jsx';
 
 const FLOW_BY_ID = Object.fromEntries(FLOW_CLASSES.map((c) => [c.id, c]));
 const THRESHOLD_COLOR = Object.fromEntries(FLOOD_LEVELS.map((l) => [l.status, l.color]));
@@ -62,13 +53,6 @@ export function Status({ state, what }) {
   return null;
 }
 
-export function chartTheme(colors) {
-  return {
-    tick: { fill: colors.mist, fontSize: 11 },
-    tooltip: { background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight },
-  };
-}
-
 // ---------- reservoir: past year as percent of capacity ----------
 
 function ReservoirDetails({ item, imperial, colors, onClose }) {
@@ -87,7 +71,6 @@ function ReservoirDetails({ item, imperial, colors, onClose }) {
   const weekAgo = reported.find((p) => dayMs(p.date) >= dayMs(latest?.date ?? '1970-01-01') - 7 * 864e5);
   const change = latest && weekAgo && weekAgo !== latest ? latest.storage - weekAgo.storage : null;
   const comparison = data?.source === 'CDEC' ? 'lastYear' : 'normal';
-  const { tick, tooltip } = chartTheme(colors);
   const level = storageLevel(item.percentFull);
   const yMax = Math.max(100, ...points.flatMap((p) => [p.storage ?? 0, p[comparison] ?? 0])) + 5;
 
@@ -125,36 +108,19 @@ function ReservoirDetails({ item, imperial, colors, onClose }) {
       <Status state={history} what="storage history" />
       {points.length > 1 && (
         <div className="inspector-chart">
-          <ResponsiveContainer width="100%" height={180}>
-            <ComposedChart data={points} margin={{ top: 6, right: 8, bottom: 0, left: -18 }}>
-              <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tick={tick} stroke={colors.line} tickFormatter={month} minTickGap={28} />
-              <YAxis tick={tick} stroke={colors.line} domain={[0, Math.ceil(yMax / 10) * 10]} unit="%" />
-              <ReferenceLine y={100} stroke={colors.mist} strokeDasharray="2 4" />
-              <Tooltip
-                contentStyle={tooltip}
-                labelFormatter={longDay}
-                formatter={(v, name) => [`${Math.round(v)}% full`, name]}
-              />
-              <Area
-                dataKey="storage"
-                name="This year"
-                stroke={level.color}
-                fill={level.color}
-                fillOpacity={0.2}
-                connectNulls
-                isAnimationActive={false}
-              />
-              <Line
-                dataKey={comparison}
-                name={comparison === 'normal' ? 'Typical for the date' : 'Last year'}
-                stroke={colors.mist}
-                strokeDasharray="5 4"
-                dot={false}
-                connectNulls
-                isAnimationActive={false}
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <Chart
+            title={`${data?.name ?? item.name}: storage over the past year as a percent of capacity`}
+            rows={points}
+            height={180}
+            colors={colors}
+            x={{ type: 'time', key: 't', label: 'Date', tick: month, format: (p) => longDay(p.t) }}
+            y={{ min: 0, max: Math.ceil(yMax / 10) * 10, unit: '%' }}
+            series={[
+              { key: 'storage', label: 'This year', type: 'area', color: level.color, opacity: 0.2, width: 2, connect: true, format: (v) => `${Math.round(v)}% full` },
+              { key: comparison, label: comparison === 'normal' ? 'Typical for the date' : 'Last year', type: 'line', color: colors.mist, width: 1.5, dash: [5, 4], connect: true, format: (v) => `${Math.round(v)}% full` },
+            ]}
+            refs={{ hLines: [{ y: 100, color: colors.mist, dash: [2, 4] }] }}
+          />
           <p className="aside">
             Past 12 months as a share of capacity. The dashed line is{' '}
             {comparison === 'normal' ? 'the typical level for each date' : 'the same date last year'}; the dotted line is full.
@@ -176,11 +142,11 @@ function GaugeDetails({ item, imperial, colors, onClose }) {
   const points = (data?.series ?? []).map((p) => ({
     t: Date.parse(p.time),
     flow: scale(p.flow),
-    range: p.p25 !== null && p.p75 !== null ? [scale(p.p25), scale(p.p75)] : null,
+    p25: p.p25 !== null && p.p75 !== null ? scale(p.p25) : null,
+    p75: p.p25 !== null && p.p75 !== null ? scale(p.p75) : null,
   }));
   const status = FLOW_BY_ID[data?.latest?.status ?? item.status] ?? FLOW_BY_ID.unknown;
   const peak = points.reduce((a, p) => (p.flow !== null && (!a || p.flow > a.flow) ? p : a), null);
-  const { tick, tooltip } = chartTheme(colors);
   const round = (v) => (v >= 100 ? Math.round(v).toLocaleString() : v.toFixed(1));
 
   return (
@@ -211,21 +177,18 @@ function GaugeDetails({ item, imperial, colors, onClose }) {
       <Status state={history} what="flow history" />
       {points.length > 1 && (
         <div className="inspector-chart">
-          <ResponsiveContainer width="100%" height={180}>
-            <ComposedChart data={points} margin={{ top: 6, right: 8, bottom: 0, left: -10 }}>
-              <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tick={tick} stroke={colors.line} tickFormatter={weekday} minTickGap={24} />
-              <YAxis tick={tick} stroke={colors.line} domain={[0, 'auto']} tickFormatter={(v) => round(v)} />
-              <Tooltip
-                contentStyle={tooltip}
-                labelFormatter={dayHour}
-                formatter={(v, name) =>
-                  Array.isArray(v) ? [`${round(v[0])}–${round(v[1])} ${unit}`, name] : [`${round(v)} ${unit}`, name]
-                }
-              />
-              <Area dataKey="range" name="Normal range" stroke="none" fill={FLOW_BY_ID.normal.color} fillOpacity={0.2} isAnimationActive={false} />
-              <Line dataKey="flow" name="Flow" stroke={status.color} strokeWidth={2} dot={false} isAnimationActive={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <Chart
+            title={`${data?.name ?? item.name}: flow over the past week against the normal range`}
+            rows={points}
+            height={180}
+            colors={colors}
+            x={{ type: 'time', key: 't', label: 'Time', tick: weekday, format: (p) => dayHour(p.t) }}
+            y={{ min: 0, tick: (v) => round(v) }}
+            series={[
+              { key: 'p75', lowKey: 'p25', label: 'Normal range', type: 'band', color: FLOW_BY_ID.normal.color, opacity: 0.2, format: (v) => `${round(v)} ${unit}` },
+              { key: 'flow', label: 'Flow', type: 'line', color: status.color, width: 2, format: (v) => `${round(v)} ${unit}` },
+            ]}
+          />
           <p className="aside">
             Past 7 days, hourly. The green band is the middle half of this gauge’s history for each date, so flow above it is
             higher than usual for the time of year.
@@ -252,7 +215,6 @@ function FloodDetails({ item, imperial, colors, onClose }) {
   const thresholds = (data?.thresholds ?? []).map((t) => ({ ...t, value: toUser(t.stage) }));
   const status = FLOOD_BY_STATUS[item.status];
   const values = [...points.map((p) => p.observed ?? p.forecast), ...thresholds.map((t) => t.value)].filter(Number.isFinite);
-  const { tick, tooltip } = chartTheme(colors);
 
   return (
     <Card
@@ -291,25 +253,22 @@ function FloodDetails({ item, imperial, colors, onClose }) {
       <Status state={detail} what="river forecast" />
       {points.length > 1 ? (
         <div className="inspector-chart">
-          <ResponsiveContainer width="100%" height={190}>
-            <ComposedChart data={points} margin={{ top: 6, right: 8, bottom: 0, left: -18 }}>
-              <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tick={tick} stroke={colors.line} tickFormatter={weekday} minTickGap={24} />
-              <YAxis tick={tick} stroke={colors.line} domain={[Math.floor(Math.min(...values) - 1), Math.ceil(Math.max(...values) + 1)]} unit={` ${unit}`} />
-              <Tooltip contentStyle={tooltip} labelFormatter={dayHour} formatter={(v, name) => [`${v.toFixed(1)} ${unit}`, name]} />
-              {thresholds.map((t) => (
-                <ReferenceLine
-                  key={t.category}
-                  y={t.value}
-                  stroke={THRESHOLD_COLOR[t.category]}
-                  strokeDasharray="4 3"
-                  label={{ value: THRESHOLD_LABEL[t.category], position: 'insideTopLeft', fill: THRESHOLD_COLOR[t.category], fontSize: 10 }}
-                />
-              ))}
-              <ReferenceLine x={Date.now()} stroke={colors.mist} />
-              <Line dataKey="observed" name="Observed" stroke={colors.moonlight} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
-              <Line dataKey="forecast" name="Forecast" stroke={status?.color ?? colors.ember} strokeWidth={2} strokeDasharray="6 4" dot={false} connectNulls isAnimationActive={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <Chart
+            title={`${data?.name ?? item.name}: water level observed and forecast, with flood stages`}
+            rows={points}
+            height={190}
+            colors={colors}
+            x={{ type: 'time', key: 't', label: 'Time', tick: weekday, format: (p) => dayHour(p.t) }}
+            y={{ min: Math.floor(Math.min(...values) - 1), max: Math.ceil(Math.max(...values) + 1), unit: ` ${unit}` }}
+            series={[
+              { key: 'observed', label: 'Observed', type: 'line', color: colors.moonlight, width: 2, connect: true, format: (v) => `${v.toFixed(1)} ${unit}` },
+              { key: 'forecast', label: 'Forecast', type: 'line', color: status?.color ?? colors.ember, width: 2, dash: [6, 4], connect: true, format: (v) => `${v.toFixed(1)} ${unit}` },
+            ]}
+            refs={{
+              hLines: thresholds.map((t) => ({ y: t.value, color: THRESHOLD_COLOR[t.category], dash: [4, 3], label: THRESHOLD_LABEL[t.category] })),
+              vLines: [{ x: Math.floor(Date.now() / 60000) * 60000, color: colors.mist, label: 'now' }],
+            }}
+          />
           <p className="aside">Solid line: measured water level. Dashed: the NWS forecast. Colored lines mark flood stages.</p>
         </div>
       ) : (

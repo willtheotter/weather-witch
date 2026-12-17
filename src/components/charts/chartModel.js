@@ -7,11 +7,20 @@ export const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : nul
 /** The value of a series in a row: `key` names a field, or `value(row, i)` computes it. */
 export const valueOf = (s, row, i) => num(s.value ? s.value(row, i) : row?.[s.key]);
 
-/** x positions: row indexes for category charts, or a numeric field. */
+/** x positions: row indexes for category charts, a numeric field, or epoch ms ('time', in seconds for uPlot). */
 export function xValues(rows, x = {}) {
-  if (x.type === 'number') return rows.map((r, i) => num(x.value ? x.value(r, i) : r[x.key]));
+  if (x.type === 'number' || x.type === 'time') {
+    const k = x.type === 'time' ? 1000 : 1;
+    return rows.map((r, i) => {
+      const v = num(x.value ? x.value(r, i) : r[x.key]);
+      return v === null ? null : v / k;
+    });
+  }
   return rows.map((_, i) => i);
 }
+
+/** A reference x (row index, number, or epoch ms) in the chart's x units. */
+export const xUnit = (x = {}, v) => (x.type === 'time' ? v / 1000 : v);
 
 /** uPlot's data: [x, ...one array per series]. Bands' lower edges come after, as hidden series. */
 export function toAligned(rows, x, series) {
