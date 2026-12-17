@@ -14,29 +14,38 @@ import DroughtLayer from './DroughtLayer.jsx';
 import AirLayer from './AirLayer.jsx';
 import WindLayer from './WindLayer.jsx';
 import GridOverlay, { gridFrames, useGridData } from './GridOverlay.jsx';
+import { FireIncidents, QuakeLayer, SnowpackLayer, WaterLayer } from './PointLayers.jsx';
+import { CityTemps, CloudsLayer, NightShade, SavedPlaces, satelliteFor } from './Overlays.jsx';
+import { UNIT_SYSTEMS } from '../../config.js';
 
 const LAYERS = [
   ['rain', 'Rain'],
   ['wind', 'Wind'],
   ['temperature', 'Temperature'],
+  ['clouds', 'Clouds'],
   ['alerts', 'Alerts'],
   ['smoke', 'Smoke'],
   ['fireDanger', 'Fire danger'],
   ['snow', 'Snow depth'],
   ['sst', 'Sea temperature'],
   ['waves', 'Waves'],
+  ['water', 'Water'],
+  ['snowpack', 'Snowpack'],
+  ['quakes', 'Earthquakes'],
   ['fires', 'Fires'],
   ['drought', 'Drought'],
   ['air', 'Air monitors'],
 ];
 
-export default function GLMapsSection({ place, theme }) {
+export default function GLMapsSection({ place, theme, units = 'imperial', savedPlaces = [], onPlace }) {
+  const imperial = UNIT_SYSTEMS[units]?.precip === 'in';
   const tone = theme === 'light' ? 'light' : 'dark';
   const [layer, setLayer] = useState('rain');
   const [view, setView] = useState(null);
   const [selection, setSelection] = useState(null);
   const [windStatus, setWindStatus] = useState(null);
   const [terrain, setTerrain] = useState(false);
+  const [night, setNight] = useState(false);
 
   const radar = useRadarFrames(view, layer === 'rain');
   const frames = radar.frames ?? [];
@@ -64,9 +73,14 @@ export default function GLMapsSection({ place, theme }) {
             </button>
           ))}
         </div>
-        <button type="button" className="chip" aria-pressed={terrain} onClick={() => setTerrain((t) => !t)}>
-          3D terrain
-        </button>
+        <div className="chips" role="group" aria-label="Map options">
+          <button type="button" className="chip" aria-pressed={night} onClick={() => setNight((n) => !n)}>
+            Night
+          </button>
+          <button type="button" className="chip" aria-pressed={terrain} onClick={() => setTerrain((t) => !t)}>
+            3D terrain
+          </button>
+        </div>
       </div>
       <GLMap
         center={[place.latitude, place.longitude]}
@@ -81,12 +95,20 @@ export default function GLMapsSection({ place, theme }) {
       >
         {layer === 'rain' && <RadarLayer frames={radar.frames} index={play.index} />}
         {gridKind && <GridOverlay key={gridKind} kind={gridKind} grid={gridData.grid} data={gridData.data} frame={hourPlay.index} />}
+        {layer === 'clouds' && <CloudsLayer satellite={satelliteFor(view?.lon ?? place.longitude)} />}
+        {night && <NightShade />}
+        {layer === 'temperature' && <CityTemps units={units} time={hours[hourPlay.index]?.time} />}
+        {layer === 'quakes' && <QuakeLayer imperial={imperial} onSelect={setSelection} selectedId={selection?.item?.id} />}
+        {layer === 'snowpack' && <SnowpackLayer imperial={imperial} onSelect={setSelection} selectedId={selection?.item?.id} />}
+        {layer === 'water' && <WaterLayer view={view} show={WATER_ALL} imperial={imperial} onSelect={setSelection} selectedId={selection?.item?.id} />}
+        {savedPlaces.length > 0 && <SavedPlaces places={savedPlaces} units={units} current={place} onPlace={onPlace} />}
         {layer === 'wind' && <WindLayer onStatus={setWindStatus} />}
         {layer === 'alerts' && <AlertLayer view={view} />}
         {layer === 'fires' && (
           <>
             <FirePerimeters data={perimeters.data} onSelect={setSelection} />
             <Hotspots view={view} />
+            <FireIncidents view={view} units={units} onSelect={setSelection} selectedId={selection?.item?.id} />
           </>
         )}
         {layer === 'drought' && <DroughtLayer data={drought.data} />}
@@ -115,6 +137,7 @@ const whenText = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', hou
  * One sentence for screen readers: the layer on show and, where it has one,
  * the time its data is for. The radar's frame time is the slider's to announce.
  */
+const WATER_ALL = { reservoirs: true, rivers: true, floods: true };
 const GRID_LAYERS = new Set(['temperature', 'smoke', 'fireDanger', 'snow', 'sst', 'waves']);
 const layerName = (id) => Object.fromEntries(LAYERS)[id] ?? id;
 

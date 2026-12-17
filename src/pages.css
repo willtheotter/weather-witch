@@ -584,8 +584,12 @@
 
 /* ---------- Saved places on the map ---------- */
 .saved-pin {
+  padding: 0;
   background: none;
   border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
 .saved-pin-body {
