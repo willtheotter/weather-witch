@@ -41,14 +41,11 @@ export default function AboutSection() {
         <p>Weather Witch aims to meet WCAG 2.2 level AA.</p>
         <ul className="about-list">
           <li>Everything works with a keyboard and a screen reader, and buttons are at least 44 pixels tall.</li>
-          <li>Color is never the only signal: levels and warnings are always written out too.</li>
+          <li>Color is never the only signal: levels and warnings are always written out too. Amber means an alert to know about; red is kept for hazards.</li>
+          <li>On the Live sky, text sits on midnight navy panels so it stays readable over sun and cloud.</li>
           <li>Animation stops if your device asks for reduced motion, and pages don’t jump while they load.</li>
           <li>Temperatures, wind and rain switch between US and metric units with the °F / °C button.</li>
         </ul>
-        <p className="aside">
-          Known gap: on the daytime Live sky, some small gray text has too little contrast. Plain dark or Plain light avoids
-          it while we fix it.
-        </p>
       </section>
 
       <section aria-labelledby="about-sources">

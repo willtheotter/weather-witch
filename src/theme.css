@@ -7,8 +7,9 @@
    "readings" (the witch's and the stars'), which are the app's own voice. */
 
 :root {
-  --brass: #d6a456;
-  --brass-deep: #a87a34;
+  /* Selected states use the purple accent; brass is kept as a name only. */
+  --brass: var(--ember);
+  --brass-deep: var(--primary);
   --verdigris: #7fb7a8;
   --ink-rule: color-mix(in srgb, var(--moonlight) 18%, transparent);
   --leaf: color-mix(in srgb, var(--surface) 62%, transparent);
@@ -17,8 +18,8 @@
 }
 
 :root[data-theme='light'] {
-  --brass: #80540f; /* 4.5:1 on the palest panels and sky halos */
-  --brass-deep: #6d470c;
+  --brass: var(--ember);
+  --brass-deep: var(--primary);
   --verdigris: #2f7f6e;
   --leaf: color-mix(in srgb, var(--surface) 80%, transparent);
 }
@@ -116,8 +117,8 @@ h3 {
 }
 
 .unit-toggle button[aria-pressed='true'] {
-  background: var(--brass);
-  color: var(--night);
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 .chip {
@@ -212,20 +213,16 @@ h3 {
 /* ---------- Buttons ---------- */
 
 .play {
-  border: 1px solid var(--brass-deep);
+  border: 1px solid color-mix(in srgb, var(--ember) 45%, var(--primary));
   border-radius: var(--radius-control);
-  background: linear-gradient(180deg, var(--brass), var(--brass-deep));
-  color: #1b1530;
-  font-weight: 700;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 35%, transparent), 0 6px 18px -10px color-mix(in srgb, var(--brass) 80%, transparent);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+  box-shadow: none;
 }
 
 .play:hover {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--brass) 85%, white), var(--brass));
-}
-
-:root[data-theme='light'] .play {
-  color: #fff8ea;
+  background: color-mix(in srgb, var(--primary) 85%, white);
 }
 
 .link-button {
@@ -401,6 +398,26 @@ html[data-sky] .app :is(
   border-radius: var(--radius-leaf);
   border: 1px solid color-mix(in srgb, var(--moonlight) 9%, transparent);
   border-top: 3px double color-mix(in srgb, var(--moonlight) 22%, transparent);
+  background: var(--veil);
+}
+
+/* Midnight navy veils over the live sky. The sky still shows through, and
+   at 82% navy, even small gray text stays above 4.5:1 over white cloud. */
+html[data-sky] {
+  --veil: color-mix(in srgb, var(--night) 82%, transparent);
+}
+
+html[data-sky] :is(.masthead, .place-bar, .more-nav, .time-card, .time-header, .alerts-banner) {
+  background: var(--veil);
+  border-radius: var(--radius-leaf);
+}
+
+/* The headline keeps the sky and astrolabe visible: a navy wash behind the
+   text column that fades out before the rings. */
+html[data-sky] .sky-hero {
+  background: linear-gradient(90deg, var(--veil) 0, var(--veil) min(100%, 34rem), transparent min(100%, 46rem));
+  border-radius: var(--radius-leaf);
+  padding-inline: 1rem;
 }
 
 /* ---------- Conditions as an almanac ledger ---------- */
@@ -478,7 +495,7 @@ html[data-sky] .app :is(
 }
 
 .hazard-tile.tone-watch {
-  border-left-color: var(--brass);
+  border-left-color: var(--amber);
   background: none;
 }
 
@@ -726,20 +743,6 @@ html:not([data-sky]) .app :is(.now > .reading-card, .now > .sky-reading, .foreca
    (instead of a wide soft glow) that keeps letter edges crisp over sun,
    cloud and gradient. Until the scene fades in, the page behind it is a
    daytime blue in the light theme, so dark text never sits on navy. */
-html[data-sky][data-theme='light'] {
-  background: #8fbfe6;
-}
-
-html[data-sky][data-theme='light'] :is(.masthead, .place-bar, .time-bar, .more-nav, .time-header, .sky-hero, .alerts-banner) :is(.link-button, .tab, .time-header-summary, .time-motto, .alerts-none) {
-  color: var(--moonlight);
-}
-
-html[data-sky][data-theme='light'] :is(.wordmark, .place-name, .tab, .place-bar .link-button, .search .link-button, .time-header, .sky-hero, .alerts-none, .alert-more) {
-  text-shadow:
-    0 0 1px rgba(246, 249, 252, 0.95),
-    0 0 6px rgba(246, 249, 252, 0.7);
-}
-
 html[data-sky][data-theme='dark'] :is(.wordmark, .place-name, .tab, .place-bar .link-button, .search .link-button, .time-header, .sky-hero, .alerts-none, .alert-more) {
   text-shadow:
     0 0 1px rgba(10, 14, 22, 0.9),

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { alertColor, alertRank } from '../api/alerts.js';
+import { alertRank, alertTone } from '../api/alerts.js';
 
 const until = (s) => {
   const t = Date.parse(s);
@@ -12,7 +12,7 @@ const levelWord = (event = '') => (/Warning/.test(event) ? 'Warning' : /Watch/.t
 function AlertItem({ alert: a }) {
   const ends = until(a.ends ?? a.expires);
   return (
-    <details className={`alert-item level-${levelWord(a.event).toLowerCase()}`} style={{ '--alert': alertColor(a.event) }}>
+    <details className={`alert-item level-${levelWord(a.event).toLowerCase()}`} style={{ '--alert': alertTone(a.event) }}>
       <summary>
         <span className="alert-icon" aria-hidden="true">
           ⚠

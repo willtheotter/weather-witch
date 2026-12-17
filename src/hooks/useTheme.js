@@ -1,27 +1,17 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { skyFor } from '../lib/scene.js';
-
-const query = () => window.matchMedia('(prefers-color-scheme: light)');
 
 /**
  * Theme preference: 'sky' (follow the live weather), 'light' or 'dark'.
- * In sky mode the text tone and accent color come from the current scene.
+ * In sky mode the page reads as dark: content sits on midnight navy panels
+ * over the moving sky, so text keeps AA contrast over sun and cloud.
  * Returns 'light' | 'dark' for maps and charts.
  */
 export function useResolvedTheme(preference, scene) {
-  const [systemLight, setSystemLight] = useState(() => query().matches);
-  useEffect(() => {
-    const mq = query();
-    const onChange = (e) => setSystemLight(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
   const live = preference === 'sky';
-  const resolved = live ? scene?.tone ?? (systemLight ? 'light' : 'dark') : preference;
+  const resolved = live ? 'dark' : preference;
   const sky = live && scene ? skyFor(scene) : null;
 
-  const accent = sky?.accent;
   const topColor = sky?.stops[0];
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -31,13 +21,11 @@ export function useResolvedTheme(preference, scene) {
     // page once the forecast loads.
     if (live) root.dataset.sky = 'live';
     else delete root.dataset.sky;
-    if (accent) root.style.setProperty('--ember', accent);
-    else root.style.removeProperty('--ember');
     const meta = document.querySelectorAll('meta[name="theme-color"]');
     meta.forEach((m) => {
       if (topColor) m.setAttribute('content', topColor);
     });
-  }, [resolved, live, accent, topColor]);
+  }, [resolved, live, topColor]);
 
   return resolved;
 }

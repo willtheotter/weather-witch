@@ -5,7 +5,7 @@ import { getFloodGauges, getRiverGauges, FLOOD_BY_STATUS, FLOW_CLASSES } from '.
 import { droughtAt } from '../../api/point.js';
 import { DROUGHT_LEVELS } from '../../api/drought.js';
 import { EONET_CATEGORIES, EONET_FOR_HAZARD, getEonetEvents } from '../../api/eonet.js';
-import { alertColor } from '../../api/alerts.js';
+import { alertTone } from '../../api/alerts.js';
 import { alertsFor } from '../../lib/hazardWords.js';
 import { PREPAREDNESS } from '../../lib/preparedness.js';
 import { haversineKm } from '../../lib/geo.js';
@@ -52,7 +52,7 @@ export function HazardAlerts({ alerts, hazardId, place, region, label }) {
   return (
     <div className="alerts-banner">
       {list.map((a) => (
-        <details key={a.id ?? a.headline} className="alert-item" style={{ '--alert': alertColor(a.event) }} open={list.length === 1}>
+        <details key={a.id ?? a.headline} className="alert-item" style={{ '--alert': alertTone(a.event) }} open={list.length === 1}>
           <summary>
             <strong>{a.event}</strong>
             {until(a.ends ?? a.expires) && <span> until {until(a.ends ?? a.expires)}</span>}

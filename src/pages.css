@@ -274,8 +274,8 @@
 }
 
 .hazard-tile.tone-watch {
-  border-color: color-mix(in srgb, var(--ember) 60%, transparent);
-  background: color-mix(in srgb, var(--ember) 10%, color-mix(in srgb, var(--surface) 55%, transparent));
+  border-color: color-mix(in srgb, var(--amber) 60%, transparent);
+  background: color-mix(in srgb, var(--amber) 10%, color-mix(in srgb, var(--surface) 55%, transparent));
 }
 
 .hazard-tile.tone-alert {

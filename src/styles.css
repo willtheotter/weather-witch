@@ -1,36 +1,44 @@
 /* Weather Witch: an almanac read by candlelight.
    Indigo night, parchment ink, one candle-amber accent. */
 
+/* One palette. Midnight navy ground, moonlight text, the brand purple for
+   fills (with --on-primary text on it), a lighter purple tint for text
+   accents, amber for alerts and red only for hazards. Every text pair here
+   is at least 4.5:1 (checked in the About page's accessibility notes). */
 :root {
-  --night: #211d3d;
-  --surface: #2b2650;
-  --moonlight: #ece4cf;
-  --mist: #a69fc4;
-  --ember: #f0b356;
+  --night: #0c1430;
+  --surface: #17214a;
+  --moonlight: #f1ece0;
+  --mist: #aeb3cf;
+  --ember: #c7adf5;
+  --primary: #5b2c83;
+  --on-primary: #f7f2ff;
+  --amber: #f5b544;
   --frost: #9ec5e8;
   --rain: #6fa8dc;
-  --line: rgba(236, 228, 207, 0.14);
-  --danger: #e8806f;
-  --glow: rgba(240, 179, 86, 0.08);
+  --line: rgba(241, 236, 224, 0.14);
+  --danger: #ff6b6b;
+  --glow: rgba(199, 173, 245, 0.08);
 
-  --display: 'IM Fell English', 'Iowan Old Style', Georgia, serif;
-  --body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   color-scheme: dark;
 }
 
 /* Light theme: dawn rather than candlelight. */
 :root[data-theme='light'] {
-  --night: #e9e7f3;
-  --surface: #f6f5fb;
-  --moonlight: #231f42;
-  --mist: #5d5682;
-  --ember: #a8640c;
+  --night: #eceaf5;
+  --surface: #f8f7fc;
+  --moonlight: #1c1838;
+  --mist: #545074;
+  --ember: #5b2c83;
+  --amber: #8a5a00;
   --frost: #3d78b0;
   --rain: #2f6fa8;
-  --line: rgba(35, 31, 66, 0.15);
-  --danger: #b23a2a;
-  --glow: rgba(168, 100, 12, 0.07);
+  --line: rgba(28, 24, 56, 0.15);
+  --danger: #b3261e;
+  --glow: rgba(91, 44, 131, 0.06);
   color-scheme: light;
 }
 
@@ -141,7 +149,7 @@ h3 {
   padding: 0.55rem 0.9rem;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--surface);
 }
 
 .search input::placeholder {
@@ -685,7 +693,7 @@ main {
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--line);
   border-radius: 0.4rem;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--surface);
 }
 
 /* Footer */
@@ -1857,11 +1865,20 @@ html[data-sky] body {
 }
 
 html[data-sky] {
-  background: #1b2233;
+  background: var(--night);
 }
 
 .sheet {
   margin-top: 1.5rem;
+}
+
+/* Over the live sky the whole page body sits on midnight navy, so no text
+   ever lands straight on a bright or pale sky. Cards inside get a second,
+   darker layer. */
+html[data-sky] .sheet {
+  background: var(--veil);
+  border-radius: var(--radius-leaf);
+  padding: clamp(0.75rem, 2.5vw, 1.5rem);
 }
 
 html[data-sky] .wordmark,
@@ -1931,30 +1948,6 @@ html[data-sky] .tabs {
 .now-condition {
   display: none;
 }
-
-/* In live-sky mode the neutral tokens follow the weather rather than the
-   witch's violet, so the sheet reads as a pane of glass over the sky. */
-
-html[data-sky][data-theme='light'] {
-  --night: #eef3f8;
-  --surface: #f6f9fc;
-  --moonlight: #1c2533;
-  --mist: #4f5d70;
-  --line: rgba(28, 37, 51, 0.14);
-  --rain: #2c6aa3;
-  --frost: #3b78b4;
-}
-
-html[data-sky][data-theme='dark'] {
-  --night: #121826;
-  --surface: #1b2232;
-  --moonlight: #eef1f6;
-  --mist: #a8b3c6;
-  --line: rgba(238, 241, 246, 0.14);
-  --rain: #79b2e6;
-  --frost: #a9d2f5;
-}
-
 
 /* Cards: each block of content sits on its own pane. Over the live sky they
    are frosted glass; in the plain themes they are a quiet raised surface. */

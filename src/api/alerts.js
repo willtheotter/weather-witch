@@ -94,4 +94,10 @@ const COLORS = {
 };
 
 export const alertColor = (type) => COLORS[type] ?? '#9aa3ad';
+/**
+ * The page color for an alert card: red for warnings (the hazard is here or
+ * imminent), amber for watches, advisories and statements. Maps keep the
+ * official NWS colors above.
+ */
+export const alertTone = (type = '') => (/Warning|Emergency/.test(type) ? 'var(--danger)' : 'var(--amber)');
 export const alertRank = (type = '') => (/Warning/.test(type) ? 3 : /Watch/.test(type) ? 2 : /Advisory/.test(type) ? 1 : 0);
