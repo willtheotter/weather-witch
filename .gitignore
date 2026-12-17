@@ -7,3 +7,6 @@ worker/.wrangler
 worker/node_modules
 worker/*.sql
 .wrangler
+.env
+.env.*
+!.env.example

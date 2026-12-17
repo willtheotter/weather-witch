@@ -11,7 +11,7 @@ const DATA = 'ww-data';
 const CONFIG = 'ww-config';
 const KEEP = [SHELL, ASSETS, TILES, DATA, CONFIG];
 
-const TILE_HOSTS = ['server.arcgisonline.com', 'tile.openstreetmap.org', 'basemaps.cartocdn.com', 'tile.opentopomap.org', 'basemap.nationalmap.gov', 'mesonet.agron.iastate.edu', 'tilecache.rainviewer.com'];
+const TILE_HOSTS = ['server.arcgisonline.com', 'tile.opentopomap.org', 'basemap.nationalmap.gov', 'mesonet.agron.iastate.edu', 'tilecache.rainviewer.com'];
 const DATA_HOSTS = ['api.weatherwitch.app', 'api.open-meteo.com', 'api.weather.gov'];
 const MAX_TILES = 400;
 const MAX_DATA = 120;

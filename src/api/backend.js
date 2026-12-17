@@ -1,6 +1,6 @@
 // Calls to the weather-witch-api Worker. Every function returns null when no
 // backend is configured, so callers can fall back gracefully.
-import { getJSON, sendJSON } from './http.js';
+import { getJSON } from './http.js';
 import { BACKEND } from '../config.js';
 
 export const hasBackend = Boolean(BACKEND);
@@ -18,11 +18,6 @@ export async function sendFeedback({ topic, message, contact, website }) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error && res.status < 500 ? data.error : 'Something went wrong. Please try again later.');
   return data;
-}
-
-export async function getAIReading(facts) {
-  if (!BACKEND) return null;
-  return sendJSON(`${BACKEND}/reading`, { body: facts });
 }
 
 export async function getEventsNear(place, { radiusKm = 200, limit = 12 } = {}) {

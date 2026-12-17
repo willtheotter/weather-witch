@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "deploy": "vite build && npx wrangler@4.153.0 deploy --config wrangler.site.toml",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "size": "node scripts/bundle-size.mjs --max=101"
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",
