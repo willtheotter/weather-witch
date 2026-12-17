@@ -21,7 +21,6 @@ export const SOURCES = {
   flood: openMeteo('flood-api', '/v1/flood'),
   climate: openMeteo('climate-api', '/v1/climate'),
   elevation: openMeteo('api', '/v1/elevation'),
-  nwsAlerts: 'https://api.weather.gov/alerts/active',
   rainviewer: 'https://api.rainviewer.com/public/weather-maps.json',
   drought:
     'https://services5.arcgis.com/0OTVzJS4K09zlixn/arcgis/rest/services/USDM_current/FeatureServer/0/query',

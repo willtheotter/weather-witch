@@ -4,9 +4,10 @@
 // so the history builds up for everyone, not just subscribers.
 
 import { sendTickle } from './push.js';
+import { USER_AGENT } from './nws.js';
 
 const NWS = 'https://api.weather.gov/alerts/active';
-const HEADERS = { 'User-Agent': 'WeatherWitch (weatherwitch.app)', Accept: 'application/geo+json' };
+const HEADERS = { 'User-Agent': USER_AGENT, Accept: 'application/geo+json' };
 const keyFor = (lat, lon) => `${Number(lat).toFixed(2)},${Number(lon).toFixed(2)}`;
 const inUS = (p) => p.latitude >= 17 && p.latitude <= 72 && p.longitude >= -180 && p.longitude <= -64;
 

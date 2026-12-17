@@ -1,41 +1,5 @@
-import { getJSON } from './http.js';
-
-const MINUTE = 60 * 1000;
-
-// Every active NWS watch, warning and advisory as polygons, including the
-// zone-based ones (the NWS GIS service already joins the zone outlines).
-const WWA = 'https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query';
-
-export async function getAlertsInView({ south, west, north, east, width = 800 }, { signal } = {}) {
-  // Simplify outlines to roughly one pixel at the current zoom.
-  const offset = Math.max((east - west) / width, 0.0005);
-  return getJSON(
-    WWA,
-    {
-      where: '1=1',
-      geometry: `${west},${south},${east},${north}`,
-      geometryType: 'esriGeometryEnvelope',
-      inSR: 4326,
-      spatialRel: 'esriSpatialRelIntersects',
-      outFields: '*',
-      outSR: 4326,
-      maxAllowableOffset: offset.toFixed(4),
-      geometryPrecision: 4,
-      f: 'geojson',
-    },
-    { ttl: 2 * MINUTE, signal }
-  );
-}
-
-/** Full alert text for one point (US only), from api.weather.gov. */
-export async function getAlertsAtPoint(lat, lon) {
-  const data = await getJSON(
-    'https://api.weather.gov/alerts/active',
-    { point: `${lat.toFixed(4)},${lon.toFixed(4)}` },
-    { ttl: 2 * MINUTE }
-  );
-  return (data.features ?? []).map((f) => f.properties ?? {});
-}
+// Fetching lives in the NWS adapter; this module keeps the alert colors and wording.
+export { getAlertsInView, getAlertPropsAtPoint as getAlertsAtPoint } from '../data/providers/nws';
 
 export function readAlert(props = {}) {
   return {

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useAsync } from './useAsync.js';
+import { useTick } from './useTick.js';
 import {
   getAirQuality,
   getClimateRecord,
@@ -27,7 +28,10 @@ export function useWeatherData(place, units, refresh) {
   const here = where.join(',');
   const forecast = useAsync(() => getForecast(place, units), [...where, units, refresh], `${here},${units}`);
   const models = useAsync(() => getModelComparison(place, units), [...where, units]);
-  const alerts = useAsync(() => (maybeUS ? getAlerts(place) : Promise.resolve(null)), [...where, maybeUS, refresh], `${here},${maybeUS}`);
+  // Alerts change by the minute: check every 60 s while the page is visible
+  // (the adapter and the Worker both cache for 60 s, so this never polls faster).
+  const alertTick = useTick(60 * 1000);
+  const alerts = useAsync(() => (maybeUS ? getAlerts(place) : Promise.resolve(null)), [...where, maybeUS, refresh, alertTick], `${here},${maybeUS}`);
   const air = useAsync(() => getAirQuality(place), [...where, refresh], here);
   const climate = useAsync(() => getClimateRecord(place).then(parseRecord), where);
   const recent = useAsync(() => getRecentPrecip(place), where);
