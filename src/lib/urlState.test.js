@@ -20,6 +20,7 @@ describe('readUrlState', () => {
 
   it('sends old tab names to their new homes', () => {
     expect(tabOf(`?${LA}&tab=fire`)).toBe('hazards');
+    expect(tabOf(`?${LA}&tab=fires`)).toBe('hazards');
     expect(tabOf(`?${LA}&tab=disasters`)).toBe('hazards');
     expect(tabOf(`?${LA}&tab=environment`)).toBe('earth');
     expect(tabOf(`?${LA}&tab=sources`)).toBe('about');

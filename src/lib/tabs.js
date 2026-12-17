@@ -18,7 +18,7 @@ export const MORE_TABS = [
 export const ALL_TABS = [...TIME_TABS, ...MORE_TABS];
 
 // Old links (?tab=fire) still land somewhere sensible.
-const ALIASES = { fire: 'hazards', present: 'now', future: 'forecast', environment: 'earth', disasters: 'hazards', sources: 'about' };
+const ALIASES = { fire: 'hazards', fires: 'hazards', present: 'now', future: 'forecast', environment: 'earth', disasters: 'hazards', sources: 'about' };
 export const normalizeTab = (id) => {
   const t = ALIASES[id] ?? id;
   return ALL_TABS.some((x) => x.id === t) ? t : 'now';
