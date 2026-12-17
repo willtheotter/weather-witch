@@ -466,9 +466,12 @@ function MapsSectionInner({ place, units, theme, colors, savedPlaces = [], onPla
         '--ww-surface': colors.surface,
         ...(fullscreen ? { background: colors.surface } : {}),
       }}
-      aria-label="Weather maps"
+      aria-labelledby="maps-title"
       data-layer={layer}
     >
+      <h2 id="maps-title" className="visually-hidden">
+        Weather maps around {place.name}
+      </h2>
       <div className="layer-picker">
         {LAYER_GROUPS.map((g) => (
           <div key={g.id} className="layer-group">

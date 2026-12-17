@@ -66,8 +66,7 @@ export default function LocationSearch({ onSelect, recent = [], autoFocus = fals
           aria-label="Search for a city"
           onChange={(e) => setQuery(e.target.value)}
           autoFocus={autoFocus}
-          aria-expanded={(open && results.length > 0) || recentShown}
-          aria-controls="search-results"
+          aria-controls={(open && results.length > 0) || recentShown ? 'search-results' : undefined}
           onFocus={() => {
             setShowRecent(true);
             if (results.length) setOpen(true);

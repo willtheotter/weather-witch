@@ -438,6 +438,24 @@
   color: var(--dot, var(--moonlight));
 }
 
+/* A value (magnitude, AQI, % full) stays in the text color for contrast;
+   its scale color goes in a dot beside it. Decorative marks keep the color. */
+.event-mag:not([aria-hidden])[style*='--dot'] {
+  color: var(--moonlight);
+  white-space: nowrap;
+}
+
+.event-mag:not([aria-hidden])[style*='--dot']::before {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.3em;
+  border-radius: 50%;
+  background: var(--dot);
+  vertical-align: 0.05em;
+}
+
 .prep {
   margin-top: 1rem;
   padding: 0.6rem 0.9rem;
