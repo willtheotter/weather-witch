@@ -1,5 +1,7 @@
 import { useAsync } from '../hooks/useAsync.js';
-import { droughtAt, modeledAir, nearestFire, nearestGauge, nearestSnowSite, quakesNear } from '../api/point.js';
+// The point lookups pull in the fire, water and drought adapters; loading them
+// after first paint keeps them out of the first page's download.
+const point = () => import('../api/point.js');
 import { DROUGHT_LEVELS } from '../api/drought.js';
 import { FLOW_CLASSES } from '../api/water.js';
 import { aqiLevel } from '../api/air.js';
@@ -46,12 +48,12 @@ export default function HazardTiles({ place, region, weather, units, onOpenMap, 
   const deps = [lat, lon];
   const wants = new Set(region.hazards.filter((h) => h.level !== 'low').map((h) => h.id));
 
-  const air = useAsync(() => modeledAir(lat, lon).catch(() => null), deps);
-  const fire = useAsync(() => (wants.has('wildfire') ? nearestFire(lat, lon).catch(() => null) : Promise.resolve(null)), [...deps, wants.has('wildfire')]);
-  const quakes = useAsync(() => quakesNear(lat, lon).catch(() => null), deps);
-  const gauge = useAsync(() => (wants.has('flood') ? nearestGauge(lat, lon).catch(() => null) : Promise.resolve(null)), [...deps, wants.has('flood')]);
-  const drought = useAsync(() => (wants.has('drought') ? droughtAt(lat, lon).catch(() => null) : Promise.resolve(null)), [...deps, wants.has('drought')]);
-  const snow = useAsync(() => (wants.has('winter') ? nearestSnowSite(lat, lon).catch(() => null) : Promise.resolve(null)), [...deps, wants.has('winter')]);
+  const air = useAsync(() => point().then((m) => m.modeledAir(lat, lon)).catch(() => null), deps);
+  const fire = useAsync(() => (wants.has('wildfire') ? point().then((m) => m.nearestFire(lat, lon)).catch(() => null) : Promise.resolve(null)), [...deps, wants.has('wildfire')]);
+  const quakes = useAsync(() => point().then((m) => m.quakesNear(lat, lon)).catch(() => null), deps);
+  const gauge = useAsync(() => (wants.has('flood') ? point().then((m) => m.nearestGauge(lat, lon)).catch(() => null) : Promise.resolve(null)), [...deps, wants.has('flood')]);
+  const drought = useAsync(() => (wants.has('drought') ? point().then((m) => m.droughtAt(lat, lon)).catch(() => null) : Promise.resolve(null)), [...deps, wants.has('drought')]);
+  const snow = useAsync(() => (wants.has('winter') ? point().then((m) => m.nearestSnowSite(lat, lon)).catch(() => null) : Promise.resolve(null)), [...deps, wants.has('winter')]);
 
   const alerts = weather.alerts.data ?? [];
   const activeAlert = (id) => alerts.find((a) => ALERT_WORDS[id]?.test(a.event ?? ''));

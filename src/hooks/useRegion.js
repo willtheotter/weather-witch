@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { useAsync } from './useAsync.js';
 import { sampleRing } from '../api/nearby.js';
-import { quakesNear } from '../api/point.js';
 import { regionProfile } from '../lib/region.js';
 
 /**
@@ -12,7 +11,7 @@ import { regionProfile } from '../lib/region.js';
 export function useRegion(place) {
   const where = [place.latitude, place.longitude];
   const ring = useAsync(() => sampleRing(place).catch(() => null), where);
-  const quakes = useAsync(() => quakesNear(place.latitude, place.longitude).catch(() => null), where);
+  const quakes = useAsync(() => import('../api/point.js').then((m) => m.quakesNear(place.latitude, place.longitude)).catch(() => null), where);
   const settled = !ring.loading && !quakes.loading;
   return useMemo(
     () => ({ ...regionProfile(place, { ring: ring.data, quakes: quakes.data }), settled }),
