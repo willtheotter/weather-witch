@@ -1,0 +1,99 @@
+/* <Chart>: uPlot canvas plus its table fallback. */
+.wwchart {
+  margin: 0;
+}
+
+.wwchart-plot {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.wwchart .uplot,
+.wwchart .u-wrap {
+  font-family: var(--body);
+}
+
+.wwchart .u-over {
+  touch-action: pan-y;
+}
+
+.chart-tip {
+  position: absolute;
+  top: 6px;
+  z-index: 2;
+  left: 0;
+  max-width: min(16rem, 90%);
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--night);
+  color: var(--moonlight);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+}
+
+.chart-tip strong {
+  display: block;
+  margin-bottom: 0.15rem;
+}
+
+.chart-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.chart-tip-row .key-swatch {
+  flex: none;
+}
+
+.wwchart-table-toggle {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.wwchart-table:not(.visually-hidden) {
+  max-height: 22rem;
+  margin-top: 0.5rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+}
+
+.wwchart-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.wwchart-table caption {
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  font-weight: 600;
+}
+
+.wwchart-table th,
+.wwchart-table td {
+  padding: 0.3rem 0.6rem;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.wwchart-table th[scope='row'],
+.wwchart-table thead th:first-child {
+  text-align: left;
+  font-weight: 400;
+}
+
+.wwchart-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--night);
+  font-weight: 600;
+}

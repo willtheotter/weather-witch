@@ -2,13 +2,14 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // Big libraries get their own files, so a deploy that only changes app code
-// doesn't make returning visitors download React, MapLibre or Recharts again.
+// doesn't make returning visitors download React, MapLibre or the chart libraries again.
 // Higher priority wins: React is claimed first, so it never ends up inside a
 // library chunk that happens to import it (which would make every page
 // download that library along with React).
 const VENDOR_CHUNKS = [
   { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 40 },
   { name: 'map', test: /[\\/]node_modules[\\/]maplibre-gl[\\/].*\.mjs$/, priority: 30 },
+  { name: 'uplot', test: /[\\/]node_modules[\\/]uplot[\\/]/, priority: 25 },
   { name: 'charts', test: /[\\/]node_modules[\\/](recharts|d3-[^/\\]+|victory-vendor|recharts-scale|decimal\.js-light)[\\/]/, priority: 20 },
 ];
 

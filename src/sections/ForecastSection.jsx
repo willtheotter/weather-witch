@@ -1,5 +1,4 @@
 import { Suspense, lazy, useState } from 'react';
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { UNIT_SYSTEMS } from '../config.js';
 import { describeWeather } from '../utils/weatherCodes.js';
 import { dayName, formatClock, formatHour, round, shortDate } from '../utils/format.js';
@@ -26,21 +25,7 @@ import { getTrackRecord } from '../api/backend.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { usePersistentState } from '../hooks/usePersistentState.js';
 import Icon from '../components/icons/Icon.jsx';
-
-function HourTooltip({ active, payload, unit }) {
-  if (!active || !payload?.length) return null;
-  const p = payload[0].payload;
-  return (
-    <div className="chart-tooltip">
-      <strong>
-        {dayName(p.time.slice(0, 10))} {formatClock(p.time)}
-      </strong>
-      <br />
-      {round(p.temp)}
-      {unit}, {p.pop}% chance of rain
-    </div>
-  );
-}
+import Chart from '../components/charts/Chart.jsx';
 
 const CONFIDENCE_MARK = { high: '●●●', medium: '●●○', low: '●○○', limited: '○○○' };
 
@@ -110,7 +95,6 @@ export default function ForecastSection({ place, units, weather, colors, onOpenT
   const adjusted = (i) => adjust && bias[i] !== undefined && Math.abs(bias[i]) >= 0.5;
   const floor = Math.min(...lows);
   const span = Math.max(...highs) - floor || 1;
-  const tick = { fill: colors.mist, fontSize: 12 };
 
   return (
     <section className="forecast" aria-label="Forecast">
@@ -129,19 +113,19 @@ export default function ForecastSection({ place, units, weather, colors, onOpenT
       <HourlyStrip forecast={forecast.data} />
       <section aria-label="Next 48 hours">
       <h2>Next 48 hours</h2>
-      <div className="chart">
-        <ResponsiveContainer width="100%" height={260}>
-          <ComposedChart data={hours} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-            <CartesianGrid stroke={colors.line} vertical={false} />
-            <XAxis dataKey="label" interval={5} tick={tick} stroke={colors.line} />
-            <YAxis yAxisId="temp" tick={tick} stroke={colors.line} unit="°" domain={TEMP_DOMAIN} allowDecimals={false} />
-            <YAxis yAxisId="pop" orientation="right" domain={[0, 100]} hide />
-            <Tooltip content={<HourTooltip unit={u.temp} />} cursor={{ stroke: colors.mist }} />
-            <Bar yAxisId="pop" dataKey="pop" fill={colors.rain} fillOpacity={0.4} radius={[2, 2, 0, 0]} />
-            <Line yAxisId="temp" type="monotone" dataKey="temp" stroke={colors.ember} strokeWidth={2.5} dot={false} />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+      <Chart
+        title={`Temperature and chance of rain for the next 48 hours in ${place.name}`}
+        rows={hours}
+        height={260}
+        colors={colors}
+        x={{ tick: (h) => h.label, format: (h) => `${dayName(h.time.slice(0, 10))} ${formatClock(h.time)}`, label: 'Hour', every: 6 }}
+        y={{ min: TEMP_DOMAIN[0], max: TEMP_DOMAIN[1], unit: '°' }}
+        y2={{ min: 0, max: 100, hide: true }}
+        series={[
+          { key: 'temp', label: 'Temperature', type: 'line', color: colors.ember, width: 2.5, smooth: true, format: (v) => `${round(v)}${u.temp}` },
+          { key: 'pop', label: 'Chance of rain', type: 'bars', axis: 'y2', color: colors.rain, opacity: 0.45, unit: '%', format: (v) => `${Math.round(v)}%` },
+        ]}
+      />
       <p className="chart-key">
         <span className="key-swatch" style={{ background: colors.ember }} /> Temperature
         <span className="key-swatch" style={{ background: colors.rain }} /> Chance of rain
