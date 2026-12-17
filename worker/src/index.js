@@ -84,8 +84,10 @@ export default {
       return withHeaders(await route(request, env, ctx), cors);
     } catch (err) {
       const status = err instanceof HttpError || Number.isInteger(err?.status) ? err.status : 500;
-      if (status >= 500) console.error(err);
-      return withHeaders(json({ error: status >= 500 ? 'Something went wrong' : err.message }, status), cors);
+      // err.expose: an expected refusal (say, the Open-Meteo budget guard) whose message is for the visitor.
+      if (status >= 500 && !err.expose) console.error(err);
+      const message = status >= 500 && !err.expose ? 'Something went wrong' : err.message;
+      return withHeaders(json({ error: message }, status, err.headers ?? {}), cors);
     }
   },
 

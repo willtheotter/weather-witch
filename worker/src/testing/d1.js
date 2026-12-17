@@ -12,6 +12,7 @@ export function createD1() {
   }
   const plain = (row) => (row ? { ...row } : null);
   const statement = (sql, params = []) => ({
+    sql,
     bind: (...args) => statement(sql, args),
     first: async () => plain(db.prepare(sql).get(...params)),
     all: async () => ({ results: db.prepare(sql).all(...params).map(plain) }),
@@ -23,6 +24,7 @@ export function createD1() {
   return {
     raw: db,
     prepare: (sql) => statement(sql),
-    batch: async (stmts) => Promise.all(stmts.map((s) => s.run())),
+    // Like D1, a batch gives each statement's rows back (empty for writes).
+    batch: async (stmts) => Promise.all(stmts.map((s) => (/^\s*select/i.test(s.sql) ? s.all() : s.run().then((r) => ({ results: [], ...r }))))),
   };
 }

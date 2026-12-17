@@ -3,6 +3,46 @@
 // With OPEN_METEO_API_KEY set it switches to the commercial endpoints.
 import { httpError } from './http.js';
 
+// Map grids ask for many places at once and cost one call per place (a
+// 12×12 grid is 144). They may use the free tier only up to these marks,
+// so single-place forecasts always have room (limits: 10,000 a day, 5,000
+// an hour).
+export const GRID_DAY_LIMIT = 7000;
+export const GRID_HOUR_LIMIT = 3000;
+
+const dayOf = (now) => new Date(now).toISOString().slice(0, 10);
+const hourOf = (now) => new Date(now).toISOString().slice(0, 13);
+
+/** How many places a request asks for ("latitude=1,2,3" is three). */
+export const placesIn = (params) => (params.get('latitude') ?? '').split(',').filter(Boolean).length;
+
+/** Spent so far today and this hour (weighted calls). */
+async function spent(env, now) {
+  const [day, hour] = await env.DB.batch([
+    env.DB.prepare('SELECT used FROM weather_om_budget WHERE day = ?').bind(dayOf(now)),
+    env.DB.prepare('SELECT used FROM weather_om_hourly WHERE hour = ?').bind(hourOf(now)),
+  ]);
+  return { day: day.results[0]?.used ?? 0, hour: hour.results[0]?.used ?? 0 };
+}
+
+async function record(env, cost, now) {
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO weather_om_budget (day, used) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET used = used + excluded.used').bind(dayOf(now), cost),
+    env.DB.prepare('INSERT INTO weather_om_hourly (hour, used) VALUES (?, ?) ON CONFLICT(hour) DO UPDATE SET used = used + excluded.used').bind(hourOf(now), cost),
+  ]);
+}
+
+/** Refuses a grid that would take the shared budget past its marks. */
+async function guardGrid(env, places, now) {
+  const used = await spent(env, now);
+  if (used.day + places > GRID_DAY_LIMIT || used.hour + places > GRID_HOUR_LIMIT) {
+    const err = httpError(503, 'Map grids are paused for a while so forecasts keep working');
+    err.expose = true;
+    err.headers = { 'Retry-After': String(3600 - Math.floor((now / 1000) % 3600)) };
+    throw err;
+  }
+}
+
 const HOSTS = {
   api: 10 * 60, // forecasts: 10 minutes
   'air-quality-api': 30 * 60,
@@ -45,8 +85,19 @@ export async function handleProxy(request, env, ctx) {
   const hit = await cache.match(publicKey);
   if (hit) return hit;
 
+  // The free tier is shared by every visitor: count what each miss costs, and
+  // stop grids before they eat the room single forecasts need.
+  const metered = env.DB && !env.OPEN_METEO_API_KEY;
+  const now = Date.now();
+  const places = placesIn(params);
+  if (metered && places > 1) await guardGrid(env, places, now);
+
   if (env.OPEN_METEO_API_KEY) params.set('apikey', env.OPEN_METEO_API_KEY);
   const upstream = await fetch(`https://${upstreamHost}.open-meteo.com/${rest.join('/')}?${params}`);
+  if (metered && upstream.ok) {
+    const cost = Number(upstream.headers.get('X-RateLimit-Cost')) || Math.max(1, places);
+    ctx.waitUntil(record(env, cost, now).catch((err) => console.error('Open-Meteo budget not recorded', err)));
+  }
   const response = new Response(upstream.body, upstream);
   response.headers.delete('Set-Cookie');
   if (upstream.ok) {

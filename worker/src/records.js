@@ -23,7 +23,9 @@ export const START = '1940-01-01';
 const ARCHIVE_LAG_DAYS = 6;
 const FIRST_YEARS = 30;
 const BACKFILL_YEARS = 10;
-export const DAILY_BUDGET = 6000; // of 10,000: the rest is left for forecasts and air quality
+// Of 10,000 a day. The proxy adds every visitor's forecast spend to the same
+// count (see proxy.js), so this stops records with 4,000 still left for them.
+export const DAILY_BUDGET = 6000;
 const DAY_MS = 86400000;
 
 const iso = (d) => d.toISOString().slice(0, 10);
