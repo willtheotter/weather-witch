@@ -8,6 +8,7 @@ import RainNowcast from '../components/RainNowcast.jsx';
 import DaylightArc from '../components/DaylightArc.jsx';
 import { daylight, uvLevel } from '../lib/daylight.js';
 import { localClock } from '../lib/time.js';
+import { readingLine } from '../lib/reading.js';
 import SinceLastVisit from '../components/SinceLastVisit.jsx';
 import NotificationToggle from '../components/NotificationToggle.jsx';
 
@@ -73,7 +74,7 @@ function TimeLinks({ forecast, weather, units, onNavigate }) {
  * past and the future. Hourly detail lives on Future, history on Past.
  */
 export default function PresentSection({ place, units, weather, saved, onNavigate, notifications, onNotifications, refresh }) {
-  const { forecast, alerts } = weather;
+  const { forecast, alerts, signals } = weather;
   const u = UNIT_SYSTEMS[units];
 
   if (forecast.error) return <ErrorNote error={forecast.error} what="current weather" />;
@@ -96,6 +97,14 @@ export default function PresentSection({ place, units, weather, saved, onNavigat
 
       <RainNowcast place={place} units={units} refresh={refresh} />
       <SinceLastVisit place={place} forecast={forecast.data} alerts={alerts.data} />
+
+      <section className="reading-line" aria-labelledby="reading-line-title">
+        <h2 id="reading-line-title">The witch’s reading</h2>
+        <p>{readingLine({ forecast: forecast.data, signals, units })}</p>
+        <button type="button" className="link-button" onClick={() => onNavigate('forecast')}>
+          Full reading on Future
+        </button>
+      </section>
 
       <section className="conditions" aria-labelledby="conditions-title">
         <h2 id="conditions-title">Right now</h2>

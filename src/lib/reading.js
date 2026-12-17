@@ -15,9 +15,41 @@ export function monthDayLabel(monthDay) {
   return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 }
 
+// Each rule returns a sentence or null. They're shared by the full reading
+// (Future) and the one-line reading (Now).
+function rainSoon(forecast) {
+  const h = forecast.hourly;
+  const start = currentHourIndex(forecast);
+  const k = h.time.slice(start, start + 12).findIndex((_, j) => (h.precipitation_probability[start + j] ?? 0) >= 40);
+  if (k === -1) return null;
+  const i = start + k;
+  return `Rain chances reach ${h.precipitation_probability[i]}% by ${whenLabel(h.time[i])}.`;
+}
+
+function rainThisWeek(d) {
+  for (let i = 1; i < Math.min(7, d.time.length); i++) {
+    if ((d.precipitation_probability_max[i] ?? 0) >= 50) {
+      return `Rain is likely ${dayName(d.time[i], { long: true })} (${d.precipitation_probability_max[i]}% chance).`;
+    }
+  }
+  return null;
+}
+
+/** The first day-to-day swing of 10 °F or more in the next week (from day `from`). */
+function bigSwing(d, units, from = 1, to = 7) {
+  for (let i = from; i < Math.min(to, d.time.length); i++) {
+    const diff = d.temperature_2m_max[i] - d.temperature_2m_max[i - 1];
+    if (Math.abs(tempDeltaToF(diff, units)) >= 10) {
+      return `${dayName(d.time[i], { long: true })} turns much ${diff < 0 ? 'cooler' : 'warmer'}, about ${round(Math.abs(diff))}° ${
+        diff < 0 ? 'below' : 'above'
+      } the day before.`;
+    }
+  }
+  return null;
+}
+
 export function buildReading({ place, forecast, signals = [], confidence = [], context, ensembleDays = [], units }) {
   const d = forecast.daily;
-  const h = forecast.hourly;
   const lines = [];
 
   const sky = describeWeather(d.weather_code[0]).label.toLowerCase();
@@ -25,36 +57,19 @@ export function buildReading({ place, forecast, signals = [], confidence = [], c
     d.temperature_2m_min[0]
   )}°.`;
 
-  const start = currentHourIndex(forecast);
-  const soonRain = h.time.slice(start, start + 12).findIndex((_, k) => (h.precipitation_probability[start + k] ?? 0) >= 40);
-  if (soonRain !== -1) {
-    const i = start + soonRain;
-    lines.push(`Rain chances reach ${h.precipitation_probability[i]}% by ${whenLabel(h.time[i])}.`);
-  }
+  const soon = rainSoon(forecast);
+  if (soon) lines.push(soon);
 
   signals
     .filter((s) => s.level === 'high' || s.level === 'moderate')
     .slice(0, 2)
     .forEach((s) => lines.push(s.summary));
 
-  for (let i = 1; i < Math.min(7, d.time.length); i++) {
-    if ((d.precipitation_probability_max[i] ?? 0) >= 50) {
-      lines.push(`Rain is likely ${dayName(d.time[i], { long: true })} (${d.precipitation_probability_max[i]}% chance).`);
-      break;
-    }
-  }
+  const wet = rainThisWeek(d);
+  if (wet) lines.push(wet);
 
-  for (let i = 1; i < Math.min(7, d.time.length); i++) {
-    const diff = d.temperature_2m_max[i] - d.temperature_2m_max[i - 1];
-    if (Math.abs(tempDeltaToF(diff, units)) >= 10) {
-      lines.push(
-        `${dayName(d.time[i], { long: true })} turns much ${diff < 0 ? 'cooler' : 'warmer'}, about ${round(Math.abs(diff))}° ${
-          diff < 0 ? 'below' : 'above'
-        } the day before.`
-      );
-      break;
-    }
-  }
+  const swing = bigSwing(d, units);
+  if (swing) lines.push(swing);
 
   const tomorrow = ensembleDays[1]?.high;
   if (tomorrow && tempDeltaToF(tomorrow.p90 - tomorrow.p10, units) >= 8) {
@@ -78,6 +93,24 @@ export function buildReading({ place, forecast, signals = [], confidence = [], c
   }
 
   return { headline, lines };
+}
+
+/**
+ * The single most useful sentence for Now, in order of urgency: rain in the
+ * next hours, a strong local signal, a big change tomorrow, rain this week.
+ * Uses only the forecast and signals, so it doesn't change as slower data
+ * (history, ensembles) arrives.
+ */
+export function readingLine({ forecast, signals = [], units }) {
+  const d = forecast.daily;
+  return (
+    rainSoon(forecast) ??
+    signals.find((s) => s.level === 'high')?.summary ??
+    bigSwing(d, units, 1, 2) ??
+    rainThisWeek(d) ??
+    bigSwing(d, units) ??
+    'A settled week: no rain or big temperature swings in sight.'
+  );
 }
 
 /** Compact, unit-labelled facts for the AI-written reading. */

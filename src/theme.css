@@ -880,7 +880,7 @@ html[data-sky][data-theme='dark'] :is(.wordmark, .place-name, .tab, .place-bar .
 /* ---------- Present layout ----------
    Conditions and the hazard check share a row; everything else runs the
    full width, so no card sits beside an empty half-row. */
-.now > :is(.since-visit, .time-links, .notify, .status, .nowcast) {
+.now > :is(.since-visit, .reading-line, .time-links, .notify, .status, .nowcast) {
   grid-column: 1 / -1;
   max-width: none;
 }
