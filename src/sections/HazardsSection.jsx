@@ -53,31 +53,29 @@ export default function HazardsSection({ region, onOpenMap, ...props }) {
       {/* The heading doesn't depend on the region, so it paints right away. */}
       <section className="hazards-intro" aria-label="Hazards for this region">
         <h2>Disasters near {place.name}</h2>
-        {region.settled ? (
-          <>
-            <p className="aside">
-              {region.label}: ordered by how much each one matters here. Tap a hazard to jump to it.
-            </p>
-            <ul className="hazard-chips">
-              {main.map((h) => (
-                <li key={h.id}>
-                  <button type="button" className={`hazard-chip level-${h.level}`} onClick={() => jump(h.id)} title={h.why}>
-                    {h.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          // Until the elevation lookup finishes, the ranking is a guess that
-          // would reorder (and move everything) a moment later: hold the space.
-          <div className="reserving">
-            <Loading>Reading the land around {place.name}…</Loading>
-          </div>
-        )}
+        <p className="hazards-lead">
+          Official alerts, earthquakes, wildfires, floods and storms around {place.name}, with the hazards that matter most here
+          first. Tap a hazard to see the details and how to prepare.
+        </p>
       </section>
 
-      {region.settled && <HazardTiles place={place} region={region} weather={weather} units={units} onOpenMap={onOpenMap} />}
+      {region.settled ? (
+        <HazardTiles
+          place={place}
+          region={region}
+          weather={weather}
+          units={units}
+          onOpenMap={onOpenMap}
+          onJump={jump}
+          hasSection={(id) => main.some((h) => h.id === id)}
+        />
+      ) : (
+        // Until the elevation lookup finishes, the ranking is a guess that
+        // would reorder (and move everything) a moment later: hold the space.
+        <div className="reserving">
+          <Loading>Reading the land around {place.name}…</Loading>
+        </div>
+      )}
 
       {region.settled && main.map(body)}
 

@@ -330,7 +330,7 @@
 /* ---------- Disasters ---------- */
 /* Disasters while the region is still being read: about a screen of space,
    so the footer doesn't jump up and back. */
-.hazards-intro .reserving {
+.disasters > .reserving {
   min-height: 100vh;
 }
 
@@ -1125,4 +1125,10 @@
 
 .reading-line .link-button {
   min-height: 2.75rem;
+}
+
+.hazards-lead {
+  max-width: 46rem;
+  margin: 0.25rem 0 0;
+  font-size: 1.05rem;
 }

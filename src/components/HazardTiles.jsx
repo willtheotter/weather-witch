@@ -9,7 +9,7 @@ import { ALERT_WORDS } from '../lib/hazardWords.js';
 const FLOW = Object.fromEntries(FLOW_CLASSES.map((c) => [c.id, c]));
 const distance = (km, imperial) => (imperial ? `${Math.round(km * 0.621)} mi` : `${Math.round(km)} km`);
 
-function Tile({ title, value, sub, tone = 'calm', onOpen, loading }) {
+function Tile({ title, value, sub, tone = 'calm', onOpen, loading, hint }) {
   return (
     <li>
       {/* The name is the visible text (so voice control can say what it sees), plus a hint. */}
@@ -28,7 +28,7 @@ function Tile({ title, value, sub, tone = 'calm', onOpen, loading }) {
         </strong>
         {/* Always present, so a tile keeps its height when its value arrives. */}
         <span className="hazard-sub">{sub || '\u00a0'}</span>
-        <span className="visually-hidden">. Open on the map.</span>
+        <span className="visually-hidden">. {hint}</span>
       </button>
     </li>
   );
@@ -36,9 +36,10 @@ function Tile({ title, value, sub, tone = 'calm', onOpen, loading }) {
 
 /**
  * At-a-glance status for the hazards that matter in this region, plus air
- * quality everywhere. Each tile opens the matching map layer.
+ * quality everywhere. A tile jumps to that hazard's section when `onJump`
+ * knows it (returns true), and otherwise opens the matching map layer.
  */
-export default function HazardTiles({ place, region, weather, units, onOpenMap }) {
+export default function HazardTiles({ place, region, weather, units, onOpenMap, onJump, hasSection = () => false }) {
   const imperial = units === 'imperial';
   const lat = place.latitude;
   const lon = place.longitude;
@@ -164,7 +165,12 @@ export default function HazardTiles({ place, region, weather, units, onOpenMap }
       </div>
       <ul className="hazard-tiles">
         {tiles.map(({ key, ...t }) => (
-          <Tile key={key} {...t} onOpen={() => onOpenMap?.(t.layer)} />
+          <Tile
+            key={key}
+            {...t}
+            hint={hasSection(key) ? 'Jump to details.' : 'Open on the map.'}
+            onOpen={() => (hasSection(key) ? onJump(key) : onOpenMap?.(t.layer))}
+          />
         ))}
       </ul>
     </section>
