@@ -7,6 +7,8 @@ import {
   byYear,
   cellOf,
   chooseStation,
+  coverage,
+  hasUsableRecord,
   DAILY_BUDGET,
   fillCell,
   handleRecords,
@@ -74,10 +76,59 @@ describe('ACIS (US)', () => {
     expect(inACIS(51.5, -0.12)).toBe(false);
   });
 
+  // StnData rows ([day, maxt, mint, pcpn] in °F/in) from 1940 to `end`, missing ("M") inside the gaps.
+  const stnData = (end, gaps = []) => {
+    const data = [];
+    for (let t = Date.parse('1940-01-01'); t <= Date.parse(end); t += 86400000) {
+      const day = new Date(t).toISOString().slice(0, 10);
+      const missing = gaps.some(([a, b]) => day >= a && day <= b);
+      data.push(missing ? [day, 'M', 'M', 'M'] : [day, '70', '50', '0.00']);
+    }
+    return { data };
+  };
+
+  it('measures how much of a span has data', () => {
+    const daily = acisToDaily(stnData('2026-12-17', [['2000-01-01', '2009-12-31']]).data);
+    expect(coverage(daily, '2010-01-01', '2010-12-31')).toBe(1);
+    expect(coverage(daily, '2000-01-01', '2019-12-31')).toBeCloseTo(0.5, 2);
+  });
+
+  it('rejects a station whose long date range hides a decades-long gap', () => {
+    const lowry = { from: '1949-01-01' };
+    const gappy = acisToDaily(stnData('2026-12-17', [['1940-01-01', '1948-12-31'], ['1966-01-01', '2025-01-15']]).data);
+    expect(hasUsableRecord(gappy, lowry, '2026-12-17')).toBe(false);
+    const whole = acisToDaily(stnData('2026-12-17', [['1940-01-01', '1947-12-31']]).data);
+    expect(hasUsableRecord(whole, { from: '1948-01-01' }, '2026-12-17')).toBe(true);
+  });
+
+  it('falls through to the next station when the first one has a gap, and remembers the choice', async () => {
+    vi.stubGlobal('caches', { default: fakeCache() });
+    const today = new Date().toISOString().slice(0, 10);
+    const meta = {
+      meta: [
+        { name: 'GAPPY AFB', state: 'CO', sids: ['G 6'], ll: [-104.9, 39.7], valid_daterange: [['1949-01-01', '2026-12-09']] },
+        { name: 'CENTRAL PARK', state: 'CO', sids: ['C 6'], ll: [-104.88, 39.77], valid_daterange: [['1948-01-01', '2026-11-30']] },
+      ],
+    };
+    const fetch = vi.fn(async (url, init) => {
+      if (String(url).endsWith('StnMeta')) return new Response(JSON.stringify(meta));
+      const sid = JSON.parse(init.body).sid;
+      return new Response(JSON.stringify(sid === 'G 6' ? stnData(today, [['1966-01-01', '2025-01-15']]) : stnData(today)));
+    });
+    vi.stubGlobal('fetch', fetch);
+    const ctx = { waitUntil() {} };
+    const res = await handleRecords(new Request('https://x/records?lat=39.74&lon=-104.99'), {}, ctx);
+    expect((await res.json()).station.name).toBe('CENTRAL PARK');
+    const calls = fetch.mock.calls.length;
+    await handleRecords(new Request('https://x/records?lat=39.74&lon=-104.99'), {}, ctx);
+    expect(fetch.mock.calls.length).toBe(calls); // meta, choice and data all cached
+  });
+
   it('serves a US place from ACIS without touching Open-Meteo', async () => {
     vi.stubGlobal('caches', { default: fakeCache() });
+    const today = new Date().toISOString().slice(0, 10);
     const fetch = vi.fn(async (url) =>
-      new Response(JSON.stringify(String(url).endsWith('StnMeta') ? fixture('acis-meta-la.json') : fixture('acis-data-la.json')), { status: 200 })
+      new Response(JSON.stringify(String(url).endsWith('StnMeta') ? fixture('acis-meta-la.json') : stnData(today)), { status: 200 })
     );
     vi.stubGlobal('fetch', fetch);
     const res = await handleRecords(new Request('https://x/records?lat=34.05&lon=-118.24'), {}, { waitUntil() {} });

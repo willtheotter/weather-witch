@@ -61,8 +61,8 @@ const US_BOXES = [
 ];
 export const inACIS = (lat, lon) => US_BOXES.some(([s, w, n, e]) => lat >= s && lat <= n && lon >= w && lon <= e);
 
-/** Picks the station to use from ACIS StnMeta results. */
-export function chooseStation(meta, lat, lon, today) {
+/** Current stations from ACIS StnMeta results, best first (see the score below). */
+export function rankStations(meta, lat, lon, today) {
   const recent = addDays(today, -21);
   const candidates = [];
   for (const m of meta ?? []) {
@@ -80,7 +80,35 @@ export function chooseStation(meta, lat, lon, today) {
     if (sid && years >= 20) candidates.push({ sid, name: m.name, state: m.state ?? null, lat: slat, lon: slon, distanceKm, from: mx[0], threaded: Boolean(threaded && sid === threaded), score });
   }
   candidates.sort((a, b) => b.score - a.score);
-  return candidates[0] ?? null;
+  return candidates;
+}
+
+/** The top-ranked station, before checking its data. */
+export const chooseStation = (meta, lat, lon, today) => rankStations(meta, lat, lon, today)[0] ?? null;
+
+/** Share of days from `from` to `to` (inclusive) with a high temperature. */
+export function coverage(daily, from, to) {
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS) + 1;
+  if (days <= 0) return 0;
+  let have = 0;
+  daily.time.forEach((day, i) => {
+    if (day >= from && day <= to && daily.temperature_2m_max[i] !== null) have += 1;
+  });
+  return have / days;
+}
+
+export const MIN_COVERAGE = 0.8;
+/**
+ * StnMeta's date range spans first to last report, gaps included: a closed
+ * air base whose ID came back decades later looks like a long record. So
+ * check the data: at least 80% of days since 1991 (or the station's start)
+ * for the normals, and 80% of the past year (a few weeks' lag allowed).
+ */
+export function hasUsableRecord(daily, station, today) {
+  const since = station.from > '1991-01-01' ? station.from : '1991-01-01';
+  const yearAgo = addDays(today, -386);
+  const lagged = addDays(today, -21);
+  return coverage(daily, since, lagged) >= MIN_COVERAGE && coverage(daily, yearAgo, lagged) >= MIN_COVERAGE;
 }
 
 const F_TO_C = (f) => ((f - 32) * 5) / 9;
@@ -136,16 +164,23 @@ export async function acisRecord(lat, lon, ctx, today = iso(new Date())) {
       meta: 'name,state,sids,ll,valid_daterange',
     }).then((d) => d.meta ?? [])
   );
-  const station = chooseStation(meta, lat, lon, today);
-  if (!station) return null;
   // A station's record gains one day a day: cache it for 12 hours.
-  const data = await cached(`acis-data/${station.sid.replace(' ', '_')}/${today}`, 12 * 3600, ctx, () =>
-    acis('StnData', { sid: station.sid, sdate: START, edate: today, elems: 'maxt,mint,pcpn' })
-  );
+  const dataFor = (station) =>
+    cached(`acis-data/${station.sid.replace(' ', '_')}/${today}`, 12 * 3600, ctx, () =>
+      acis('StnData', { sid: station.sid, sdate: START, edate: today, elems: 'maxt,mint,pcpn' })
+    ).then((d) => acisToDaily(d.data));
+  // Try the best three; remember the first with a usable record for a week (null: use the archive).
+  const station = await cached(`acis-choice/${cell}`, 7 * 86400, ctx, async () => {
+    for (const candidate of rankStations(meta, lat, lon, today).slice(0, 3)) {
+      if (hasUsableRecord(await dataFor(candidate), candidate, today)) return candidate;
+    }
+    return null;
+  });
+  if (!station) return null;
   return {
     source: 'acis',
     station: { name: station.name, state: station.state, distanceKm: Math.round(station.distanceKm), threaded: station.threaded, from: station.from },
-    daily: acisToDaily(data.data),
+    daily: await dataFor(station),
   };
 }
 
