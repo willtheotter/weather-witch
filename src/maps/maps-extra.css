@@ -1015,3 +1015,98 @@
   border-color: var(--mist);
   color: var(--moonlight);
 }
+
+/* HTML panels over the MapLibre map. */
+.map-panel {
+  position: absolute;
+  z-index: 2;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--moonlight);
+}
+.map-panel-bottom {
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 2.25rem;
+}
+
+.time-slider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.time-play {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--ember);
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.time-play:focus-visible,
+.time-track input:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
+}
+.time-track {
+  flex: 1;
+  min-width: 0;
+}
+.time-track input {
+  width: 100%;
+  accent-color: var(--ember);
+  /* Past in the theme's purple, forecast in a lighter, dashed-looking tone. */
+  background: linear-gradient(to right, var(--primary) var(--split), color-mix(in srgb, var(--ember) 35%, transparent) var(--split));
+  height: 6px;
+  border-radius: 3px;
+  appearance: none;
+}
+.time-track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--moonlight);
+  border: 2px solid var(--primary);
+}
+.time-track input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--moonlight);
+  border: 2px solid var(--primary);
+}
+.time-legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.2rem;
+  color: var(--mist);
+  font-size: 0.75rem;
+}
+.time-slider output {
+  flex: none;
+  min-width: 9.5rem;
+  text-align: right;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.time-slider output.is-forecast {
+  color: var(--ember);
+}
+@media (max-width: 560px) {
+  .time-slider {
+    flex-wrap: wrap;
+  }
+  .time-slider output {
+    order: -1;
+    flex: 1 1 100%;
+    text-align: left;
+    min-width: 0;
+  }
+}
