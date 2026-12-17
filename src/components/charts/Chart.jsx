@@ -13,7 +13,7 @@ import { axisRange, categoryTicks, formatValue, stackTotals, tableOf, toAligned,
  *   rows     the data, one object per x position
  *   x        { key | value(row, i), type: 'index' (default) | 'number',
  *              tick(row|value, i) axis label, format(row, i) table and tooltip text,
- *              every, minGap, label, min, max }
+ *              every, minGap, at(row, i, rows) to place ticks, label, min, max }
  *   y, y2    { min, max (number, or a function of the data extreme), unit,
  *              tick(v), hide, width }
  *   series   [{ key | value(row, i), label, type: 'line' | 'area' | 'bars' |
@@ -73,7 +73,7 @@ export default function Chart({
       data,
       ranges,
       height,
-      x: { type: x.type, min: x.min, max: x.max, every: x.every },
+      x: { type: x.type, min: x.min, max: x.max, every: x.every, g: x.minGap, at: Boolean(x.at) },
       series: series.map((s) => ({ t: s.type, k: s.stack, c: s.color, a: s.axis, w: s.width, d: s.dash, o: s.opacity, sm: s.smooth, st: s.step, b: s.base, pc: s.colorOf ? rows.map((r, i) => s.colorOf(r, i)) : null, ps: s.sizeOf ? rows.map((r, i) => s.sizeOf(r, i)) : null })),
       refs,
       colors,
@@ -297,7 +297,7 @@ function options(latest, model, width, height, setHover) {
         ...(x.type === 'number'
           ? { values: (u, splits) => splits.map((v) => (x.tick ? x.tick(v) : v)) }
           : {
-              splits: (u) => categoryTicks(n, u.bbox.width / px, x),
+              splits: (u) => categoryTicks(n, u.bbox.width / px, x, rows),
               values: (u, splits) => splits.map((i) => (x.tick ? x.tick(rows[i], i) : x.format ? x.format(rows[i], i) : i)),
             }),
       },

@@ -45,7 +45,7 @@ export default function EnvironmentSection({ place, units, weather, colors, regi
       </div>
 
       <ViewBoundary key={current.id} name={`${current.label} view`} resetKey={`${place.latitude},${place.longitude},${units}`}>
-        {current.id === 'air' && <AirView {...common} />}
+        {current.id === 'air' && <AirView {...common} airNow={weather?.airNow} />}
         {current.id === 'water' && <WaterView {...common} />}
         {current.id === 'ocean' && <OceanView {...common} />}
         {current.id === 'climate' && <ClimateView place={place} units={units} weather={weather} colors={colors} />}

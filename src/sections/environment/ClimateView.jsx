@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { getCo2 } from '../../api/environment.js';
 import { getEnso } from '../../api/outlooks.js';
 import { hasBackend } from '../../api/backend.js';
@@ -11,6 +10,7 @@ import { UNIT_SYSTEMS } from '../../config.js';
 import { round } from '../../utils/format.js';
 import { Loading } from '../../components/Status.jsx';
 import TimeBlock from '../../components/environment/TimeBlock.jsx';
+import Chart from '../../components/charts/Chart.jsx';
 
 const isNum = (n) => typeof n === 'number' && !Number.isNaN(n);
 
@@ -105,7 +105,6 @@ export default function ClimateView({ place, units, weather, colors }) {
   }, [weather.climateInUnits]);
   const co2 = useAsync(() => getCo2(), []);
   const enso = useAsync(() => getEnso().catch(() => null), []);
-  const tick = { fill: colors.mist, fontSize: 12 };
   const delta = (c) => (units === 'imperial' ? c * 1.8 : c);
   const current = enso.data?.current;
 
@@ -138,15 +137,15 @@ export default function ClimateView({ place, units, weather, colors }) {
               {co2.data.yearAgo ? ` and ${round(co2.data.latest.ppm - co2.data.yearAgo.ppm, 1)} ppm in the last year` : ''}.
             </p>
             <div className="chart">
-              <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={co2.data.series} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
-                  <CartesianGrid stroke={colors.line} vertical={false} />
-                  <XAxis dataKey="date" tick={tick} stroke={colors.line} tickFormatter={(d) => d.slice(0, 4)} minTickGap={40} />
-                  <YAxis tick={tick} stroke={colors.line} domain={['dataMin - 5', 'dataMax + 5']} />
-                  <Tooltip contentStyle={{ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight }} formatter={(v) => [`${round(v, 1)} ppm`, 'CO₂']} />
-                  <Line dataKey="ppm" stroke={colors.ember} dot={false} strokeWidth={1.5} isAnimationActive={false} />
-                </LineChart>
-              </ResponsiveContainer>
+              <Chart
+                title={`Carbon dioxide at Mauna Loa each month since ${co2.data.series[0].date.slice(0, 4)}, in parts per million`}
+                rows={co2.data.series}
+                height={200}
+                colors={colors}
+                x={{ key: 'date', label: 'Month', tick: (r) => r.date.slice(0, 4), format: (r) => r.date.slice(0, 7), minGap: 48 }}
+                y={{ min: (lo) => Math.floor(lo - 5), max: (hi) => Math.ceil(hi + 5) }}
+                series={[{ key: 'ppm', label: 'CO₂', type: 'line', color: colors.ember, width: 1.5, format: (v) => `${round(v, 1)} ppm` }]}
+              />
             </div>
             <p className="aside">Monthly averages from NOAA’s Mauna Loa Observatory. The yearly wiggle is Northern Hemisphere plants breathing in during summer and out in winter.</p>
           </>

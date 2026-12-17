@@ -68,9 +68,20 @@ export function axisRange(spec = {}, columns) {
   return max > min ? [min, max] : [min, min + 1];
 }
 
-/** Which category indexes get a tick label: about one per `minGap` pixels, or every `every` rows. */
-export function categoryTicks(count, width, { every, minGap = 56 } = {}) {
+/**
+ * Which category indexes get a tick label: about one per `minGap` pixels, or
+ * every `every` rows. With `at(row, i, rows)`, only rows it accepts (say,
+ * each midnight), thinned to fit.
+ */
+export function categoryTicks(count, width, { every, minGap = 56, at } = {}, rows = []) {
   if (count <= 0) return [];
+  if (at) {
+    const marks = [];
+    for (let i = 0; i < count; i++) if (at(rows[i], i, rows)) marks.push(i);
+    const room = Math.max(1, Math.floor(width / minGap));
+    const step = Math.max(1, Math.ceil(marks.length / room));
+    return marks.filter((_, k) => k % step === 0);
+  }
   const step = every ?? Math.max(1, Math.ceil(count / Math.max(1, Math.floor(width / minGap))));
   const out = [];
   for (let i = 0; i < count; i += step) out.push(i);

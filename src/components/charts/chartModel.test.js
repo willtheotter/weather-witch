@@ -33,6 +33,11 @@ describe('chart model', () => {
     expect(categoryTicks(48, 300, { every: 6 })).toEqual([0, 6, 12, 18, 24, 30, 36, 42]);
     expect(categoryTicks(10, 560)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(categoryTicks(100, 280)).toEqual([0, 20, 40, 60, 80]);
+    // Ticks at each new day in hourly rows that start mid-afternoon.
+    const hours = Array.from({ length: 60 }, (_, i) => ({ t: new Date(Date.UTC(2026, 11, 17, 16 + i)).toISOString() }));
+    const midnight = (r, i, rows) => i > 0 && r.t.slice(0, 10) !== rows[i - 1].t.slice(0, 10);
+    expect(categoryTicks(60, 600, { at: midnight }, hours)).toEqual([8, 32, 56]);
+    expect(categoryTicks(60, 130, { at: midnight }, hours)).toEqual([8, 56]);
   });
 
   it('builds the table fallback with formatted values and band ranges', () => {

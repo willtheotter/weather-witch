@@ -1,4 +1,3 @@
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { getMarine } from '../../api/environment.js';
 import { getTides, nearestTideStation } from '../../api/tides.js';
 import { sampleRing } from '../../api/nearby.js';
@@ -8,6 +7,7 @@ import { UNIT_SYSTEMS } from '../../config.js';
 import { dayName, formatClock, round, shortDate } from '../../utils/format.js';
 import { ErrorNote, Loading } from '../../components/Status.jsx';
 import TimeBlock from '../../components/environment/TimeBlock.jsx';
+import Chart from '../../components/charts/Chart.jsx';
 
 const DIR_WORDS = { N: 'north', NE: 'northeast', E: 'east', SE: 'southeast', S: 'south', SW: 'southwest', W: 'west', NW: 'northwest' };
 const localIso = (data) => `${new Date(Date.now() + data.utc_offset_seconds * 1000).toISOString().slice(0, 13)}:00`;
@@ -79,7 +79,6 @@ export default function OceanView({ place, units, colors, region }) {
   const trend = seaTrend(marine.hourly, nowIso);
   const h = marine.hourly;
   const ahead = h.time.map((t, i) => ({ t, wave: h.wave_height[i], swell: h.swell_wave_height?.[i] })).filter((r, i) => r.t >= nowIso.slice(0, 13) && i % 2 === 0);
-  const tick = { fill: colors.mist, fontSize: 12 };
   const tempDelta = (v) => round(Math.abs(v), 1);
 
   return (
@@ -108,20 +107,18 @@ export default function OceanView({ place, units, colors, region }) {
 
       <TimeBlock time="future" title="Waves for the week">
         <div className="chart">
-          <ResponsiveContainer width="100%" height={200}>
-            <LineChart data={ahead} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-              <CartesianGrid stroke={colors.line} vertical={false} />
-              <XAxis dataKey="t" tick={tick} stroke={colors.line} tickFormatter={(t) => dayName(t.slice(0, 10))} interval={11} />
-              <YAxis tick={tick} stroke={colors.line} unit={` ${length}`} />
-              <Tooltip
-                contentStyle={{ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight }}
-                labelFormatter={(t) => `${dayName(t.slice(0, 10))} ${shortDate(t.slice(0, 10))}, ${formatClock(t)}`}
-                formatter={(v, name) => [`${round(v, 1)} ${length}`, name]}
-              />
-              <Line dataKey="wave" name="Wave height" stroke={colors.rain} dot={false} strokeWidth={2} isAnimationActive={false} />
-              <Line dataKey="swell" name="Swell" stroke={colors.mist} dot={false} strokeWidth={1.5} isAnimationActive={false} />
-            </LineChart>
-          </ResponsiveContainer>
+          <Chart
+            title={`Wave and swell height for the days ahead ${where}`}
+            rows={ahead}
+            height={200}
+            colors={colors}
+            x={{ key: 't', label: 'Time', tick: (r) => dayName(r.t.slice(0, 10)), format: (r) => `${dayName(r.t.slice(0, 10))} ${shortDate(r.t.slice(0, 10))}, ${formatClock(r.t)}`, minGap: 36, at: (r, i, all) => i > 0 && r.t.slice(0, 10) !== all[i - 1].t.slice(0, 10) }}
+            y={{ min: 0, unit: ` ${length}` }}
+            series={[
+              { key: 'wave', label: 'Wave height', type: 'line', color: colors.rain, width: 2, format: (v) => `${round(v, 1)} ${length}` },
+              { key: 'swell', label: 'Swell', type: 'line', color: colors.mist, width: 1.5, format: (v) => `${round(v, 1)} ${length}` },
+            ]}
+          />
         </div>
         {status.peak.time && (
           <p className="aside">

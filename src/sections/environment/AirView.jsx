@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { getAirDetail, getAirHistory } from '../../api/environment.js';
 import { getPollen } from '../../data/providers/pollen';
 import { aqiLevel, getAirSensors } from '../../api/air.js';
@@ -10,8 +9,7 @@ import { haversineKm } from '../../lib/geo.js';
 import { dayName, formatClock, round, shortDate } from '../../utils/format.js';
 import { ErrorNote, Loading } from '../../components/Status.jsx';
 import TimeBlock from '../../components/environment/TimeBlock.jsx';
-
-const tipStyle = (colors) => ({ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight });
+import Chart from '../../components/charts/Chart.jsx';
 
 /** Measured AQI at the closest ground monitors (US). */
 function Monitors({ place, region, onOpenMap, units }) {
@@ -38,7 +36,7 @@ function Monitors({ place, region, onOpenMap, units }) {
             const level = aqiLevel(s.aqi);
             return (
               <li key={s.id}>
-                <span className="event-mag" style={{ '--dot': level.color === '#ffff00' ? '#c9b400' : level.color }}>
+                <span className="event-mag" style={{ '--dot': level.color }}>
                   {Math.round(s.aqi)}
                 </span>
                 <span className="event-name">{s.name}</span>
@@ -68,7 +66,6 @@ function AirHistory({ place, colors }) {
   const today = history.data ? new Date(Date.now() + history.data.utc_offset_seconds * 1000).toISOString().slice(0, 10) : null;
   const days = useMemo(() => (history.data ? dailyMaxAqi(history.data.hourly, today) : []), [history.data, today]);
   const summary = aqiSummary(days);
-  const tick = { fill: colors.mist, fontSize: 12 };
   if (history.loading) return <Loading>Looking back over 90 days of air…</Loading>;
   if (history.error || !summary) return <p className="aside">Air quality history is unavailable right now.</p>;
   return (
@@ -78,27 +75,21 @@ function AirHistory({ place, colors }) {
         {summary.unhealthy === 1 ? 'day' : 'days'}. The worst was {shortDate(summary.worst.date)} at AQI {round(summary.worst.aqi)} (
         {aqiBand(summary.worst.aqi).label.toLowerCase()}).
       </p>
-      <div className="chart">
-        <ResponsiveContainer width="100%" height={180}>
-          <BarChart data={days} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-            <CartesianGrid stroke={colors.line} vertical={false} />
-            <XAxis dataKey="date" tick={tick} stroke={colors.line} tickFormatter={shortDate} minTickGap={40} />
-            <YAxis tick={tick} stroke={colors.line} />
-            <Tooltip contentStyle={tipStyle(colors)} labelFormatter={shortDate} formatter={(v) => [round(v), 'Worst AQI']} />
-            <Bar dataKey="aqi" isAnimationActive={false}>
-              {days.map((d) => (
-                <Cell key={d.date} fill={aqiBand(d.aqi).color} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+      <Chart
+        title={`Worst air quality index each day for the last ${summary.days} days`}
+        rows={days}
+        height={180}
+        colors={colors}
+        x={{ key: 'date', label: 'Date', tick: (d) => shortDate(d.date), format: (d) => shortDate(d.date), minGap: 64 }}
+        y={{ min: 0 }}
+        series={[{ key: 'aqi', label: 'Worst AQI', type: 'bars', color: colors.mist, colorOf: (d) => aqiBand(d.aqi).color, format: (v) => `${round(v)} (${aqiBand(v).label.toLowerCase()})` }]}
+      />
       <p className="aside">Each day’s worst hour, modeled by the Copernicus Atmosphere Monitoring Service.</p>
     </>
   );
 }
 
-export default function AirView({ place, colors, region, onOpenMap, units }) {
+export default function AirView({ place, colors, region, onOpenMap, units, airNow }) {
   const air = useAsync(() => getAirDetail(place), [place.latitude, place.longitude]);
   if (air.error) return <ErrorNote error={air.error} what="air quality" />;
   if (!air.data) return <Loading>Sampling the air…</Loading>;
@@ -108,16 +99,18 @@ export default function AirView({ place, colors, region, onOpenMap, units }) {
   const pollutants = pollutantToday(h, today);
     const uv = uvWindow(h, today);
   const rows = h.time.map((t, i) => ({ t, aqi: h.us_aqi[i] }));
-  const tick = { fill: colors.mist, fontSize: 12 };
   const nowIndex = Math.max(0, h.time.findIndex((t) => t >= new Date(Date.now() + air.data.utc_offset_seconds * 1000).toISOString().slice(0, 13)));
-  const nowAqi = h.us_aqi[nowIndex];
+  // The measured AirNow reading when a monitor is near (same as the chip on Now); else the model's hour.
+  const measured = airNow?.data?.source === 'airnow' ? airNow.data : null;
+  const nowAqi = measured ? measured.aqi : h.us_aqi[nowIndex];
 
   return (
     <div className="air">
       <TimeBlock time="present" title="The air right now">
         {Number.isFinite(nowAqi) && (
           <p className="history-lead">
-            Air quality index {round(nowAqi)}: {aqiBand(nowAqi).label.toLowerCase()}.
+            Air quality index {round(nowAqi)}: {aqiBand(nowAqi).label.toLowerCase()}
+            {measured ? `, measured at ${measured.station ?? 'the nearest AirNow monitor'}` : ', modeled'}.
           </p>
         )}
         <AqiScale aqi={nowAqi} />
@@ -152,24 +145,16 @@ export default function AirView({ place, colors, region, onOpenMap, units }) {
       </TimeBlock>
 
       <TimeBlock time="future" title="The next five days">
-        <div className="chart">
-          <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-              {AQI_BANDS.slice(0, 4).map((b, i) => (
-                <ReferenceArea key={b.label} y1={i === 0 ? 0 : AQI_BANDS[i - 1].max} y2={b.max} fill={b.color} fillOpacity={0.08} />
-              ))}
-              <CartesianGrid stroke={colors.line} vertical={false} />
-              <XAxis dataKey="t" tick={tick} stroke={colors.line} tickFormatter={(t) => dayName(t.slice(0, 10))} interval={23} />
-              <YAxis tick={tick} stroke={colors.line} domain={[0, (max) => Math.max(110, Math.ceil(max / 50) * 50)]} />
-              <Tooltip
-                contentStyle={tipStyle(colors)}
-                labelFormatter={(t) => `${dayName(t.slice(0, 10))} ${shortDate(t.slice(0, 10))}, ${formatClock(t)}`}
-                formatter={(v) => [round(v), 'US AQI']}
-              />
-              <Line dataKey="aqi" stroke={colors.ember} dot={false} strokeWidth={2} isAnimationActive={false} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+        <Chart
+          title="Modeled US air quality index, hour by hour for the next five days"
+          rows={rows}
+          height={220}
+          colors={colors}
+          x={{ key: 't', label: 'Hour', tick: (r) => dayName(r.t.slice(0, 10)), format: (r) => `${dayName(r.t.slice(0, 10))} ${shortDate(r.t.slice(0, 10))}, ${formatClock(r.t)}`, minGap: 36, at: (r, i, all) => i > 0 && r.t.slice(0, 10) !== all[i - 1].t.slice(0, 10) }}
+          y={{ min: 0, max: (hi) => Math.max(110, Math.ceil(hi / 50) * 50) }}
+          series={[{ key: 'aqi', label: 'US AQI', type: 'line', color: colors.ember, width: 2, format: (v) => `${round(v)} (${aqiBand(v).label.toLowerCase()})` }]}
+          refs={{ hBands: AQI_BANDS.slice(0, 4).map((b, i) => ({ from: i === 0 ? 0 : AQI_BANDS[i - 1].max, to: b.max, color: b.color, opacity: 0.1 })) }}
+        />
         <p className="aside">Shading marks the good, moderate, sensitive-groups and unhealthy bands of the US Air Quality Index.</p>
         {uv && (
           <p>

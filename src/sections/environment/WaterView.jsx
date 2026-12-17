@@ -1,4 +1,3 @@
-import { Area, AreaChart, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { getLandWater, getRiver } from '../../api/environment.js';
 import { FLOW_CLASSES, formatVolume, getReservoirs, getRiverGauges, storageLevel } from '../../api/water.js';
 import { droughtAt, nearestSnowSite } from '../../api/point.js';
@@ -12,8 +11,8 @@ import { UNIT_SYSTEMS } from '../../config.js';
 import { longDate, round, shortDate } from '../../utils/format.js';
 import { ErrorNote, Loading } from '../../components/Status.jsx';
 import TimeBlock from '../../components/environment/TimeBlock.jsx';
-
-const tipStyle = (colors) => ({ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight });
+import DroughtScale from '../../components/environment/DroughtScale.jsx';
+import Chart from '../../components/charts/Chart.jsx';
 
 /** Reservoirs, snowpack and stream gauges near the place (US data). */
 function LocalWater({ place, units, region, onOpenMap }) {
@@ -98,7 +97,6 @@ function DroughtPast({ place, region, colors }) {
   const history = useAsync(() => (us ? getDroughtHistory(place).catch(() => null) : Promise.resolve(null)), [place.latitude, place.longitude, us]);
   if (!us) return <p className="aside">The drought archive covers the United States.</p>;
   const weeks = history.data?.weeks ?? [];
-  const tick = { fill: colors.mist, fontSize: 12 };
   return (
     <>
       {now.data !== null && now.data !== undefined && (
@@ -106,22 +104,21 @@ function DroughtPast({ place, region, colors }) {
           This week: {now.data < 0 ? 'no drought' : DROUGHT_LEVELS[now.data].label.toLowerCase()} at {place.name}.
         </p>
       )}
+      <DroughtScale level={now.data} />
       {history.loading && <p className="status">Loading weekly drought maps since 2000…</p>}
       {weeks.length > 0 && (
         <>
           <p className="aside">Share of {history.data.county} in drought each week since {weeks[0].date.slice(0, 4)}.</p>
           <div className="chart">
-            <ResponsiveContainer width="100%" height={200}>
-              <AreaChart data={weeks} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
-                <CartesianGrid stroke={colors.line} vertical={false} />
-                <XAxis dataKey="date" tick={tick} stroke={colors.line} tickFormatter={(d) => d.slice(0, 4)} minTickGap={40} />
-                <YAxis tick={tick} stroke={colors.line} domain={[0, 100]} unit="%" />
-                <Tooltip contentStyle={tipStyle(colors)} formatter={(v, name) => [`${Math.round(v)}%`, name]} />
-                {[1, 2, 3, 4].map((dm) => (
-                  <Area key={dm} dataKey={`d${dm}`} name={`${DROUGHT_LEVELS[dm].label} or worse`} stroke="none" fill={DROUGHT_LEVELS[dm].color} fillOpacity={0.85} isAnimationActive={false} />
-                ))}
-              </AreaChart>
-            </ResponsiveContainer>
+            <Chart
+              title={`Share of ${history.data.county} in drought each week since ${weeks[0].date.slice(0, 4)}`}
+              rows={weeks}
+              height={200}
+              colors={colors}
+              x={{ key: 'date', label: 'Week of', tick: (r) => r.date.slice(0, 4), format: (r) => r.date, minGap: 48 }}
+              y={{ min: 0, max: 100, unit: '%' }}
+              series={[1, 2, 3, 4].map((dm) => ({ key: `d${dm}`, label: `${DROUGHT_LEVELS[dm].label} or worse`, type: 'area', color: DROUGHT_LEVELS[dm].color, width: 0, opacity: 0.85, base: 0, format: (v) => `${Math.round(v)}%` }))}
+            />
           </div>
         </>
       )}
@@ -133,7 +130,6 @@ export default function WaterView({ place, units, colors, region, onOpenMap }) {
   const u = UNIT_SYSTEMS[units];
   const land = useAsync(() => getLandWater(place, units), [place.latitude, place.longitude, units]);
   const river = useAsync(() => getRiver(place).catch(() => null), [place.latitude, place.longitude]);
-  const tick = { fill: colors.mist, fontSize: 12 };
 
   if (land.error) return <ErrorNote error={land.error} what="soil and water data" />;
   if (!land.data) return <Loading>Measuring the water in the ground…</Loading>;
@@ -151,7 +147,17 @@ export default function WaterView({ place, units, colors, region, onOpenMap }) {
   const soilRows = land.data.hourly.time
     .map((t, i) => ({ t, top: land.data.hourly.soil_moisture_0_to_1cm[i], deep: land.data.hourly.soil_moisture_9_to_27cm[i] }))
     .filter((_, i) => i % 3 === 0);
+  const nowIndex = soilRows.findIndex((r) => r.t >= `${now}:00`);
   const flow = river.data ? riverStatus(river.data.daily, today) : null;
+  const riverRows = river.data
+    ? river.data.daily.time.map((d, i) => ({
+        d,
+        flow: river.data.daily.river_discharge[i],
+        lo: river.data.daily.river_discharge_min?.[i] ?? null,
+        hi: river.data.daily.river_discharge_max?.[i] ?? null,
+      }))
+    : [];
+  const todayIndex = riverRows.findIndex((r) => r.d >= today);
   const amount = (v) => `${round(v, digits)} ${u.precip}`;
 
   return (
@@ -164,17 +170,19 @@ export default function WaterView({ place, units, colors, region, onOpenMap }) {
           </p>
         )}
         <div className="chart">
-          <ResponsiveContainer width="100%" height={200}>
-            <ComposedChart data={soilRows} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-              <CartesianGrid stroke={colors.line} vertical={false} />
-              <XAxis dataKey="t" tick={tick} stroke={colors.line} tickFormatter={(t) => shortDate(t.slice(0, 10))} minTickGap={40} />
-              <YAxis tick={tick} stroke={colors.line} tickFormatter={(v) => `${Math.round(v * 100)}%`} />
-              <Tooltip contentStyle={tipStyle(colors)} labelFormatter={(t) => longDate(t.slice(0, 10))} formatter={(v, name) => [`${round(v * 100)}%`, name]} />
-              <ReferenceLine x={soilRows.find((r) => r.t >= `${now}:00`)?.t} stroke={colors.mist} strokeDasharray="3 3" label={{ value: 'now', fill: colors.mist, fontSize: 12 }} />
-              <Line dataKey="top" name="Topsoil (0–1 cm)" stroke={colors.ember} dot={false} strokeWidth={2} isAnimationActive={false} />
-              <Line dataKey="deep" name="Root zone (9–27 cm)" stroke={colors.rain} dot={false} strokeWidth={2} isAnimationActive={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <Chart
+            title="Soil moisture over the past weeks and the days ahead, topsoil and root zone"
+            rows={soilRows}
+            height={200}
+            colors={colors}
+            x={{ key: 't', label: 'Time', tick: (r) => shortDate(r.t.slice(0, 10)), format: (r) => `${longDate(r.t.slice(0, 10))}, ${r.t.slice(11, 16)}`, minGap: 64 }}
+            y={{ tick: (v) => `${Math.round(v * 100)}%` }}
+            series={[
+              { key: 'top', label: 'Topsoil (0–1 cm)', type: 'line', color: colors.ember, width: 2, format: (v) => `${round(v * 100)}%` },
+              { key: 'deep', label: 'Root zone (9–27 cm)', type: 'line', color: colors.rain, width: 2, format: (v) => `${round(v * 100)}%` },
+            ]}
+            refs={{ vLines: nowIndex >= 0 ? [{ x: nowIndex, color: colors.mist, dash: [3, 3], label: 'now' }] : [] }}
+          />
         </div>
         <p className="chart-key">
           <span className="key-swatch" style={{ background: colors.ember }} /> Topsoil
@@ -197,24 +205,19 @@ export default function WaterView({ place, units, colors, region, onOpenMap }) {
               . The highest forecast run reaches {round(flow.peak.value, 1)} m³/s around {longDate(flow.peak.date)}.
             </p>
             <div className="chart">
-              <ResponsiveContainer width="100%" height={180}>
-                <ComposedChart
-                  data={river.data.daily.time.map((d, i) => ({
-                    d,
-                    flow: river.data.daily.river_discharge[i],
-                    range: [river.data.daily.river_discharge_min?.[i], river.data.daily.river_discharge_max?.[i]],
-                  }))}
-                  margin={{ top: 8, right: 8, bottom: 0, left: -8 }}
-                >
-                  <CartesianGrid stroke={colors.line} vertical={false} />
-                  <XAxis dataKey="d" tick={tick} stroke={colors.line} tickFormatter={shortDate} minTickGap={40} />
-                  <YAxis tick={tick} stroke={colors.line} />
-                  <Tooltip contentStyle={tipStyle(colors)} formatter={(v, name) => [Array.isArray(v) ? `${round(v[0], 1)}–${round(v[1], 1)} m³/s` : `${round(v, 1)} m³/s`, name]} />
-                  <ReferenceLine x={today} stroke={colors.mist} strokeDasharray="3 3" />
-                  <Area dataKey="range" name="Forecast range" stroke="none" fill={colors.rain} fillOpacity={0.2} isAnimationActive={false} />
-                  <Line dataKey="flow" name="Flow" stroke={colors.rain} dot={false} strokeWidth={2} isAnimationActive={false} />
-                </ComposedChart>
-              </ResponsiveContainer>
+              <Chart
+                title="River flow, past and forecast, in cubic meters per second"
+                rows={riverRows}
+                height={180}
+                colors={colors}
+                x={{ key: 'd', label: 'Date', tick: (r) => shortDate(r.d), format: (r) => longDate(r.d), minGap: 64 }}
+                y={{ min: 0 }}
+                series={[
+                  { key: 'hi', lowKey: 'lo', label: 'Forecast range', type: 'band', color: colors.rain, opacity: 0.2, format: (v) => `${round(v, 1)} m³/s` },
+                  { key: 'flow', label: 'Flow', type: 'line', color: colors.rain, width: 2, format: (v) => `${round(v, 1)} m³/s` },
+                ]}
+                refs={{ vLines: todayIndex >= 0 ? [{ x: todayIndex, color: colors.mist, dash: [3, 3], label: 'today' }] : [] }}
+              />
             </div>
             <p className="aside">Global Flood Awareness System, 5 km grid; it follows the largest modeled river nearby. Not a flood warning service.</p>
           </>
