@@ -6,14 +6,14 @@ const link = (q) => new URL(`https://weatherwitch.app/?${q}`);
 describe('previewFor', () => {
   it('names the place and page', () => {
     const m = previewFor(link('name=Denver&admin1=Colorado&country=United+States&cc=US&lat=39.7392&lon=-104.9847&tab=forecast&units=metric'));
-    expect(m.title).toBe('Forecast for Denver, Colorado · Weather Witch');
+    expect(m.title).toBe('Future · Denver, Colorado — Weather Witch');
     expect(m.description).toContain('Denver, Colorado');
     expect(m.url).toBe('https://weatherwitch.app/?name=Denver&admin1=Colorado&country=United+States&cc=US&lat=39.7392&lon=-104.9847&tab=forecast&units=metric');
   });
 
-  it('uses the Present title for the default tab and old tab names', () => {
-    expect(previewFor(link('name=Oslo&lat=59.91&lon=10.75')).title).toBe('Oslo weather · Weather Witch');
-    expect(previewFor(link('name=Oslo&lat=59.91&lon=10.75&tab=fire')).title).toBe('Natural hazards near Oslo · Weather Witch');
+  it('uses the Now title for the default tab and old tab names', () => {
+    expect(previewFor(link('name=Oslo&lat=59.91&lon=10.75')).title).toBe('Now · Oslo — Weather Witch');
+    expect(previewFor(link('name=Oslo&lat=59.91&lon=10.75&tab=fire')).title).toBe('Disasters · Oslo — Weather Witch');
   });
 
   it('leaves links without a place alone', () => {
@@ -30,7 +30,7 @@ describe('previewFor', () => {
 
   it('drops markup characters from names', () => {
     const m = previewFor(link('name=%3C%2Ftitle%3E%3Cscript%3EBad%22&lat=1&lon=2'));
-    expect(m.title).toBe('/titlescriptBad weather · Weather Witch');
+    expect(m.title).toBe('Now · /titlescriptBad — Weather Witch');
     expect(m.url).not.toMatch(/%3C|%3E|%22/);
   });
 });
