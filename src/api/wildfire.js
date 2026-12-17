@@ -1,7 +1,7 @@
 // Active wildfire incidents (US) and the weather at each fire.
-import { getJSON } from './http.js';
 import { om, OM_URL } from '../data/providers/openMeteo';
-import { SOURCES, UNIT_SYSTEMS } from '../config.js';
+import { getIncidentsNear } from '../data/providers/fires';
+import { UNIT_SYSTEMS } from '../config.js';
 import { haversineKm } from '../lib/geo.js';
 
 const MINUTE = 60 * 1000;
@@ -33,22 +33,7 @@ export function readIncident(feature) {
 
 /** Wildfires (not prescribed burns) within radiusKm, nearest first. */
 export async function getActiveIncidents(place, radiusKm = 250) {
-  const deg = radiusKm / 100;
-  const data = await getJSON(
-    SOURCES.fireIncidents,
-    {
-      where: '1=1',
-      geometry: `${place.longitude - deg * 1.3},${place.latitude - deg},${place.longitude + deg * 1.3},${place.latitude + deg}`,
-      geometryType: 'esriGeometryEnvelope',
-      inSR: 4326,
-      spatialRel: 'esriSpatialRelIntersects',
-      outFields: '*',
-      outSR: 4326,
-      resultRecordCount: 500,
-      f: 'geojson',
-    },
-    { ttl: 10 * MINUTE }
-  );
+  const data = await getIncidentsNear(place, radiusKm);
   return (data.features ?? [])
     .map(readIncident)
     .filter((f) => Number.isFinite(f.latitude) && (!f.type || f.type === 'WF'))

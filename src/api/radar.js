@@ -1,13 +1,8 @@
-import { getJSON } from './http.js';
-import { SOURCES } from '../config.js';
+// Radar frames for the current (Leaflet) map: RainViewer, zoom 7 at most.
+// The adapter in src/data/providers/radar.ts also has IEM NEXRAD + HRRR
+// frames for the US, which the MapLibre map uses.
+import { getRainViewerFrames } from '../data/providers/radar';
 
-// RainViewer global radar mosaic. Check their current free-tier terms and
-// zoom limits before launch; tiles are requested at zoom 7 or lower here.
 export async function getRadarFrames() {
-  const data = await getJSON(SOURCES.rainviewer, {}, { ttl: 5 * 60 * 1000 });
-  return (data.radar?.past ?? []).map((frame) => ({
-    kind: 'radar',
-    time: frame.time,
-    url: `${data.host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`,
-  }));
+  return (await getRainViewerFrames()).map((f) => ({ kind: 'radar', time: f.time, url: f.url }));
 }

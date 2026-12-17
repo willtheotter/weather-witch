@@ -1,30 +1,10 @@
 // Historical overlays: past fire perimeters, hurricane tracks, drought timeline.
 import { getJSON } from './http.js';
-import { BACKEND, SOURCES } from '../config.js';
+import { BACKEND } from '../config.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** WFIGS perimeters (US, mainly 2021 onward plus certified older fires) near a place. */
-export function getFireHistory(place, degrees = 1.5) {
-  const { latitude: lat, longitude: lon } = place;
-  return getJSON(
-    SOURCES.firePerimeterHistory,
-    {
-      where: '1=1',
-      geometry: `${lon - degrees},${lat - degrees},${lon + degrees},${lat + degrees}`,
-      geometryType: 'esriGeometryEnvelope',
-      inSR: 4326,
-      spatialRel: 'esriSpatialRelIntersects',
-      outFields: '*',
-      outSR: 4326,
-      geometryPrecision: 3,
-      maxAllowableOffset: 0.004,
-      resultRecordCount: 2000,
-      f: 'geojson',
-    },
-    { ttl: DAY, timeout: 45000 }
-  );
-}
+export { getFireHistory } from '../data/providers/fires';
 
 export function fireYear(props = {}) {
   const raw =
