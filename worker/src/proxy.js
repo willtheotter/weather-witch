@@ -11,7 +11,11 @@ const HOSTS = {
   'ensemble-api': 3 * 3600, // ensembles update a few times a day
   'marine-api': 3600,
   'flood-api': 6 * 3600,
+  'climate-api': 30 * 24 * 3600, // CMIP6 projections never change
 };
+
+// Paths on a host that change far less often than the host's default.
+const PATH_TTL = { '/v1/elevation': 30 * 24 * 3600 };
 
 // Snap the end of long climate-record requests to the previous Sunday so the
 // cache key changes weekly, not daily.
@@ -27,8 +31,8 @@ function snapLongArchive(params) {
 export async function handleProxy(request, env, ctx) {
   const url = new URL(request.url);
   const [, , host, ...rest] = url.pathname.split('/');
-  const ttl = HOSTS[host];
-  if (!ttl) throw httpError(404, 'Unknown data source');
+  const ttl = PATH_TTL[`/${rest.join('/')}`] ?? HOSTS[host];
+  if (!HOSTS[host]) throw httpError(404, 'Unknown data source');
 
   const params = new URLSearchParams(url.search);
   params.delete('apikey');

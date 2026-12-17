@@ -2,10 +2,9 @@
 // downscaled and bias-corrected against ERA5). Two models, so the page shows a
 // range rather than one model's answer. One large request per place, cached
 // for a month on this device.
-import { getJSON } from './http.js';
+import { om, OM_URL } from '../data/providers/openMeteo';
 import { fosbergIndex } from '../lib/fireWeather.js';
 
-const CLIMATE = 'https://climate-api.open-meteo.com/v1/climate';
 export const PROJECTION_MODELS = [
   { id: 'MRI_AGCM3_2_S', label: 'MRI-AGCM3-2-S', from: 'Japan Meteorological Research Institute, 20 km' },
   { id: 'EC_Earth3P_HR', label: 'EC-Earth3P-HR', from: 'EC-Earth consortium, Europe, 29 km' },
@@ -15,8 +14,8 @@ export const FUTURE = [2031, 2050];
 const VARIABLES = ['temperature_2m_max', 'temperature_2m_min', 'precipitation_sum', 'relative_humidity_2m_min', 'wind_speed_10m_max'];
 
 export function getProjection(place) {
-  return getJSON(
-    CLIMATE,
+  return om.climate.get(
+    OM_URL.climate,
     {
       latitude: place.latitude.toFixed(2),
       longitude: place.longitude.toFixed(2),

@@ -1,5 +1,6 @@
 // Active wildfire incidents (US) and the weather at each fire.
 import { getJSON } from './http.js';
+import { om, OM_URL } from '../data/providers/openMeteo';
 import { SOURCES, UNIT_SYSTEMS } from '../config.js';
 import { haversineKm } from '../lib/geo.js';
 
@@ -59,8 +60,8 @@ export async function getActiveIncidents(place, radiusKm = 250) {
 /** Next 24 hours of wind, humidity and temperature at each fire (one request). */
 export async function getFireWeather(points, unitSystem) {
   if (!points.length) return [];
-  const data = await getJSON(
-    SOURCES.forecast,
+  const data = await om.forecast.get(
+    OM_URL.forecast,
     {
       latitude: points.map((p) => p.latitude.toFixed(3)),
       longitude: points.map((p) => p.longitude.toFixed(3)),
@@ -76,8 +77,8 @@ export async function getFireWeather(points, unitSystem) {
 
 /** Hourly smoke (PM2.5) and AQI forecast for the next 4 days. */
 export function getSmokeForecast(place) {
-  return getJSON(
-    SOURCES.airQuality,
+  return om.air.get(
+    OM_URL.air,
     {
       latitude: place.latitude.toFixed(2),
       longitude: place.longitude.toFixed(2),

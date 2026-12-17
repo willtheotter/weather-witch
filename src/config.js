@@ -19,6 +19,8 @@ export const SOURCES = {
   ensemble: openMeteo('ensemble-api', '/v1/ensemble'),
   marine: openMeteo('marine-api', '/v1/marine'),
   flood: openMeteo('flood-api', '/v1/flood'),
+  climate: openMeteo('climate-api', '/v1/climate'),
+  elevation: openMeteo('api', '/v1/elevation'),
   nwsAlerts: 'https://api.weather.gov/alerts/active',
   rainviewer: 'https://api.rainviewer.com/public/weather-maps.json',
   drought:

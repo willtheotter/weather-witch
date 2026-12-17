@@ -1,15 +1,13 @@
 // Point-sampled forecast grids drawn by SampledGridLayer: fire danger (computed
 // here from temperature, humidity and wind) and ocean conditions.
-import { getJSON } from './http.js';
-import { SOURCES } from '../config.js';
+import { om, OM_URL } from '../data/providers/openMeteo';
 
-const MARINE = 'https://marine-api.open-meteo.com/v1/marine';
 const HOURS = 24;
 const TTL = { ttl: 30 * 60 * 1000 };
 
-async function fetchPoints(url, points, hourly, extra = {}) {
-  const data = await getJSON(
-    url,
+async function fetchPoints(kind, points, hourly, extra = {}) {
+  const data = await om[kind].get(
+    OM_URL[kind],
     {
       latitude: points.map((p) => p.lat.toFixed(2)),
       longitude: points.map((p) => p.lon.toFixed(2)),
@@ -61,7 +59,7 @@ export const SAMPLED = {
   fireDanger: {
     label: 'fire danger',
     async load(points) {
-      const rows = await fetchPoints(SOURCES.forecast, points, ['temperature_2m', 'relative_humidity_2m', 'wind_speed_10m'], {
+      const rows = await fetchPoints('forecast', points, ['temperature_2m', 'relative_humidity_2m', 'wind_speed_10m'], {
         temperature_unit: 'fahrenheit',
         wind_speed_unit: 'mph',
       });
@@ -79,7 +77,7 @@ export const SAMPLED = {
   sst: {
     label: 'sea surface temperature',
     async load(points) {
-      const rows = await fetchPoints(MARINE, points, ['sea_surface_temperature']);
+      const rows = await fetchPoints('marine', points, ['sea_surface_temperature']);
       return series(rows, (h, i) => at(h, 'sea_surface_temperature', i));
     },
     // Celsius; labels convert.
@@ -99,7 +97,7 @@ export const SAMPLED = {
   waves: {
     label: 'wave height',
     async load(points) {
-      const rows = await fetchPoints(MARINE, points, ['wave_height']);
+      const rows = await fetchPoints('marine', points, ['wave_height']);
       return series(rows, (h, i) => at(h, 'wave_height', i));
     },
     // Meters; labels convert.

@@ -1,9 +1,8 @@
 // Ground elevation in a ring around a place: 8 directions at two distances.
 // The region profile and the nearby-places strip both use it, and they make
 // the identical request, so the second one comes from the cache.
-import { getJSON } from './http.js';
+import { om, OM_URL } from '../data/providers/openMeteo';
 
-const ELEVATION = 'https://api.open-meteo.com/v1/elevation';
 const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const RADII_KM = [20, 45];
 
@@ -28,8 +27,8 @@ export async function sampleRing(place) {
       points.push({ dir, km, latitude: Number(la.toFixed(3)), longitude: Number(lo.toFixed(3)) });
     });
   }
-  const data = await getJSON(
-    ELEVATION,
+  const data = await om.forecast.get(
+    OM_URL.elevation,
     { latitude: points.map((p) => p.latitude), longitude: points.map((p) => p.longitude) },
     { ttl: 7 * 24 * 60 * 60 * 1000 }
   );

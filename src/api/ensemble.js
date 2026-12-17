@@ -1,7 +1,7 @@
 // Ensemble forecasts: every member of the ECMWF ensemble, so the app can
 // show ranges and real probabilities instead of a single number.
-import { getJSON } from './http.js';
-import { ENSEMBLE_MODEL, SOURCES, UNIT_SYSTEMS } from '../config.js';
+import { om, OM_URL } from '../data/providers/openMeteo';
+import { ENSEMBLE_MODEL, UNIT_SYSTEMS } from '../config.js';
 import { hourlyMembersToDaily } from '../lib/ensemble.js';
 
 const HOUR = 60 * 60 * 1000;
@@ -18,8 +18,8 @@ export async function getEnsembleDaily(place, unitSystem) {
     ...UNIT_SYSTEMS[unitSystem].params,
   };
   try {
-    const data = await getJSON(
-      SOURCES.ensemble,
+    const data = await om.ensemble.get(
+      OM_URL.ensemble,
       { ...common, daily: ['temperature_2m_max', 'temperature_2m_min', 'precipitation_sum'] },
       { ttl: 3 * HOUR, timeout: 30000 }
     );
@@ -27,8 +27,8 @@ export async function getEnsembleDaily(place, unitSystem) {
   } catch {
     // Fall through to hourly data and aggregate ourselves.
   }
-  const hourly = await getJSON(
-    SOURCES.ensemble,
+  const hourly = await om.ensemble.get(
+    OM_URL.ensemble,
     { ...common, hourly: ['temperature_2m', 'precipitation'] },
     { ttl: 3 * HOUR, timeout: 30000 }
   );
@@ -37,8 +37,8 @@ export async function getEnsembleDaily(place, unitSystem) {
 
 /** Hourly wind and humidity members (mph, %) for the Santa Ana outlook. */
 export function getEnsembleWind(place) {
-  return getJSON(
-    SOURCES.ensemble,
+  return om.ensemble.get(
+    OM_URL.ensemble,
     {
       latitude: coord(place.latitude),
       longitude: coord(place.longitude),

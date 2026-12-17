@@ -1,6 +1,6 @@
 // Everything the point inspector shows for one clicked spot.
-import { getJSON } from './http.js';
-import { SOURCES, UNIT_SYSTEMS } from '../config.js';
+import { om, OM_URL } from '../data/providers/openMeteo';
+import { UNIT_SYSTEMS } from '../config.js';
 import { getDroughtMap } from './drought.js';
 import { getActiveIncidents } from './wildfire.js';
 import { getReservoirs, getRiverGauges, getSnowpack } from './water.js';
@@ -11,8 +11,8 @@ import { metersToUserSnow } from '../lib/units.js';
 import { haversineKm } from '../lib/geo.js';
 
 export function getPointConditions(lat, lon, units) {
-  return getJSON(
-    SOURCES.forecast,
+  return om.forecast.get(
+    OM_URL.forecast,
     {
       latitude: lat.toFixed(3),
       longitude: lon.toFixed(3),
@@ -109,8 +109,8 @@ export async function getLayerValue(layer, lat, lon, { units, imperial, oceanVar
     return { label: oceanVar === 'sst' ? 'Sea surface' : 'Waves', value: SAMPLED[oceanVar].describe(v, imperial).replace(/^(Sea surface|Waves) /, '') };
   }
   if (layer === 'smoke') {
-    const data = await getJSON(
-      SOURCES.airQuality,
+    const data = await om.air.get(
+      OM_URL.air,
       { latitude: lat.toFixed(3), longitude: lon.toFixed(3), current: ['pm2_5', 'us_aqi'], timezone: 'auto' },
       { ttl: 15 * 60 * 1000 }
     );
@@ -119,8 +119,8 @@ export async function getLayerValue(layer, lat, lon, { units, imperial, oceanVar
     return { label: 'Smoke (PM2.5)', value: `${Math.round(c.pm2_5)} µg/m³${Number.isFinite(c.us_aqi) ? `, AQI ${Math.round(c.us_aqi)}` : ''} (modeled)` };
   }
   if (layer === 'snow') {
-    const data = await getJSON(
-      SOURCES.forecast,
+    const data = await om.forecast.get(
+      OM_URL.forecast,
       { latitude: lat.toFixed(3), longitude: lon.toFixed(3), current: ['snow_depth'], timezone: 'auto' },
       { ttl: 30 * 60 * 1000 }
     );
@@ -167,8 +167,8 @@ export async function quakesNear(lat, lon) {
 
 /** Modeled air quality right now (works everywhere, unlike ground monitors). */
 export async function modeledAir(lat, lon) {
-  const data = await getJSON(
-    SOURCES.airQuality,
+  const data = await om.air.get(
+    OM_URL.air,
     { latitude: lat.toFixed(3), longitude: lon.toFixed(3), current: ['us_aqi', 'pm2_5'], timezone: 'auto' },
     { ttl: 15 * 60 * 1000 }
   );
