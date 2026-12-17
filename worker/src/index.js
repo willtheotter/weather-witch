@@ -17,6 +17,7 @@ import { handleDisasterHistory } from './disasterHistory.js';
 import { handleFeedback } from './feedback.js';
 import { handleAlerts } from './nws.js';
 import { handleRecords, runRecordsBackfill } from './records.js';
+import { handleDrought } from './drought.js';
 
 const ROUTES = {
   '/co2': handleCo2,
@@ -34,6 +35,7 @@ const ROUTES = {
   '/feedback': handleFeedback,
   '/alerts': handleAlerts,
   '/records': handleRecords,
+  '/drought': handleDrought,
 };
 
 async function route(request, env, ctx) {

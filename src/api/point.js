@@ -1,7 +1,7 @@
 // Everything the point inspector shows for one clicked spot.
 import { om, OM_URL } from '../data/providers/openMeteo';
 import { UNIT_SYSTEMS } from '../config.js';
-import { getDroughtMap } from './drought.js';
+import { droughtLevelAt, getDroughtMap } from '../data/providers/drought';
 import { getActiveIncidents } from './wildfire.js';
 import { getReservoirs, getRiverGauges, getSnowpack } from './water.js';
 import { getQuakes } from './quakes.js';
@@ -37,38 +37,10 @@ export function getPointConditions(lat, lon, units) {
 
 const inUS = (lat, lon) => lat > 17 && lat < 72 && lon > -180 && lon < -64;
 
-function inRing(x, y, ring) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-function inPolygon(x, y, rings) {
-  if (!rings?.length || !inRing(x, y, rings[0])) return false;
-  for (let k = 1; k < rings.length; k++) if (inRing(x, y, rings[k])) return false; // holes
-  return true;
-}
-
-export function pointInGeometry(x, y, g) {
-  if (g?.type === 'Polygon') return inPolygon(x, y, g.coordinates);
-  if (g?.type === 'MultiPolygon') return g.coordinates.some((p) => inPolygon(x, y, p));
-  return false;
-}
-
 /** Worst US Drought Monitor class (0–4) at the point, -1 for none, null outside the US. */
 export async function droughtAt(lat, lon) {
   if (!inUS(lat, lon)) return null;
-  const map = await getDroughtMap();
-  let worst = -1;
-  for (const f of map?.features ?? []) {
-    const dm = Number(f.properties?.DM);
-    if (dm > worst && pointInGeometry(lon, lat, f.geometry)) worst = dm;
-  }
-  return worst;
+  return droughtLevelAt(await getDroughtMap(), lat, lon);
 }
 
 export async function nearestFire(lat, lon) {
