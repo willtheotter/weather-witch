@@ -545,14 +545,6 @@ main {
   margin-bottom: 1rem;
 }
 
-.map {
-  position: relative;
-  height: min(70vh, 38rem);
-  border-radius: 0.75rem;
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-
 .grid-canvas {
   position: absolute;
   inset: 0;
@@ -567,19 +559,6 @@ main {
   z-index: 450;
   pointer-events: none;
   transition: opacity 0.2s;
-}
-
-.leaflet-container {
-  font-family: var(--body);
-}
-
-.leaflet-control-attribution {
-  background: color-mix(in srgb, var(--night) 85%, transparent) !important;
-  color: var(--mist);
-}
-
-.leaflet-control-attribution a {
-  color: var(--moonlight);
 }
 
 .map-panel {
@@ -1313,10 +1292,6 @@ main {
   margin: 1.25rem 0 1rem;
 }
 
-.map-short {
-  height: min(55vh, 28rem);
-}
-
 .replay .segmented {
   margin-bottom: 0.75rem;
 }
@@ -1877,7 +1852,6 @@ main {
   padding-left: 1.2rem;
   line-height: 2;
 }
-
 
 /* Live sky mode: the scene shows through, and content sits on a frosted sheet. */
 

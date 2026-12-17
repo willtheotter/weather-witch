@@ -48,13 +48,6 @@
   margin-bottom: 0.75rem;
 }
 
-.map-probe {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
-}
-
 /* Reservoir legend key: a ring with a filled core, like the map markers. */
 .key-ring {
   display: inline-block;
@@ -67,22 +60,12 @@
   background: radial-gradient(circle, var(--ring) 0 38%, transparent 40%);
 }
 
-.leaflet-tooltip strong {
-  font-weight: 600;
-}
-
 /* Full screen: map fills whatever the toolbar and panel leave. */
 .maps.is-fullscreen {
   display: flex;
   flex-direction: column;
   padding: 1rem;
   overflow: auto;
-}
-
-.maps.is-fullscreen .map {
-  flex: 1 1 auto;
-  min-height: 60vh;
-  height: auto;
 }
 
 @media (max-width: 560px) {
@@ -111,17 +94,6 @@
 /* The map, its overlays and the details sheet share one positioned box. */
 .map-stage {
   position: relative;
-}
-
-.map-3d {
-  overflow: hidden;
-}
-
-.map-loading {
-  display: grid;
-  place-items: center;
-  font-size: 0.9rem;
-  opacity: 0.8;
 }
 
 /* Swipe comparison divider. */
@@ -253,9 +225,7 @@
 }
 
 @media (max-width: 700px) {
-  .map-stage .leaflet-bottom {
-    bottom: 2.75rem;
-  }
+  
 
   .map-sheet {
     position: absolute;
@@ -370,11 +340,6 @@
   cursor: pointer;
 }
 
-/* The smoothed forecast grids (fire danger, ocean). */
-.leaflet-image-layer.sampled-grid {
-  image-rendering: auto;
-}
-
 /* ---------- Toolbar: controls that match the layer pills ---------- */
 .map-toolbar select,
 .tool-button {
@@ -460,46 +425,6 @@
   }
 }
 
-/* ---------- "You are here" marker ---------- */
-.place-pin {
-  position: relative;
-}
-
-.place-pin-dot,
-.place-pin-pulse {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  border-radius: 50%;
-}
-
-.place-pin-dot {
-  width: 12px;
-  height: 12px;
-  background: var(--ww-ember, #e8743a);
-  border: 2px solid #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-}
-
-.place-pin-pulse {
-  width: 24px;
-  height: 24px;
-  background: var(--ww-ember, #e8743a);
-  opacity: 0.35;
-  animation: place-pulse 2.4s ease-out infinite;
-}
-
-@keyframes place-pulse {
-  0% {
-    transform: scale(0.5);
-    opacity: 0.5;
-  }
-  100% {
-    transform: scale(1.8);
-    opacity: 0;
-  }
-}
-
 /* ---------- Floating legend ---------- */
 .map-legend {
   position: absolute;
@@ -552,41 +477,10 @@
   margin: 0;
 }
 
-/* ---------- Cluster bubbles ---------- */
-.leaflet-tooltip.cluster-count {
-  background: none;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-  font-weight: 700;
-  font-size: 0.75rem;
-  color: #1c2433;
-  text-shadow: 0 0 3px rgba(255, 255, 255, 0.9);
-}
-
-.leaflet-tooltip.cluster-count::before {
-  display: none;
-}
-
 /* ---------- Small polish ---------- */
 .inspector-head h3 {
   font-family: inherit;
   font-variant-numeric: tabular-nums lining-nums;
-}
-
-.is-loading {
-  width: 12rem;
-  border-radius: 0.3rem;
-  color: transparent;
-  background: linear-gradient(90deg, rgba(127, 127, 127, 0.12) 25%, rgba(127, 127, 127, 0.25) 50%, rgba(127, 127, 127, 0.12) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.2s linear infinite;
-}
-
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
-  }
 }
 
 @media (max-width: 700px) {
@@ -596,13 +490,6 @@
 
   .tool-button {
     padding: 0.4rem 0.6rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .place-pin-pulse,
-  .is-loading {
-    animation: none;
   }
 }
 
@@ -619,191 +506,6 @@
   background: rgba(127, 127, 127, 0.12);
   font-size: 0.8rem;
   white-space: pre-wrap;
-}
-
-/* ======================================================================
-   Visual polish, round 3
-   ====================================================================== */
-
-/* ---------- Leaflet's own parts, restyled to match ---------- */
-.maps .leaflet-control-zoom {
-  border: 0;
-  border-radius: 0.75rem;
-  overflow: hidden;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
-}
-
-.maps .leaflet-control-zoom a {
-  width: 2.1rem;
-  height: 2.1rem;
-  line-height: 2.1rem;
-  font-size: 1.1rem;
-  color: #1c2433;
-  background: color-mix(in srgb, var(--ww-surface, #ffffff) 92%, transparent);
-  backdrop-filter: blur(6px);
-  border-bottom-color: rgba(0, 0, 0, 0.08);
-}
-
-.maps .leaflet-control-zoom a:hover {
-  background: var(--ww-surface, #ffffff);
-}
-
-.maps .leaflet-tooltip {
-  padding: 0.45rem 0.65rem;
-  border: 0;
-  border-radius: 0.55rem;
-  background: rgba(24, 30, 44, 0.92);
-  color: #f3f4f8;
-  font: inherit;
-  font-size: 0.82rem;
-  line-height: 1.35;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
-}
-
-.maps .leaflet-tooltip-top::before {
-  border-top-color: rgba(24, 30, 44, 0.92);
-}
-.maps .leaflet-tooltip-bottom::before {
-  border-bottom-color: rgba(24, 30, 44, 0.92);
-}
-.maps .leaflet-tooltip-left::before {
-  border-left-color: rgba(24, 30, 44, 0.92);
-}
-.maps .leaflet-tooltip-right::before {
-  border-right-color: rgba(24, 30, 44, 0.92);
-}
-
-.maps .leaflet-control-attribution {
-  border-radius: 0.4rem 0 0 0;
-  background: color-mix(in srgb, var(--ww-surface, #ffffff) 70%, transparent);
-  font-size: 0.68rem;
-  opacity: 0.75;
-}
-
-.maps .leaflet-control-attribution:hover {
-  opacity: 1;
-}
-
-.maps .leaflet-control-scale-line {
-  border-radius: 0 0 0.25rem 0.25rem;
-  background: color-mix(in srgb, var(--ww-surface, #ffffff) 70%, transparent);
-}
-
-/* ---------- Layer change: fade the weather in ---------- */
-.leaflet-weather-pane.ww-fade {
-  animation: ww-fade-in 0.3s ease-out;
-}
-
-@keyframes ww-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-/* Radar frames (and other tile animations) crossfade instead of flipping. */
-.leaflet-weather-pane .leaflet-layer {
-  transition: opacity 0.35s ease;
-}
-
-/* Wind particles: more contrast so they don't vanish over gray land. */
-.maps[data-layer='wind'] .leaflet-weather-pane canvas,
-.maps[data-layer='wind'] .leaflet-overlay-pane canvas {
-  filter: saturate(1.8) contrast(1.35) brightness(0.92);
-}
-
-/* ---------- Alerts: warnings pulse ---------- */
-.alert-warning {
-  animation: alert-pulse 2.2s ease-in-out infinite;
-}
-
-@keyframes alert-pulse {
-  50% {
-    stroke-width: 4px;
-    stroke-opacity: 0.55;
-  }
-}
-
-/* ---------- Fires: moving wind arrow and breathing glow ---------- */
-.spread-arrow-shaft {
-  animation: arrow-flow 0.9s linear infinite;
-}
-
-@keyframes arrow-flow {
-  to {
-    stroke-dashoffset: -18;
-  }
-}
-
-.fire-glow span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 120, 50, 0.55) 0%, rgba(255, 90, 40, 0.18) 45%, transparent 70%);
-  animation: fire-breathe 3s ease-in-out infinite;
-}
-
-@keyframes fire-breathe {
-  50% {
-    transform: scale(1.15);
-    opacity: 0.7;
-  }
-}
-
-/* ---------- Earthquakes: ripple on quakes from the past hour ---------- */
-.quake-ripple span {
-  position: absolute;
-  inset: 0;
-  border: 2px solid #e0302b;
-  border-radius: 50%;
-  animation: quake-ripple 2.4s ease-out infinite;
-}
-
-.quake-ripple span:last-child {
-  animation-delay: 1.2s;
-}
-
-@keyframes quake-ripple {
-  from {
-    transform: scale(0.2);
-    opacity: 0.9;
-  }
-  to {
-    transform: scale(1);
-    opacity: 0;
-  }
-}
-
-/* ---------- The selected marker ---------- */
-.selection-halo span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  border: 3px solid #ffffff;
-  box-shadow: 0 0 0 2px rgba(28, 36, 51, 0.35), 0 0 14px rgba(255, 255, 255, 0.8);
-  animation: halo-pulse 1.8s ease-in-out infinite;
-}
-
-@keyframes halo-pulse {
-  50% {
-    transform: scale(1.18);
-    opacity: 0.6;
-  }
-}
-
-/* ---------- City temperature labels ---------- */
-.city-temp span {
-  display: inline-block;
-  transform: translate(-50%, -50%);
-  padding: 0.05rem 0.4rem;
-  border-radius: 999px;
-  background: rgba(24, 30, 44, 0.78);
-  color: #ffffff;
-  font-size: 0.75rem;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
 /* ---------- Chart: stat cards ---------- */
@@ -839,48 +541,6 @@
 .stat-card span {
   font-size: 0.78rem;
   opacity: 0.75;
-}
-
-/* ---------- Rain: where radar ends and the forecast starts ---------- */
-.timeline-split {
-  position: relative;
-  display: flex;
-  height: 1.1rem;
-  margin: 0.25rem 0 0.75rem;
-  font-size: 0.7rem;
-  line-height: 1.1rem;
-  border-radius: 0.3rem;
-  overflow: hidden;
-}
-
-.timeline-split-radar {
-  flex: none;
-  padding-left: 0.4rem;
-  background: color-mix(in srgb, #4fa7c9 30%, transparent);
-}
-
-.timeline-split-forecast {
-  flex: 1;
-  padding-left: 0.4rem;
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, #4fa7c9 15%, transparent) 0 6px, transparent 6px 12px);
-}
-
-.timeline-split-now,
-.timeline-split-thumb {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-}
-
-.timeline-split-now {
-  background: currentColor;
-  opacity: 0.6;
-}
-
-.timeline-split-thumb {
-  width: 3px;
-  background: var(--ww-ember, #e8743a);
 }
 
 /* ---------- Keyboard shortcut list ---------- */
@@ -958,21 +618,6 @@
 
   .stat-card strong {
     font-size: 1.2rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .alert-warning,
-  .spread-arrow-shaft,
-  .fire-glow span,
-  .quake-ripple span,
-  .selection-halo span,
-  .leaflet-weather-pane.ww-fade {
-    animation: none;
-  }
-
-  .leaflet-weather-pane .leaflet-layer {
-    transition: none;
   }
 }
 

@@ -2,13 +2,13 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // Big libraries get their own files, so a deploy that only changes app code
-// doesn't make returning visitors download React, Leaflet or Recharts again.
+// doesn't make returning visitors download React, MapLibre or Recharts again.
 // Higher priority wins: React is claimed first, so it never ends up inside a
 // library chunk that happens to import it (which would make every page
 // download that library along with React).
 const VENDOR_CHUNKS = [
   { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 40 },
-  { name: 'map', test: /[\\/]node_modules[\\/](leaflet|react-leaflet|@react-leaflet)[\\/].*\.js$/, priority: 30 },
+  { name: 'map', test: /[\\/]node_modules[\\/]maplibre-gl[\\/].*\.mjs$/, priority: 30 },
   { name: 'charts', test: /[\\/]node_modules[\\/](recharts|d3-[^/\\]+|victory-vendor|recharts-scale|decimal\.js-light)[\\/]/, priority: 20 },
 ];
 
@@ -16,7 +16,7 @@ export default defineConfig({
   plugins: [react()],
   optimizeDeps: {
     // MapLibre 6 loads a separate worker file that Vite's dev pre-bundler
-    // doesn't copy, which breaks the 3D view under `npm run dev`. Serving it
+    // doesn't copy, which breaks the map under `npm run dev`. Serving it
     // as-is fixes that. Production builds aren't affected either way.
     exclude: ['maplibre-gl'],
   },

@@ -111,8 +111,6 @@ export default function GLMap({ center, zoom = 6, minZoom = 1, maxZoom = 16, bas
     });
     setMap(m);
     onMap?.(m);
-    // TEMP while the rebuild is behind its test flag: inspect from the console.
-    if (localStorage.getItem('ww.gl') === '1') window[follow ? '__wwCompare' : '__wwMap'] = m;
     return () => m.remove();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
