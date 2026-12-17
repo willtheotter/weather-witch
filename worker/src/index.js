@@ -14,6 +14,7 @@ import { runAlertWatch } from './alertWatch.js';
 import { handleMaps } from './maps.js';
 import { handleTropical } from './tropical.js';
 import { handleDisasterHistory } from './disasterHistory.js';
+import { handleFeedback } from './feedback.js';
 
 const ROUTES = {
   '/co2': handleCo2,
@@ -28,6 +29,7 @@ const ROUTES = {
   '/verification': handleVerification,
   '/alerts/history': handleAlertHistory,
   '/disasters/history': handleDisasterHistory,
+  '/feedback': handleFeedback,
 };
 
 async function route(request, env, ctx) {

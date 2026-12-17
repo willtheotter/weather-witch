@@ -113,6 +113,13 @@ It provides:
 - `GET /tracks/near`: hurricane tracks from IBTrACS.
 - `GET /co2`: monthly CO₂ at Mauna Loa (NOAA GML), cached daily.
 - The proxy also covers Open-Meteo's marine and flood (river) APIs.
+- `POST /feedback`: messages from the About page's feedback form, stored in `weather_feedback`
+  (migration 0004). No IP addresses are kept; a day-salted hash limits each sender to 5 an hour, and a
+  hidden field catches bots. Read the latest with:
+
+  ```bash
+  npx wrangler d1 execute lightmeup-db --remote --command "SELECT created_at, topic, message, contact FROM weather_feedback ORDER BY id DESC LIMIT 50"
+  ```
 
 ### Set it up
 

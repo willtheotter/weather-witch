@@ -5,6 +5,21 @@ import { BACKEND } from '../config.js';
 
 export const hasBackend = Boolean(BACKEND);
 
+/** Sends a message from the About page's feedback form. */
+export async function sendFeedback({ topic, message, contact, website }) {
+  if (!BACKEND) throw new Error('Feedback isn’t available in this build.');
+  // One attempt, no retries, so a message is never sent twice; the server's
+  // own wording ("Please write a message") is passed on to the form.
+  const res = await fetch(`${BACKEND}/feedback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic, message, contact, website }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error && res.status < 500 ? data.error : 'Something went wrong. Please try again later.');
+  return data;
+}
+
 export async function getAIReading(facts) {
   if (!BACKEND) return null;
   return sendJSON(`${BACKEND}/reading`, { body: facts });

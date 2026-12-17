@@ -1,4 +1,5 @@
 import { SOURCE_GROUPS } from '../data/sources.js';
+import FeedbackForm from '../components/FeedbackForm.jsx';
 
 /**
  * About & Sources: what Weather Witch is, what it keeps, how it's built to
@@ -32,6 +33,7 @@ export default function AboutSection() {
             If you turn on notifications, your browser’s notification address and your places are stored so alerts can be
             sent. Turning them off deletes both.
           </li>
+          <li>If you send feedback, the message, its topic and any reply email you add are kept so we can read them.</li>
           <li>There are no ads, trackers or analytics.</li>
         </ul>
       </section>
@@ -46,6 +48,12 @@ export default function AboutSection() {
           <li>Animation stops if your device asks for reduced motion, and pages don’t jump while they load.</li>
           <li>Temperatures, wind and rain switch between US and metric units with the °F / °C button.</li>
         </ul>
+      </section>
+
+      <section aria-labelledby="about-feedback">
+        <h2 id="about-feedback">Feedback</h2>
+        <p>Found something wrong, or have an idea? Tell us.</p>
+        <FeedbackForm />
       </section>
 
       <section aria-labelledby="about-sources">
