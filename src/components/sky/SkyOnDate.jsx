@@ -4,6 +4,7 @@ import { usePersistentState } from '../../hooks/usePersistentState.js';
 import { KIND_GLYPH, clock, longDay } from './skyFormat.js';
 import { zodiacNow } from '../../lib/zodiac.js';
 import { ZodiacTable } from './StarSigns.jsx';
+import MoonDot from '../icons/MoonDot.jsx';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -56,7 +57,7 @@ export default function SkyOnDate({ place, forecast }) {
         <div className="sky-reading">
           <div className="sky-moon">
             <span className="sky-moon-glyph" aria-hidden="true">
-              {sky.moon.glyph}
+              <MoonDot angle={sky.moon.angle} size={36} south={place.latitude < 0} />
             </span>
             <div>
               <strong>{longDay(noonAt(date, offset), tz)}</strong>

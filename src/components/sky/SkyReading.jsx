@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { tonight, direction } from '../../lib/sky.js';
 import { clock, localHour } from './skyFormat.js';
+import MoonDot from '../icons/MoonDot.jsx';
 
 /** How clear tonight looks from the forecast, for the dark hours. */
 function cloudsTonight(sky, forecast) {
@@ -41,7 +42,7 @@ export default function SkyReading({ place, forecast }) {
 
       <div className="sky-moon">
         <span className="sky-moon-glyph" aria-hidden="true">
-          {sky.moon.glyph}
+          <MoonDot angle={sky.moon.angle} size={36} south={place.latitude < 0} />
         </span>
         <div>
           <strong>{sky.moon.name}</strong>, {Math.round(sky.moon.lit * 100)}% lit.

@@ -25,6 +25,7 @@ const AlmanacSheet = lazy(() => import('../components/almanac/AlmanacSheet.jsx')
 import { getTrackRecord } from '../api/backend.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { usePersistentState } from '../hooks/usePersistentState.js';
+import Icon from '../components/icons/Icon.jsx';
 
 function HourTooltip({ active, payload, unit }) {
   if (!active || !payload?.length) return null;
@@ -62,8 +63,8 @@ function WeekendCard({ daily, confidence }) {
           return (
             <li key={d.date}>
               <span className="weekend-name">{d.name}</span>
-              <span className="weekend-glyph" aria-hidden="true">
-                {sky.glyph}
+              <span className="weekend-glyph">
+                <Icon name={sky.icon} />
               </span>
               <span>{sky.label}</span>
               <span>
@@ -77,6 +78,10 @@ function WeekendCard({ daily, confidence }) {
     </section>
   );
 }
+
+// Pad the temperature axis and round its ends to fives, so the top and
+// bottom ticks are whole, readable numbers.
+const TEMP_DOMAIN = [(min) => Math.floor((min - 3) / 5) * 5, (max) => Math.ceil((max + 3) / 5) * 5];
 
 export default function ForecastSection({ place, units, weather, colors, onOpenTimeline }) {
   const { forecast, confidence, models, ensemble, ensembleDays } = weather;
@@ -129,7 +134,7 @@ export default function ForecastSection({ place, units, weather, colors, onOpenT
           <ComposedChart data={hours} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
             <CartesianGrid stroke={colors.line} vertical={false} />
             <XAxis dataKey="label" interval={5} tick={tick} stroke={colors.line} />
-            <YAxis yAxisId="temp" tick={tick} stroke={colors.line} unit="°" domain={['dataMin - 3', 'dataMax + 3']} allowDecimals={false} />
+            <YAxis yAxisId="temp" tick={tick} stroke={colors.line} unit="°" domain={TEMP_DOMAIN} allowDecimals={false} />
             <YAxis yAxisId="pop" orientation="right" domain={[0, 100]} hide />
             <Tooltip content={<HourTooltip unit={u.temp} />} cursor={{ stroke: colors.mist }} />
             <Bar yAxisId="pop" dataKey="pop" fill={colors.rain} fillOpacity={0.4} radius={[2, 2, 0, 0]} />
@@ -165,8 +170,8 @@ export default function ForecastSection({ place, units, weather, colors, onOpenT
                 {i === 0 ? 'Today' : dayName(day)}
                 <small>{shortDate(day)}</small>
               </span>
-              <span className="day-glyph" role="img" aria-label={sky.label} title={sky.label}>
-                {sky.glyph}
+              <span className="day-glyph" title={sky.label}>
+                <Icon name={sky.icon} label={sky.label} />
               </span>
               <span className="day-low">{round(lows[i])}°</span>
               <span className="day-range" aria-hidden="true">

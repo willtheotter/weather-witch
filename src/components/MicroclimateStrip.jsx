@@ -4,6 +4,7 @@ import { useAsync } from '../hooks/useAsync.js';
 import { microclimateRegionFor } from '../data/microclimates.js';
 import { describeWeather } from '../utils/weatherCodes.js';
 import { round } from '../utils/format.js';
+import Icon from './icons/Icon.jsx';
 
 const DIR_WORDS = { N: 'north', NE: 'northeast', E: 'east', SE: 'southeast', S: 'south', SW: 'southwest', W: 'west', NW: 'northwest' };
 
@@ -112,7 +113,7 @@ export default function MicroclimateStrip({ place, units, onPlace }) {
                   <span className="micro-name">{r.zone.name}</span>
                   <span className="micro-kind">{r.zone.kind}</span>
                   <span className="micro-temp">
-                    <span aria-hidden="true">{r.weather.glyph}</span> {round(r.now)}°
+                    <Icon name={r.weather.icon} /> {round(r.now)}°
                   </span>
                   <span className="micro-high">High {round(r.high)}°</span>
                 </button>

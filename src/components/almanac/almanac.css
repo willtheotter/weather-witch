@@ -283,23 +283,3 @@
   }
 }
 
-/* Inked moon phases. */
-.moon-dot {
-  display: inline-block;
-  vertical-align: -0.15em;
-}
-
-.moon-dark {
-  fill: var(--ink, #2a2440);
-  opacity: 0.82;
-}
-
-.moon-lit {
-  fill: #fdf8ea;
-}
-
-.moon-rim {
-  fill: none;
-  stroke: var(--ink, #2a2440);
-  stroke-width: 0.8;
-}

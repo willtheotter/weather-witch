@@ -5,6 +5,7 @@ import { direction } from '../../lib/sky.js';
 import { UNIT_SYSTEMS } from '../../config.js';
 import { round } from '../../utils/format.js';
 import './almanac.css';
+import MoonDot from '../icons/MoonDot.jsx';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -18,31 +19,6 @@ const longTime = (date, tz) =>
  * lit on the right while waxing and on the left while waning (as seen from
  * the Northern Hemisphere; `south` mirrors it for the Southern Hemisphere).
  */
-export function MoonDot({ angle, size = 14, label, south = false }) {
-  const r = 6;
-  const k = Math.cos((angle * Math.PI) / 180); // 1 at new moon, −1 at full
-  const waxing = angle < 180;
-  const rx = Math.abs(k) * r;
-  const limb = waxing ? 1 : 0;
-  const terminator = waxing ? (k > 0 ? 0 : 1) : k > 0 ? 1 : 0;
-  const lit = `M 7 1 A ${r} ${r} 0 0 ${limb} 7 13 A ${rx.toFixed(2)} ${r} 0 0 ${terminator} 7 1 Z`;
-  return (
-    <svg
-      className="moon-dot"
-      width={size}
-      height={size}
-      viewBox="0 0 14 14"
-      role={label ? 'img' : undefined}
-      aria-label={label}
-      aria-hidden={label ? undefined : 'true'}
-      style={south ? { transform: 'scaleX(-1)' } : undefined}
-    >
-      <circle cx="7" cy="7" r={r} className="moon-dark" />
-      <path d={lit} className="moon-lit" />
-      <circle cx="7" cy="7" r={r} className="moon-rim" />
-    </svg>
-  );
-}
 
 // 1st, 2nd, 3rd, 4th … 21st, 22nd, 23rd.
 const ordinal = (n) => {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { placeKey } from '../places/useSavedPlaces.js';
 import { placeLabel } from '../utils/format.js';
+import Icon from './icons/Icon.jsx';
 
 export default function PlaceBar({ place, saved, onPlace }) {
   const [shareNote, setShareNote] = useState(null);
@@ -26,7 +27,7 @@ export default function PlaceBar({ place, saved, onPlace }) {
       <div className="place-current">
         <span className="place-name">{placeLabel(place)}</span>
         <button type="button" className="link-button" aria-pressed={isSaved} onClick={() => saved.toggle(place)}>
-          {isSaved ? '★ Saved' : '☆ Save place'}
+          <Icon name="star" filled={isSaved} /> {isSaved ? 'Saved' : 'Save place'}
         </button>
         <button type="button" className="link-button" onClick={share}>
           Share

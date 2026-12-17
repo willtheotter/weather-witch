@@ -10,6 +10,7 @@ import PracticeTest from '../components/study/PracticeTest.jsx';
 import ForecastTimeline from '../components/ForecastTimeline.jsx';
 import { localizeLesson } from '../data/curriculumLocal.js';
 import { localeOf } from '../lib/locale.js';
+import Icon from '../components/icons/Icon.jsx';
 
 // Quickest first: one-minute guides, then the glossary, then the course.
 const VIEWS = [
@@ -106,7 +107,7 @@ export default function LearnSection({ place, units, weather, onNavigate, region
                     <li key={id}>
                       <button type="button" onClick={() => open(id)}>
                         <span className={`lesson-check ${progress.completed[id] ? 'is-done' : ''}`} aria-hidden="true">
-                          {progress.completed[id] ? '✓' : ''}
+                          {progress.completed[id] && <Icon name="check" size="0.9em" />}
                         </span>
                         <span className="lesson-title">{titleOf(id)}</span>
                         <span className="aside">

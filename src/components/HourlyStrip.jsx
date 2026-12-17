@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { describeWeather } from '../utils/weatherCodes.js';
 import { formatClock, formatHour, round } from '../utils/format.js';
 import { nextHours, tempLine } from '../lib/hourly.js';
+import Icon from './icons/Icon.jsx';
 
 const COL = 52; // px per hour; the line's viewBox uses the same unit
 const LINE_H = 44;
@@ -37,8 +38,8 @@ export default function HourlyStrip({ forecast }) {
               return (
                 <li key={h.time} className={h.isDay ? 'is-day' : 'is-night'} style={{ width: COL }}>
                   <span className="hourly-temp">{round(h.temp)}°</span>
-                  <span className="hourly-glyph" role="img" aria-label={sky.label} title={sky.label}>
-                    {sky.glyph}
+                  <span className="hourly-glyph" title={sky.label}>
+                    <Icon name={sky.icon} label={sky.label} />
                   </span>
                   {wet && (
                     <span className={`hourly-pop${pop >= 50 ? ' is-likely' : ''}`} title={`${pop}% chance of rain`}>

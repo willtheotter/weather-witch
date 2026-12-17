@@ -30,7 +30,22 @@ const CODES = {
   99: ['Severe thunderstorm with hail', '⛈️', '⛈️'],
 };
 
+// Line icons (src/components/icons/Icon.jsx) by code, by day and night.
+const ICON = (code) => {
+  if (code <= 1) return ['sun', 'moon'];
+  if (code === 2) return ['partly-day', 'partly-night'];
+  if (code === 3) return ['cloud', 'cloud'];
+  if (code === 45 || code === 48) return ['fog', 'fog'];
+  if (code >= 51 && code <= 55) return ['drizzle', 'drizzle'];
+  if (code === 56 || code === 57 || code === 66 || code === 67) return ['sleet', 'sleet'];
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ['snow', 'snow'];
+  if (code >= 95) return ['thunder', 'thunder'];
+  if (code === 82) return ['thunder', 'thunder'];
+  return ['rain', 'rain'];
+};
+
 export function describeWeather(code, isDay = true) {
   const entry = CODES[code] ?? ['Unknown', '·', '·'];
-  return { label: entry[0], glyph: isDay ? entry[1] : entry[2] };
+  const icon = CODES[code] ? ICON(code)[isDay ? 0 : 1] : 'cloud';
+  return { label: entry[0], glyph: isDay ? entry[1] : entry[2], icon };
 }

@@ -14,8 +14,8 @@ export function localHour(date, offsetSeconds) {
 }
 
 export const KIND_GLYPH = {
-  'new-moon': '🌑',
-  'full-moon': '🌕',
+  'new-moon': '●',
+  'full-moon': '○',
   opposition: '✦',
   elongation: '✧',
   conjunction: '⁂',

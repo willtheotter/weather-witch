@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { alertRank, alertTone } from '../api/alerts.js';
+import Icon from './icons/Icon.jsx';
 
 const until = (s) => {
   const t = Date.parse(s);
@@ -14,9 +15,7 @@ function AlertItem({ alert: a }) {
   return (
     <details className={`alert-item level-${levelWord(a.event).toLowerCase()}`} style={{ '--alert': alertTone(a.event) }}>
       <summary>
-        <span className="alert-icon" aria-hidden="true">
-          ⚠
-        </span>
+        <Icon name="alert" className="alert-icon" />
         <strong>{a.event}</strong>
         {ends && <span> until {ends}</span>}
       </summary>
@@ -61,9 +60,7 @@ export default function AlertsBanner({ alerts, region, place }) {
   } else {
     content = (
       <p className="alerts-none">
-        <span className="alert-icon" aria-hidden="true">
-          ✓
-        </span>
+        <Icon name="check" className="alert-icon" />
         No active weather alerts for {place?.name ?? 'this place'}.
       </p>
     );

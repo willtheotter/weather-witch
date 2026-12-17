@@ -4,6 +4,7 @@ import { placeKey } from '../places/useSavedPlaces.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { describeWeather } from '../utils/weatherCodes.js';
 import { round } from '../utils/format.js';
+import Icon from './icons/Icon.jsx';
 
 const MAX = 4;
 
@@ -72,7 +73,7 @@ export default function ComparePlaces({ place, saved, units, onPlace }) {
                 {i === 0 && <small> (here)</small>}
               </span>
               <span className="compare-now">
-                <span aria-hidden="true">{r.sky?.glyph}</span> {Number.isFinite(r.now) ? `${round(r.now)}${u.temp}` : '…'}
+                {r.sky && <Icon name={r.sky.icon} />} {Number.isFinite(r.now) ? `${round(r.now)}${u.temp}` : '…'}
               </span>
               <span className="compare-detail">
                 {Number.isFinite(r.high) ? `High ${round(r.high)}°, low ${round(r.low)}°` : ''}
@@ -86,7 +87,7 @@ export default function ComparePlaces({ place, saved, units, onPlace }) {
           </li>
         ))}
       </ul>
-      <p className="aside">Your first {MAX - 1} saved places. Save more with ☆ next to the place name.</p>
+      <p className="aside">Your first {MAX - 1} saved places. Save more with “Save place” next to the place name.</p>
     </section>
   );
 }

@@ -4,13 +4,14 @@ import { getPointsNow } from '../api/openMeteo.js';
 import { placeKey } from '../places/useSavedPlaces.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { describeWeather } from '../utils/weatherCodes.js';
+import { iconSvg } from '../components/icons/Icon.jsx';
 
 const escape = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-function pinIcon(name, temp, glyph) {
+function pinIcon(name, temp, icon) {
   return L.divIcon({
     className: 'saved-pin',
-    html: `<span class="saved-pin-body"><b>${glyph ? `${glyph} ` : ''}${Number.isFinite(temp) ? `${Math.round(temp)}°` : '…'}</b><small>${escape(name)}</small></span>`,
+    html: `<span class="saved-pin-body"><b>${icon ? `${iconSvg(icon, 14)} ` : ''}${Number.isFinite(temp) ? `${Math.round(temp)}°` : '…'}</b><small>${escape(name)}</small></span>`,
     iconSize: null,
     iconAnchor: [0, 0],
   });
@@ -29,7 +30,7 @@ export default function SavedPlacesLayer({ places, units, current, onPlace }) {
       <Marker
         key={placeKey(p)}
         position={[p.latitude, p.longitude]}
-        icon={pinIcon(p.name, c?.temperature_2m, sky?.glyph)}
+        icon={pinIcon(p.name, c?.temperature_2m, sky?.icon)}
         keyboard={false}
         eventHandlers={{ click: () => onPlace?.(p) }}
       >

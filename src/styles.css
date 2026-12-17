@@ -2062,3 +2062,33 @@ html[data-sky] .credits {
     grid-template-columns: 1fr;
   }
 }
+
+/* The line-icon set (components/icons). Icons take the text color. */
+.icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.2em;
+}
+
+/* Moon phases (components/icons/MoonDot). Inked on the almanac's paper, and
+   moonlight on the page's navy elsewhere. */
+.moon-dot {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.15em;
+}
+
+.moon-dark {
+  fill: var(--ink, color-mix(in srgb, var(--moonlight) 14%, transparent));
+  opacity: 0.82;
+}
+
+.moon-lit {
+  fill: #fdf8ea;
+}
+
+.moon-rim {
+  fill: none;
+  stroke: var(--ink, color-mix(in srgb, var(--moonlight) 55%, transparent));
+  stroke-width: 0.8;
+}
