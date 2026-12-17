@@ -1,9 +1,12 @@
-// Point-sampled forecast grids drawn by SampledGridLayer: fire danger (computed
-// here from temperature, humidity and wind) and ocean conditions.
+// Point-sampled forecast grids for the maps: fire danger (computed here from
+// temperature, humidity and wind), ocean conditions, and temperature, smoke
+// and snow depth. Each point costs one Open-Meteo call, so callers pass points
+// on the snapped lattice (maps/lattice.js) and identical views share a cache.
 import { om, OM_URL } from '../data/providers/openMeteo';
+import { colorAt } from '../lib/colorScales.js';
 
 const HOURS = 24;
-const TTL = { ttl: 30 * 60 * 1000 };
+const TTL = { ttl: 30 * 60 * 1000, timeout: 45000 };
 
 async function fetchPoints(kind, points, hourly, extra = {}) {
   const data = await om[kind].get(
@@ -177,4 +180,49 @@ export function stopsFor(kind, palette = 'standard') {
   const stops = SAMPLED[kind].stops;
   const safe = palette === 'safe' && SAFE[kind];
   return safe ? stops.map((s, i) => ({ ...s, color: safe[i] ?? s.color })) : stops;
+}
+
+// Forecast grids colored by the shared scales in lib/colorScales.js (which
+// follow the colorblind-safe toggle). Values are metric: °C, µg/m³, m.
+export const FORECAST_GRIDS = {
+  temperature: {
+    label: 'temperature',
+    scale: 'temperature',
+    async load(points) {
+      const rows = await fetchPoints('forecast', points, ['temperature_2m']);
+      return series(rows, (h, i) => at(h, 'temperature_2m', i));
+    },
+  },
+  smoke: {
+    label: 'smoke',
+    scale: 'smoke',
+    async load(points) {
+      const rows = await fetchPoints('air', points, ['pm2_5']);
+      return series(rows, (h, i) => at(h, 'pm2_5', i));
+    },
+  },
+  snow: {
+    label: 'snow depth',
+    scale: 'snow',
+    async load(points) {
+      const rows = await fetchPoints('forecast', points, ['snow_depth']);
+      return series(rows, (h, i) => at(h, 'snow_depth', i));
+    },
+  },
+};
+
+/** Any map grid by kind: a FORECAST_GRIDS entry or a SAMPLED one. */
+export const gridDef = (kind) => FORECAST_GRIDS[kind] ?? SAMPLED[kind];
+
+/** value → [r, g, b, a (0–255)] or null (leave the cell clear), for a grid kind. */
+export function gridColor(kind, palette = 'standard') {
+  const scale = FORECAST_GRIDS[kind]?.scale;
+  if (scale) {
+    return (v) => {
+      const c = v === null ? null : colorAt(scale, v);
+      return c ? [c[0], c[1], c[2], Math.round(c[3] * 255)] : null;
+    };
+  }
+  const stops = stopsFor(kind, palette);
+  return (v) => (v === null ? null : [...smoothColor(stops, v), 165]);
 }

@@ -1,6 +1,6 @@
 // The MapLibre Maps page, built alongside the Leaflet one until it replaces it.
 // Try it with localStorage["ww.gl"] = "1" while it is in progress.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { getDroughtMap } from '../../api/drought.js';
 import { getFirePerimeters } from '../../api/fires.js';
 import { useAsync } from '../../hooks/useAsync.js';
@@ -13,11 +13,18 @@ import { FirePerimeters, Hotspots } from './FireLayer.jsx';
 import DroughtLayer from './DroughtLayer.jsx';
 import AirLayer from './AirLayer.jsx';
 import WindLayer from './WindLayer.jsx';
+import GridOverlay, { gridFrames, useGridData } from './GridOverlay.jsx';
 
 const LAYERS = [
   ['rain', 'Rain'],
   ['wind', 'Wind'],
+  ['temperature', 'Temperature'],
   ['alerts', 'Alerts'],
+  ['smoke', 'Smoke'],
+  ['fireDanger', 'Fire danger'],
+  ['snow', 'Snow depth'],
+  ['sst', 'Sea temperature'],
+  ['waves', 'Waves'],
   ['fires', 'Fires'],
   ['drought', 'Drought'],
   ['air', 'Air monitors'],
@@ -38,10 +45,14 @@ export default function GLMapsSection({ place, theme }) {
     0
   );
   const play = usePlayback(frames.length, { startAt: nowIndex });
+  const gridKind = GRID_LAYERS.has(layer) ? layer : null;
+  const gridData = useGridData(gridKind, view, Boolean(gridKind));
+  const hours = useMemo(() => gridFrames(gridData.data?.times), [gridData.data]);
+  const hourPlay = usePlayback(hours.length, { startAt: Math.max(hours.findIndex((f) => f.kind === 'now'), 0) });
   const drought = useAsync(() => (layer === 'drought' ? getDroughtMap() : Promise.resolve(null)), [layer === 'drought']);
   const perimeters = useAsync(() => (layer === 'fires' ? getFirePerimeters() : Promise.resolve(null)), [layer === 'fires']);
 
-  const status = mapStatus(layer, { radar, wind: windStatus, terrain });
+  const status = mapStatus(layer, { radar, wind: windStatus, grid: gridData, terrain });
 
   return (
     <section className="card maps-gl">
@@ -69,6 +80,7 @@ export default function GLMapsSection({ place, theme }) {
         status={status}
       >
         {layer === 'rain' && <RadarLayer frames={radar.frames} index={play.index} />}
+        {gridKind && <GridOverlay key={gridKind} kind={gridKind} grid={gridData.grid} data={gridData.data} frame={hourPlay.index} />}
         {layer === 'wind' && <WindLayer onStatus={setWindStatus} />}
         {layer === 'alerts' && <AlertLayer view={view} />}
         {layer === 'fires' && (
@@ -85,6 +97,11 @@ export default function GLMapsSection({ place, theme }) {
             <TimeSlider frames={frames} index={play.index} onIndex={play.setIndex} playing={play.playing} onPlaying={play.setPlaying} what="Radar" />
           </MapPanel>
         )}
+        {gridKind && hours.length > 1 && (
+          <MapPanel position="bottom">
+            <TimeSlider frames={hours} index={hourPlay.index} onIndex={hourPlay.setIndex} playing={hourPlay.playing} onPlaying={hourPlay.setPlaying} what={layerName(gridKind)} nowText="now" />
+          </MapPanel>
+        )}
       </GLMap>
       {selection && <p className="aside">Selected: {selection.kind} {selection.item?.name}</p>}
       {layer === 'wind' && windStatus?.valid && <p className="aside">Wind for {whenText(windStatus.valid)}</p>}
@@ -98,10 +115,14 @@ const whenText = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', hou
  * One sentence for screen readers: the layer on show and, where it has one,
  * the time its data is for. The radar's frame time is the slider's to announce.
  */
-export function mapStatus(layer, { radar, wind, terrain } = {}) {
-  const name = Object.fromEntries(LAYERS)[layer] ?? layer;
+const GRID_LAYERS = new Set(['temperature', 'smoke', 'fireDanger', 'snow', 'sst', 'waves']);
+const layerName = (id) => Object.fromEntries(LAYERS)[id] ?? id;
+
+export function mapStatus(layer, { radar, wind, grid, terrain } = {}) {
+  const name = layerName(layer);
   let detail = '';
   if (layer === 'rain') detail = radar?.error ? "Radar couldn't load." : radar?.frames ? 'Use the time slider to move through the loop.' : 'Loading radar.';
+  if (GRID_LAYERS.has(layer)) detail = grid?.error ? `${name} couldn't load.` : grid?.data ? 'Use the time slider to move through the next 24 hours.' : `Loading ${name.toLowerCase()}.`;
   if (layer === 'wind') detail = wind?.error ? "Wind couldn't load." : wind?.valid ? `Wind for ${whenText(wind.valid)}.` : 'Loading wind.';
   return `${name} layer.${detail ? ` ${detail}` : ''}${terrain ? ' 3D terrain on.' : ''}`;
 }

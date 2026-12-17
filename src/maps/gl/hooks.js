@@ -24,7 +24,9 @@ export function useSourceLayers(id, source, layers, below = 'weather') {
   const { map, styleKey } = useGLMap();
   const layerIds = layers.map((l) => l.id);
   const key = layerIds.join('|');
-  const shape = source ? `${source.type}:${source.type === 'geojson' ? '' : JSON.stringify(source)}` : '';
+  // What forces a re-add: anything but GeoJSON data and an image's picture and corners.
+  const inPlace = source?.type === 'geojson' || source?.type === 'image';
+  const shape = source ? `${source.type}:${inPlace ? '' : JSON.stringify(source)}` : '';
   const added = useRef(false);
 
   // Add (or re-add after a style swap) when the source kind or layer set changes.
@@ -46,6 +48,13 @@ export function useSourceLayers(id, source, layers, below = 'weather') {
     if (!map || !data || !added.current) return;
     map.getSource(id)?.setData(data);
   }, [map, id, data]);
+
+  // A new picture for an image source: swap it in place.
+  const image = source?.type === 'image' ? `${source.url}|${JSON.stringify(source.coordinates)}` : null;
+  useEffect(() => {
+    if (!map || !image || !added.current) return;
+    map.getSource(id)?.updateImage({ url: source.url, coordinates: source.coordinates });
+  }, [map, id, image]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Paint and layout changes: apply in place.
   const style = JSON.stringify(layers.map((l) => [l.paint, l.layout, l.filter, l.minzoom, l.maxzoom]));

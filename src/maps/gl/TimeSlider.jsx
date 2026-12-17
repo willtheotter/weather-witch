@@ -5,7 +5,7 @@ const clock = (sec) => new Date(sec * 1000).toLocaleTimeString([], { hour: 'nume
 const day = (sec) => new Date(sec * 1000).toLocaleDateString([], { weekday: 'short' });
 
 /** "2:35 PM, 20 min ago" / "3:15 PM, in 40 min (forecast)". */
-export function describeFrame(frame, now = Date.now() / 1000) {
+export function describeFrame(frame, now = Date.now() / 1000, nowText = 'latest radar') {
   if (!frame) return '';
   const mins = Math.round((frame.time - now) / 60);
   const sameDay = day(frame.time) === day(now);
@@ -14,7 +14,7 @@ export function describeFrame(frame, now = Date.now() / 1000) {
     const ahead = mins >= 90 ? `${Math.round(mins / 60)} h` : `${Math.max(mins, 0)} min`;
     return `${when}, in ${ahead} (forecast)`;
   }
-  if (frame.kind === 'now' || mins >= -2) return `${when}, latest radar`;
+  if (frame.kind === 'now' || mins >= -2) return `${when}, ${nowText}`;
   return `${when}, ${-mins} min ago`;
 }
 
@@ -23,11 +23,12 @@ export function describeFrame(frame, now = Date.now() / 1000) {
  *   frames: [{ time (unix s), kind: 'past' | 'now' | 'forecast' }]
  *   index, onIndex(i), playing, onPlaying(bool)
  *   what:   the layer name, for screen readers ("Radar")
+ *   nowText: how the current frame reads ("latest radar", "now")
  */
-export default function TimeSlider({ frames, index, onIndex, playing, onPlaying, what }) {
+export default function TimeSlider({ frames, index, onIndex, playing, onPlaying, what, nowText }) {
   // Screen readers hear the time when it settles, not every frame of playback.
   const [said, setSaid] = useState('');
-  const text = describeFrame(frames?.[index]);
+  const text = describeFrame(frames?.[index], undefined, nowText);
   useEffect(() => {
     if (!playing) setSaid(`${what}: ${text}`);
   }, [playing, text, what]);

@@ -2,36 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ImageOverlay } from 'react-leaflet';
 import { SAMPLED, smoothColor, stopsFor } from '../api/sampled.js';
 import { useMapView } from './useViewData.js';
-
-const MAX_COLS = 12;
-const MAX_ROWS = 9;
-
-/**
- * Sample points on a fixed grid that depends only on the zoom, not the exact
- * view. Small pans land on the same points, so the request is identical and
- * comes from the cache instead of costing more API calls. Cells are about
- * 90 px wide, doubled as needed to stay under 12 × 9 = 108 points.
- */
-function lattice(view) {
-  let cell = (360 / 2 ** view.zoom) * (90 / 256);
-  const span = (lo, hi, size) => [Math.floor(lo / size) * size, Math.ceil(hi / size) * size];
-  let lon = span(view.west, view.east, cell);
-  let lat = span(view.south, view.north, cell);
-  while (Math.round((lon[1] - lon[0]) / cell) > MAX_COLS || Math.round((lat[1] - lat[0]) / cell) > MAX_ROWS) {
-    cell *= 2;
-    lon = span(view.west, view.east, cell);
-    lat = span(view.south, view.north, cell);
-  }
-  const cols = Math.max(1, Math.round((lon[1] - lon[0]) / cell));
-  const rows = Math.max(1, Math.round((lat[1] - lat[0]) / cell));
-  const points = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      points.push({ lat: lat[1] - (r + 0.5) * cell, lon: lon[0] + (c + 0.5) * cell });
-    }
-  }
-  return { cols, rows, points, key: `${cell}:${lon[0]}:${lat[1]}:${cols}:${rows}`, bounds: [[lat[0], lon[0]], [lat[1], lon[1]]] };
-}
+import { lattice } from './lattice.js';
 
 /**
  * Hourly forecast for fire danger, sea temperature or waves, drawn as one small
@@ -88,5 +59,6 @@ export default function SampledGridLayer({ kind, frame = 0, palette = 'standard'
   }, [state.grid, state.data, i, stops]);
 
   if (!url) return null;
-  return <ImageOverlay url={url} bounds={state.grid.bounds} className="sampled-grid" interactive={false} />;
+  const g = state.grid;
+  return <ImageOverlay url={url} bounds={[[g.south, g.west], [g.north, g.east]]} className="sampled-grid" interactive={false} />;
 }
