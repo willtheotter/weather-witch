@@ -16,6 +16,7 @@ export type ProviderId =
   | 'iem-radar'
   | 'iem-hrrr'
   | 'iem-satellite'
+  | 'noaa-gfs'
   | 'rainviewer'
   | 'nasa-firms'
   | 'nifc-wfigs'

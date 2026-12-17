@@ -1125,3 +1125,11 @@
   font-size: 0.8rem;
   pointer-events: none;
 }
+
+.wind-particles {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}

@@ -12,9 +12,11 @@ import AlertLayer from './AlertLayer.jsx';
 import { FirePerimeters, Hotspots } from './FireLayer.jsx';
 import DroughtLayer from './DroughtLayer.jsx';
 import AirLayer from './AirLayer.jsx';
+import WindLayer from './WindLayer.jsx';
 
 const LAYERS = [
   ['rain', 'Rain'],
+  ['wind', 'Wind'],
   ['alerts', 'Alerts'],
   ['fires', 'Fires'],
   ['drought', 'Drought'],
@@ -26,6 +28,7 @@ export default function GLMapsSection({ place, theme }) {
   const [layer, setLayer] = useState('rain');
   const [view, setView] = useState(null);
   const [selection, setSelection] = useState(null);
+  const [windStatus, setWindStatus] = useState(null);
 
   const radar = useRadarFrames(view, layer === 'rain');
   const frames = radar.frames ?? [];
@@ -48,6 +51,7 @@ export default function GLMapsSection({ place, theme }) {
       </div>
       <GLMap center={[place.latitude, place.longitude]} zoom={6} tone={tone} basemap="standard" onView={setView} label={`Map around ${place.name}`}>
         {layer === 'rain' && <RadarLayer frames={radar.frames} index={play.index} />}
+        {layer === 'wind' && <WindLayer onStatus={setWindStatus} />}
         {layer === 'alerts' && <AlertLayer view={view} />}
         {layer === 'fires' && (
           <>
@@ -65,6 +69,7 @@ export default function GLMapsSection({ place, theme }) {
         )}
       </GLMap>
       {selection && <p className="aside">Selected: {selection.kind} {selection.item?.name}</p>}
+      {layer === 'wind' && windStatus?.valid && <p className="aside">Wind for {new Date(windStatus.valid).toLocaleString()}</p>}
     </section>
   );
 }

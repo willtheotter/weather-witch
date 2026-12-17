@@ -19,6 +19,7 @@ export const PROVIDER_LABEL: Record<ProviderId, string> = {
   'iem-radar': 'radar',
   'iem-hrrr': 'future radar',
   'iem-satellite': 'satellite clouds',
+  'noaa-gfs': 'wind',
   rainviewer: 'radar',
   'nasa-firms': 'satellite fire detections',
   'nifc-wfigs': 'wildfire incidents',
