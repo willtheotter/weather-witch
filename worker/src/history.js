@@ -10,11 +10,26 @@ function usdmDate(raw) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
 }
 
+/**
+ * One week of USDM county statistics. statisticsType=1 is cumulative: d1 means
+ * "D1 or worse". The feed's keys have been D1 and d1 over the years; read both.
+ */
+export function usdmWeek(r) {
+  const pick = (k) => toNum(r[k.toUpperCase()] ?? r[k]);
+  return { date: usdmDate(r.MapDate ?? r.mapDate ?? r.ValidStart ?? r.validStart), d1: pick('d1'), d2: pick('d2'), d3: pick('d3'), d4: pick('d4') };
+}
+
+/** "Denver County, CO". The FCC name already carries its suffix (County, Parish, Borough…). */
+export const countyLabel = (county) => {
+  const name = String(county.county_name ?? '').trim();
+  return `${/\b(County|Parish|Borough|Census Area|Municipality|city|City)$/.test(name) ? name : `${name} County`}, ${county.state_code}`;
+};
+
 export async function handleDroughtHistory(request, env, ctx) {
   const url = new URL(request.url);
   const lat = numberParam(url, 'lat', { min: -90, max: 90 }).toFixed(3);
   const lon = numberParam(url, 'lon', { min: -180, max: 180 }).toFixed(3);
-  const key = cacheKey(request, `drought-history/${lat},${lon}`);
+  const key = cacheKey(request, `drought-history/v2/${lat},${lon}`);
   const hit = await caches.default.match(key);
   if (hit) return hit;
 
@@ -31,14 +46,13 @@ export async function handleDroughtHistory(request, env, ctx) {
   );
   if (!res.ok) throw httpError(502, 'The Drought Monitor is unavailable');
   const rows = await res.json();
-  // statisticsType=1 is cumulative: D1 means "D1 or worse".
   const weeks = (Array.isArray(rows) ? rows : [])
-    .map((r) => ({ date: usdmDate(r.MapDate ?? r.mapDate ?? r.ValidStart), d1: toNum(r.D1), d2: toNum(r.D2), d3: toNum(r.D3), d4: toNum(r.D4) }))
+    .map(usdmWeek)
     .filter((w) => w.date)
     .sort((a, b) => a.date.localeCompare(b.date));
 
   const response = json(
-    { county: `${county.county_name} County, ${county.state_code}`, fips: county.county_fips, weeks },
+    { county: countyLabel(county), fips: county.county_fips, weeks },
     200,
     { 'Cache-Control': 'public, max-age=86400' }
   );
