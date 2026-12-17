@@ -292,6 +292,25 @@ main {
   font-style: normal;
 }
 
+/* A failed data source: quiet, not red (red is for hazards). */
+.source-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--mist);
+  font-size: 0.9rem;
+}
+
+.source-notice p {
+  margin: 0;
+}
+
 .aside {
   max-width: 62ch;
   color: var(--mist);

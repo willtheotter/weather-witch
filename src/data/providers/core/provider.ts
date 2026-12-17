@@ -5,6 +5,7 @@
 import { getJSONEntry } from '../../../api/http.js';
 import { friendlyError } from '../../../api/errors.js';
 import { recordFailure, recordSuccess } from './status';
+import { SAVED_COPY } from './notices';
 import type { FetchOptions, Params, ProviderId, ProviderPolicy, Settled } from './types';
 
 export const MINUTE = 60 * 1000;
@@ -32,7 +33,7 @@ export function createProvider(id: ProviderId, policy: ProviderPolicy): Provider
           ...policy,
           ...options,
         })) as { data: T; time: number; stale: boolean };
-        if (entry.stale) recordFailure(id, 'served an older saved copy');
+        if (entry.stale) recordFailure(id, SAVED_COPY);
         else recordSuccess(id, entry.time);
         return entry.data;
       } catch (err) {

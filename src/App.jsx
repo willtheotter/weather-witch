@@ -28,6 +28,7 @@ import { pageMeta } from './lib/pageMeta.js';
 import { sceneFrom, sceneOverride } from './lib/scene.js';
 import WeatherScene from './components/scene/WeatherScene.jsx';
 import SkyHero from './components/SkyHero.jsx';
+import SourceNotices from './components/SourceNotices.jsx';
 import './pages.css';
 import './theme.css';
 
@@ -174,6 +175,7 @@ function WeatherApp({ initialPlace, recent, remember }) {
         )}
 
         <main className="sheet">
+          <SourceNotices />
           <Suspense fallback={<Loading>Opening the page…</Loading>}>
           {tab === 'now' && (
             <PresentSection
