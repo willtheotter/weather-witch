@@ -17,7 +17,11 @@ export default function AboutSection() {
         </p>
         <p>
           It’s free, with no ads, pop-ups or accounts. Everything comes from public scientific and government data, credited
-          below. Weather Witch is made by Light Me Up Studios.
+          below. Weather Witch is made by{' '}
+          <a href="https://lightmeupwill.com/" target="_blank" rel="noreferrer">
+            Light Me Up Studios
+          </a>
+          .
         </p>
       </section>
 
