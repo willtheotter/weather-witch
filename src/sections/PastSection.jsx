@@ -16,7 +16,8 @@ import { useAsync } from '../hooks/useAsync.js';
 import { ARCHIVE_LAG_DAYS, UNIT_SYSTEMS } from '../config.js';
 import { notableEventsNear } from '../data/notableEvents.js';
 import { findExtremes } from '../lib/extremes.js';
-import { annualHighs, dateRecords, decadeTrend, rainSeason, seasonInfo, seasonStartFor } from '../lib/climate.js';
+import { annualHighs, dateRecords, decadeTrend, monthlyComparison, rainSeason, seasonInfo, seasonStartFor } from '../lib/climate.js';
+import { SOURCE_LABELS, byDecade, mergeTimeline } from '../lib/timeline.js';
 import { monthDayLabel } from '../lib/reading.js';
 import { mmToUser, precipDigits } from '../lib/units.js';
 import { addDays, isoDate, longDate, placeLabel, round, shortDate } from '../utils/format.js';
@@ -195,7 +196,6 @@ function OnThisDay({ place, units, weather }) {
 
 function EventsView({ place, units, weather, colors, theme }) {
   const nearby = useAsync(() => getEventsNear(place), [place.latitude, place.longitude]);
-  const nearbyEvents = nearby.data?.events ?? [];
   const notable = useMemo(() => notableEventsNear(place), [place]);
 
   // The top entry of each record list (hottest day, wettest storm, windiest
@@ -205,34 +205,34 @@ function EventsView({ place, units, weather, colors, theme }) {
     return ex ? buildLists(ex, place, units).map((l) => l.items[0]).filter(Boolean) : [];
   }, [weather.climate.data, place, units]);
 
-  const all = [...notable, ...nearbyEvents, ...biggest];
+  const timeline = useMemo(
+    () => mergeTimeline({ notable, noaa: nearby.data?.events ?? [], record: biggest }),
+    [notable, nearby.data, biggest]
+  );
   const [eventId, setEventId] = useState(null);
-  const event = all.find((e) => e.id === eventId) ?? all[0];
+  const event = timeline.find((e) => e.id === eventId) ?? timeline[0];
+  const pending = [
+    hasBackend && nearby.loading && 'NOAA storm records',
+    weather.climate.loading && 'the daily record since 1940',
+  ].filter(Boolean);
 
   return (
     <div className="past-layout">
       <div>
-        {notable.length > 0 && (
-          <>
-            <h3>Notable events near {place.name}</h3>
-            <EventList events={notable} selected={event?.id} onSelect={setEventId} />
-          </>
-        )}
-        {hasBackend && (
-          <>
-            <h3>NOAA storm records nearby</h3>
-            {nearby.loading && <p className="status">Searching NOAA storm records…</p>}
-            {nearby.error && <p className="aside">NOAA storm records are unavailable right now.</p>}
-            {!nearby.loading && !nearby.error && !nearbyEvents.length && (
-              <p className="aside">No major storm records on file nearby{place.countryCode && place.countryCode !== 'US' ? ' (they cover the US)' : ''}.</p>
-            )}
-            <EventList events={nearbyEvents} selected={event?.id} onSelect={setEventId} />
-          </>
-        )}
-        <h3>Biggest weather days in the record here</h3>
-        {weather.climate.loading && <p className="status">Searching every day since 1940…</p>}
+        <h3>Events near {place.name}, newest first</h3>
+        <p className="aside">
+          Notable events, NOAA storm records{place.countryCode && place.countryCode !== 'US' ? ' (US only)' : ''} and the biggest
+          days in the local record, in one timeline.
+        </p>
+        {pending.length > 0 && <p className="status">Still searching {pending.join(' and ')}…</p>}
+        {nearby.error && <p className="aside">NOAA storm records are unavailable right now.</p>}
         {weather.climate.error && <p className="aside">The weather record is unavailable right now.</p>}
-        <EventList events={biggest} selected={event?.id} onSelect={setEventId} />
+        {byDecade(timeline).map((g) => (
+          <section key={g.decade} className="timeline-decade" aria-label={g.decade}>
+            <h4>{g.decade}</h4>
+            <EventList events={g.events} selected={event?.id} onSelect={setEventId} />
+          </section>
+        ))}
         <p className="aside">The Records view lists the top days in every category.</p>
       </div>
       {event ? <EventDetail event={event} units={units} colors={colors} theme={theme} /> : <Loading>Gathering events…</Loading>}
@@ -251,6 +251,7 @@ function EventList({ events, selected, onSelect }) {
               {shortDate(e.start)}, {e.start.slice(0, 4)}
             </span>
             {e.title}
+            {e.source && <span className="timeline-source">{SOURCE_LABELS[e.source]}</span>}
           </button>
         </li>
       ))}
@@ -324,6 +325,80 @@ function RainSeasonView({ place, units, weather, colors }) {
 
 /* Climate trend ------------------------------------------------------- */
 
+/** This year month by month against the 1991–2020 normal. */
+function ThisYear({ place, units, weather, colors }) {
+  const u = UNIT_SYSTEMS[units];
+  const year = Number((weather.forecast.data?.daily.time[0] ?? isoDate(new Date())).slice(0, 4));
+  const rows = useMemo(() => monthlyComparison(weather.climateInUnits, year), [weather.climateInUnits, year]);
+  if (!rows.length) return null;
+  const tick = { fill: colors.mist, fontSize: 12 };
+  const full = rows.filter((r) => !r.partial && r.normalHigh !== null);
+  const warmer = full.filter((r) => r.high > r.normalHigh).length;
+  const digits = precipDigits(units);
+  const temps = rows.flatMap((r) => [r.high, r.normalHigh]).filter(Number.isFinite);
+  const domain = [Math.floor(Math.min(...temps) / 5) * 5 - 5, Math.ceil(Math.max(...temps) / 5) * 5 + 5];
+  return (
+    <section className="this-year" aria-labelledby="this-year-title">
+      <h2 id="this-year-title">{year} in {place.name}, month by month</h2>
+      {full.length > 0 && (
+        <p className="history-lead">
+          {warmer} of {full.length} complete months this year had warmer highs than the 1991–2020 average.
+        </p>
+      )}
+      <div className="chart">
+        <ResponsiveContainer width="100%" height={260}>
+          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
+            <CartesianGrid stroke={colors.line} vertical={false} />
+            <XAxis dataKey="month" tick={tick} stroke={colors.line} />
+            <YAxis tick={tick} stroke={colors.line} domain={domain} unit="°" allowDecimals={false} />
+            <Tooltip
+              contentStyle={{ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight }}
+              formatter={(v, name) => [`${round(v, 1)}${u.temp}`, name]}
+            />
+            <Bar dataKey="high" name={`${year} average high`} fill={colors.ember} fillOpacity={0.45} />
+            <Line dataKey="normalHigh" name="1991–2020 average" stroke={colors.moonlight} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="chart-key">
+        <span className="key-swatch" style={{ background: colors.ember }} /> {year} average high
+        <span className="key-swatch key-dashed" style={{ borderColor: colors.moonlight }} /> 1991–2020 average
+      </p>
+      <div className="table-scroll">
+        <table className="this-year-rain">
+          <caption>Rain by month ({u.precip})</caption>
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
+              {rows.map((r) => (
+                <th scope="col" key={r.month}>
+                  {r.month}
+                  {r.partial && <span aria-label=", so far">*</span>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">{year}</th>
+              {rows.map((r) => (
+                <td key={r.month}>{round(r.rain, digits)}</td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">Average</th>
+              {rows.map((r) => (
+                <td key={r.month}>{r.normalRain === null ? '–' : round(r.normalRain, digits)}</td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      {rows.some((r) => r.partial) && <p className="aside">* So far: the record runs about a week behind today.</p>}
+    </section>
+  );
+}
+
 function TrendView({ place, units, weather, colors }) {
   const u = UNIT_SYSTEMS[units];
   const series = useMemo(() => (weather.climateInUnits ? annualHighs(weather.climateInUnits) : null), [weather.climateInUnits]);
@@ -335,6 +410,7 @@ function TrendView({ place, units, weather, colors }) {
   const tick = { fill: colors.mist, fontSize: 12 };
   return (
     <div className="trend">
+      <ThisYear place={place} units={units} weather={weather} colors={colors} />
       <h2>Average daily high in {place.name}, by year</h2>
       <p className="history-lead">
         Average highs here have {rate >= 0 ? 'risen' : 'fallen'} about {round(Math.abs(rate), 2)}

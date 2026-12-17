@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { annualHighs, dateRecords, dayOfYear, decadeTrend, percentileRank, rainSeason, seasonalWindow } from './climate.js';
+import { annualHighs, dateRecords, dayOfYear, decadeTrend, percentileRank, rainSeason, seasonalWindow, monthlyComparison } from './climate.js';
 import { addDays, isoDate } from '../utils/format.js';
 
 function makeRecord(startYear, endYear, fn) {
@@ -75,5 +75,34 @@ describe('rainSeason', () => {
     expect(season.normalToDate).toBe(10);
     expect(season.percentOfNormal).toBe(200);
     expect(Math.round(season.normalTotal)).toBe(365);
+  });
+});
+
+describe('monthlyComparison', () => {
+  // Every day from 1991 to mid-March 2026: 1991–2020 Januaries have highs of
+  // 10 and 1 mm of rain a day; 2026 is 2° warmer and twice as wet.
+  const dates = [];
+  const tmax = [];
+  const precip = [];
+  for (let d = Date.UTC(1991, 0, 1); d <= Date.UTC(2026, 2, 15); d += 864e5) {
+    const iso = new Date(d).toISOString().slice(0, 10);
+    const now = iso.startsWith('2026');
+    dates.push(iso);
+    tmax.push(now ? 12 : 10);
+    precip.push(now ? 2 : 1);
+  }
+  const rows = monthlyComparison({ dates, tmax, precip }, 2026);
+
+  it('compares each month this year with its 1991–2020 normal', () => {
+    expect(rows.map((r) => r.month)).toEqual(['Jan', 'Feb', 'Mar']);
+    expect(rows[0]).toMatchObject({ high: 12, normalHigh: 10, rain: 62, normalRain: 31, partial: false });
+  });
+
+  it('marks a month still in progress', () => {
+    expect(rows[2]).toMatchObject({ partial: true, rain: 30 });
+  });
+
+  it('handles an empty record', () => {
+    expect(monthlyComparison(null, 2026)).toEqual([]);
   });
 });

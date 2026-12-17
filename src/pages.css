@@ -1201,3 +1201,49 @@
     visibility: hidden;
   }
 }
+
+/* Past: one events timeline, grouped by decade. */
+.timeline-decade h4 {
+  margin: 1rem 0 0.25rem;
+  color: var(--mist);
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.timeline-source {
+  display: block;
+  color: var(--mist);
+  font-size: 0.8rem;
+}
+
+/* Past: this year month by month. */
+.this-year {
+  margin-bottom: 2rem;
+}
+
+.key-dashed {
+  border-top: 2px dashed;
+  background: none !important;
+  height: 0;
+}
+
+.this-year-rain {
+  font-size: 0.9rem;
+}
+
+.this-year-rain caption {
+  text-align: left;
+  color: var(--mist);
+  padding-bottom: 0.25rem;
+}
+
+.this-year-rain td,
+.this-year-rain th {
+  padding: 0.3rem 0.5rem;
+  text-align: right;
+}
+
+.this-year-rain th[scope='row'] {
+  text-align: left;
+}

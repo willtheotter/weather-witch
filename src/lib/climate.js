@@ -266,3 +266,54 @@ export function ensoComposites(record, seasons) {
     ),
   };
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * This year month by month against the 1991–2020 normal: average daily high
+ * and total rain. Months with no data this year are left out; a month still
+ * in progress is marked `partial` (its rain is a total so far).
+ */
+export function monthlyComparison(record, year) {
+  if (!record?.dates?.length) return [];
+  const normal = Array.from({ length: 12 }, () => ({ highSum: 0, highN: 0, rain: new Map() }));
+  const now = Array.from({ length: 12 }, () => ({ highSum: 0, highN: 0, rain: 0, days: 0 }));
+  const y = String(year);
+
+  record.dates.forEach((date, i) => {
+    const yr = Number(date.slice(0, 4));
+    const m = Number(date.slice(5, 7)) - 1;
+    const high = record.tmax[i];
+    const rain = record.precip[i];
+    if (yr >= 1991 && yr <= 2020) {
+      if (isNum(high)) {
+        normal[m].highSum += high;
+        normal[m].highN += 1;
+      }
+      if (isNum(rain)) normal[m].rain.set(yr, (normal[m].rain.get(yr) ?? 0) + rain);
+    } else if (date.startsWith(y)) {
+      now[m].days += 1;
+      if (isNum(high)) {
+        now[m].highSum += high;
+        now[m].highN += 1;
+      }
+      if (isNum(rain)) now[m].rain += rain;
+    }
+  });
+
+  const out = [];
+  for (let m = 0; m < 12; m++) {
+    if (!now[m].highN) continue;
+    const yearsOfRain = [...normal[m].rain.values()];
+    const daysInMonth = new Date(Date.UTC(year, m + 1, 0)).getUTCDate();
+    out.push({
+      month: MONTHS[m],
+      high: now[m].highSum / now[m].highN,
+      normalHigh: normal[m].highN ? normal[m].highSum / normal[m].highN : null,
+      rain: now[m].rain,
+      normalRain: yearsOfRain.length ? yearsOfRain.reduce((a, b) => a + b, 0) / yearsOfRain.length : null,
+      partial: now[m].days < daysInMonth,
+    });
+  }
+  return out;
+}
