@@ -1,10 +1,10 @@
 // Small hooks that add and remove MapLibre sources and layers from React.
 // Each re-adds its pieces whenever the style reloads (styleKey changes).
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { clickableLayers, useGLMap } from './GLMap.jsx';
-import { MARKER_ANCHOR, WEATHER_ANCHOR } from './witchStyle.js';
+import { MARKER_ANCHOR, POLYGON_ANCHOR, WEATHER_ANCHOR } from './witchStyle.js';
 
-const BEFORE = { weather: WEATHER_ANCHOR, marker: MARKER_ANCHOR };
+const BEFORE = { weather: WEATHER_ANCHOR, polygon: POLYGON_ANCHOR, marker: MARKER_ANCHOR };
 
 function removeAll(map, sourceId, layerIds) {
   if (!map.style) return; // map already removed
@@ -17,7 +17,7 @@ function removeAll(map, sourceId, layerIds) {
  *   id:      source id (layer ids should start with it)
  *   source:  a MapLibre source spec, or null to show nothing
  *   layers:  layer specs (without `source`)
- *   below:   'weather' (overlays) or 'marker' (points, outlines)
+ *   below:   'weather' (rasters), 'polygon' (areas) or 'marker' (points)
  * GeoJSON data and raster tile URLs update in place, without re-adding.
  */
 export function useSourceLayers(id, source, layers, below = 'weather') {
@@ -98,3 +98,53 @@ export const pointsOf = (items, props = (item) => item) => ({
     .filter((item) => Number.isFinite(item.latitude) && Number.isFinite(item.longitude))
     .map((item) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [item.longitude, item.latitude] }, properties: props(item) })),
 });
+
+/**
+ * Loads data for the map's view a moment after panning stops, cancelling the
+ * request for the view before. Skips loading below minZoom.
+ *   load({ south, west, north, east, zoom }, { signal })
+ * Returns { data, loading, error, needsZoom }.
+ */
+export function useViewLoad(load, view, { minZoom = 0, enabled = true, key = '', delay = 350 } = {}) {
+  const want = Boolean(enabled && view && view.zoom >= minZoom);
+  const [settled, setSettled] = useState(view);
+  const [state, setState] = useState({ data: null, loading: false, error: null });
+
+  useEffect(() => {
+    const id = setTimeout(() => setSettled(view), delay);
+    return () => clearTimeout(id);
+  }, [view, delay]);
+
+  useEffect(() => {
+    if (!want || !settled) {
+      setState({ data: null, loading: false, error: null });
+      return undefined;
+    }
+    let live = true;
+    const controller = new AbortController();
+    setState((s) => ({ ...s, loading: true, error: null }));
+    Promise.resolve(load({ ...settled.bounds, zoom: settled.zoom }, { signal: controller.signal })).then(
+      (data) => live && setState({ data, loading: false, error: null }),
+      (error) => live && error?.name !== 'AbortError' && setState({ data: null, loading: false, error })
+    );
+    return () => {
+      live = false;
+      controller.abort();
+    };
+  }, [want, want ? settled : null, key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return { ...state, needsZoom: Boolean(enabled && view && view.zoom < minZoom) };
+}
+
+/** Adds an image (from a canvas-drawing function) for fill-pattern or icons. */
+export function useMapImage(name, size, draw) {
+  const { map, styleKey } = useGLMap();
+  useEffect(() => {
+    if (!map || map.hasImage(name)) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    draw(canvas.getContext('2d'), size);
+    map.addImage(name, canvas.getContext('2d').getImageData(0, 0, size, size), { pixelRatio: 2 });
+  }, [map, styleKey, name]); // eslint-disable-line react-hooks/exhaustive-deps
+}

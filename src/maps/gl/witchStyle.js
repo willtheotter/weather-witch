@@ -2,13 +2,16 @@
 // (OpenMapTiles schema; no key, no limits, no cookies). Midnight navy land,
 // muted labels, purple accents. Red is never used here: it's for hazards.
 //
-// Two invisible anchor layers set the stacking order for everything we add:
-//   weather-anchor: weather overlays go just below it (above land, water
-//                   and roads; below borders and labels, so places stay legible)
-//   marker-anchor:  points and outlines go just below it (above labels)
+// Invisible anchor layers set the stacking order for everything we add:
+//   weather-anchor: rasters (radar, clouds, color grids) go just below it,
+//                   above land, water and roads
+//   polygon-anchor: areas (alerts, drought, fire perimeters) go just below
+//                   it, above the rasters; borders and labels stay on top
+//   marker-anchor:  points go just below it, above labels
 import { basemapById } from '../basemaps.js';
 
 export const WEATHER_ANCHOR = 'weather-anchor';
+export const POLYGON_ANCHOR = 'polygon-anchor';
 export const MARKER_ANCHOR = 'marker-anchor';
 
 const OFM = 'https://tiles.openfreemap.org';
@@ -188,7 +191,7 @@ export function witchStyle({ basemap = 'standard', tone = 'dark', relief = false
     version: 8,
     glyphs: `${OFM}/fonts/{fontstack}/{range}.pbf`,
     sources,
-    layers: [...base, ...shade, anchor(WEATHER_ANCHOR), ...above, anchor(MARKER_ANCHOR)],
+    layers: [...base, ...shade, anchor(WEATHER_ANCHOR), anchor(POLYGON_ANCHOR), ...above, anchor(MARKER_ANCHOR)],
   };
 }
 
