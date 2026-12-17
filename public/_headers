@@ -1,0 +1,7 @@
+# Cloudflare static-asset headers.
+# Font files carry their version in the name, and Vite puts a content hash in
+# every /assets/ file name, so both can be cached for a year.
+/fonts/*.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -23,33 +23,41 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
     <!-- Start connecting to the map and data servers before the app asks for them. -->
     <link rel="preconnect" href="https://api.weatherwitch.app" crossorigin />
     <link rel="preconnect" href="https://api.open-meteo.com" crossorigin />
-    <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin />
-    <link rel="dns-prefetch" href="https://tilecache.rainviewer.com" />
     <link rel="dns-prefetch" href="https://mesonet.agron.iastate.edu" />
-    <link rel="dns-prefetch" href="https://basemap.nationalmap.gov" />
 
-    <!-- The fonts load without holding up the first paint. display=optional:
-         if they aren't ready within about 100ms the page keeps the fallback
-         faces for that visit instead of swapping mid-read (no layout shift);
-         they're cached for the next page. -->
-    <link
-      rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;600;700&display=optional"
-      onload="this.onload = null; this.rel = 'stylesheet'"
-    />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;600;700&display=optional"
-      />
-    </noscript>
+    <!-- Self-hosted fonts (SIL OFL, from Fontsource; licenses in /fonts/).
+         display: optional: if they aren't ready within about 100ms the page
+         keeps the fallback faces for that visit instead of swapping mid-read
+         (no layout shift). Preloading makes that rare. -->
+    <link rel="preload" href="/fonts/fraunces-5.3.2-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-5.3.2-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face {
+        font-family: 'Fraunces';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: optional;
+        src: url(/fonts/fraunces-5.3.2-latin.woff2) format('woff2');
+      }
+      @font-face {
+        font-family: 'Fraunces';
+        font-style: italic;
+        font-weight: 100 900;
+        font-display: optional;
+        src: url(/fonts/fraunces-5.3.2-latin-italic.woff2) format('woff2');
+      }
+      @font-face {
+        font-family: 'Inter';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: optional;
+        src: url(/fonts/inter-5.3.2-latin.woff2) format('woff2');
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
