@@ -4,13 +4,12 @@ import react from '@vitejs/plugin-react';
 // Big libraries get their own files, so a deploy that only changes app code
 // doesn't make returning visitors download React, Leaflet or Recharts again.
 // Higher priority wins: React is claimed first, so it never ends up inside a
-// library chunk that happens to import it (Clerk did, which made every page
-// download Clerk along with React).
+// library chunk that happens to import it (which would make every page
+// download that library along with React).
 const VENDOR_CHUNKS = [
   { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 40 },
   { name: 'map', test: /[\\/]node_modules[\\/](leaflet|react-leaflet|@react-leaflet)[\\/].*\.js$/, priority: 30 },
   { name: 'charts', test: /[\\/]node_modules[\\/](recharts|d3-[^/\\]+|victory-vendor|recharts-scale|decimal\.js-light)[\\/]/, priority: 20 },
-  { name: 'auth', test: /[\\/]node_modules[\\/]@clerk[\\/]/, priority: 10 },
 ];
 
 export default defineConfig({

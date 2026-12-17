@@ -2,11 +2,9 @@
 
 // When VITE_API_BASE points at the weather-witch-api Worker, Open-Meteo calls
 // go through it (cached, and keyed for commercial use) and backend-only
-// features switch on: AI readings, NOAA events, saved-place sync, fire hotspots.
+// features switch on: AI readings, NOAA events, fire hotspots.
 const API_BASE = (import.meta.env?.VITE_API_BASE ?? '').replace(/\/$/, '');
 export const BACKEND = API_BASE || null;
-export const CLERK_KEY = import.meta.env?.VITE_CLERK_PUBLISHABLE_KEY || null;
-
 const openMeteo = (host, path) =>
   API_BASE ? `${API_BASE}/om/${host}${path}` : `https://${host}.open-meteo.com${path}`;
 

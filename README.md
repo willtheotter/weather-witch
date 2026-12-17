@@ -88,12 +88,12 @@ it there and listing its id in a unit.
 Every event, from any list, opens with its rankings at that spot (for example, "the 3rd wettest day here
 since 1940"), a day-by-day chart, and an hour-by-hour replay on the map of rain, gusts or temperature.
 
-**Also**: saved places (synced to the studio account when signed in), shareable links, remembered
+**Also**: saved and recent places (kept on your device; there are no accounts), shareable links, remembered
 settings, light and dark themes, offline support for the last forecast, and an installable app.
 
 ## Backend: weather-witch-api (Cloudflare Worker)
 
-The Worker in `worker/` uses the studio's existing `lightmeup-db` D1 database and Clerk instance. Its
+The Worker in `worker/` uses the studio's existing `lightmeup-db` D1 database. Its
 tables are prefixed `weather_` and tracked in their own migrations table.
 
 It provides:
@@ -103,7 +103,6 @@ It provides:
   Long climate-record requests are snapped to weekly so they cache well.
 - `POST /reading`: the AI-written reading, cached per place per hour.
 - `/events/near` and `/events/on-this-day`: NOAA Storm Events.
-- `GET` and `PUT /places`: saved places per Clerk user.
 - `/fires/hotspots`: NASA FIRMS detections.
 - `GET /conditions?lat=&lon=`: a compact verdict for other apps (below).
 - `GET /verification`: the forecast track record. A daily cron (13:00 UTC) logs forecasts for every place
@@ -126,14 +125,12 @@ npx wrangler login
 npx wrangler d1 list            # lightmeup-db's ID goes in database_id in wrangler.toml
 npm run migrate
 npm run deploy
-npx wrangler secret put CLERK_SECRET_KEY      # optional: account sync (same Clerk app as Duat)
 npx wrangler secret put ANTHROPIC_API_KEY     # optional: AI readings
 npx wrangler secret put FIRMS_MAP_KEY         # optional: free key from NASA FIRMS
 npm run deploy                                # again, after adding secrets
 ```
 
-Then set `VITE_API_BASE` (the Worker's URL) and `VITE_CLERK_PUBLISHABLE_KEY` in `.env.local`. Use Clerk's
-development keys on localhost and production keys on the real domain.
+Then set `VITE_API_BASE` (the Worker's URL) in `.env.local`.
 
 AI readings are rate limited to 20 per visitor per minute by the `READING_LIMITER` binding in
 `wrangler.toml`.

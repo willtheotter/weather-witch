@@ -7,7 +7,6 @@ import { handleEventsNear, handleEventsOnThisDay } from './events.js';
 import { handleHotspots } from './fires.js';
 import { handleDroughtHistory, handleTracksNear } from './history.js';
 import { handleEnso, handleOutlook } from './outlooks.js';
-import { handleGetPlaces, handlePutPlaces } from './places.js';
 import { handleProxy } from './proxy.js';
 import { handleAlertHistory, handleVerification, runDailyTracking } from './tracking.js';
 import { handlePush } from './push.js';
@@ -41,7 +40,6 @@ async function route(request, env, ctx) {
       db: Boolean(env.DB),
       keys: {
         airnow: Boolean(env.AIRNOW_API_KEY),
-        clerk: Boolean(env.CLERK_SECRET_KEY),
         firms: Boolean(env.FIRMS_MAP_KEY),
         openMeteo: Boolean(env.OPEN_METEO_API_KEY),
         push: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
@@ -60,10 +58,6 @@ async function route(request, env, ctx) {
   if (pathname === '/tropical') return handleTropical(request, env, ctx);
 
   if (pathname.startsWith('/push/')) return handlePush(request, env);
-
-  if (pathname === '/places') {
-    return request.method === 'GET' ? handleGetPlaces(request, env) : handlePutPlaces(request, env);
-  }
 
   const handler = ROUTES[pathname];
   if (handler) return handler(request, env, ctx);

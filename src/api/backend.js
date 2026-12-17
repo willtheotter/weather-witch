@@ -29,20 +29,6 @@ export async function getEventsOnThisDay(place, monthDay, { radiusKm = 600, limi
   );
 }
 
-export async function getSavedPlaces(token) {
-  if (!BACKEND) return null;
-  return getJSON(`${BACKEND}/places`, {}, { headers: { Authorization: `Bearer ${token}` }, retries: 1 });
-}
-
-export async function putSavedPlaces(token, places) {
-  if (!BACKEND) return null;
-  return sendJSON(`${BACKEND}/places`, {
-    method: 'PUT',
-    body: { places },
-    headers: { Authorization: `Bearer ${token}` },
-  });
-}
-
 /** Forecast accuracy for this place (and registers it for daily tracking). */
 export async function getTrackRecord(place) {
   if (!BACKEND) return null;

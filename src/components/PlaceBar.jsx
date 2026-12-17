@@ -2,13 +2,6 @@ import { useState } from 'react';
 import { placeKey } from '../places/useSavedPlaces.js';
 import { placeLabel } from '../utils/format.js';
 
-const SYNC_TEXT = {
-  device: 'Saved on this device',
-  syncing: 'Syncing…',
-  synced: 'Synced to your account',
-  error: 'Couldn’t sync; saved on this device',
-};
-
 export default function PlaceBar({ place, saved, onPlace }) {
   const [shareNote, setShareNote] = useState(null);
   const isSaved = saved.isSaved(place);
@@ -56,7 +49,7 @@ export default function PlaceBar({ place, saved, onPlace }) {
               </li>
             ))}
           </ul>
-          <span className="place-note">{SYNC_TEXT[saved.syncState]}</span>
+          <span className="place-note">Saved on this device</span>
         </div>
       )}
     </div>

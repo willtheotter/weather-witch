@@ -1,5 +1,4 @@
 import LocationSearch from './LocationSearch.jsx';
-import { AccountButton } from '../auth/AuthProvider.jsx';
 
 const THEMES = [
   { id: 'sky', label: 'Live sky' },
@@ -36,7 +35,6 @@ export default function Header({ onPlace, recent, units, onUnits, onPrefetchUnit
             ))}
           </select>
         </label>
-        <AccountButton />
       </div>
     </header>
   );

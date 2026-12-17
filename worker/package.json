@@ -10,9 +10,6 @@
     "import-events": "node scripts/import-storm-events.mjs",
     "import-tracks": "node scripts/import-hurricane-tracks.mjs"
   },
-  "dependencies": {
-    "@clerk/backend": "^1.13.0"
-  },
   "devDependencies": {
     "wrangler": "4.153.0"
   }
