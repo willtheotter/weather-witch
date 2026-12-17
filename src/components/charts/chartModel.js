@@ -100,3 +100,11 @@ export function tableOf(rows, x, series) {
   ]);
   return { head, body };
 }
+
+/** Per-row totals of each stack of bars on an axis (so the axis reaches the top of every stack). */
+export function stackTotals(series, data, rowCount, axis = 'y') {
+  const ids = [...new Set(series.filter((s) => s.stack && (s.axis ?? 'y') === axis).map((s) => s.stack))];
+  return ids.map((id) =>
+    Array.from({ length: rowCount }, (_, i) => series.reduce((sum, s, k) => (s.stack === id ? sum + (data[k + 1][i] ?? 0) : sum), 0))
+  );
+}

@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import MiniMap, { Dots } from '../../maps/gl/MiniMap.jsx';
 import { KINDS, impactText, money, summarizeEpisodes, withKinds } from '../../lib/disasters.js';
 import { HISTORY_RADIUS_KM } from '../../api/disasters.js';
 import { longDate } from '../../utils/format.js';
+import Chart from '../../components/charts/Chart.jsx';
 
 const STORM_CREDIT = 'Storm events: <a href="https://www.ncei.noaa.gov/stormevents/" target="_blank" rel="noopener">NOAA NCEI</a>';
 
@@ -15,7 +15,6 @@ export default function StormRecords({ place, units, theme, colors, episodes, ki
   const [showAll, setShowAll] = useState(false);
   const list = useMemo(() => withKinds(episodes).filter((e) => kinds.includes(e.kind)), [episodes, kinds]);
   const summary = useMemo(() => summarizeEpisodes(list), [list]);
-  const tick = { fill: colors.mist, fontSize: 12 };
 
   if (loading) return <p className="status">Searching the storm records…</p>;
   if (error) return <p className="aside">The storm records are unavailable right now.</p>;
@@ -58,17 +57,15 @@ export default function StormRecords({ place, units, theme, colors, episodes, ki
 
       {summary.byDecade.length > 1 && (
         <div className="chart">
-          <ResponsiveContainer width="100%" height={170}>
-            <BarChart data={summary.byDecade} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-              <CartesianGrid stroke={colors.line} vertical={false} />
-              <XAxis dataKey="decade" tick={tick} stroke={colors.line} />
-              <YAxis tick={tick} stroke={colors.line} allowDecimals={false} />
-              <Tooltip contentStyle={{ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight }} />
-              {kinds.map((k) => (
-                <Bar key={k} dataKey={k} name={KINDS[k].label} stackId="a" fill={KINDS[k].color} isAnimationActive={false} />
-              ))}
-            </BarChart>
-          </ResponsiveContainer>
+          <Chart
+            title={`${title} near ${place.name} by decade`}
+            rows={summary.byDecade}
+            height={170}
+            colors={colors}
+            x={{ key: 'decade', label: 'Decade', tick: (r) => r.decade, format: (r) => r.decade, minGap: 40 }}
+            y={{ min: 0, tick: (v) => (Number.isInteger(v) ? v.toLocaleString() : '') }}
+            series={kinds.map((k) => ({ key: k, label: KINDS[k].label, type: 'bars', stack: 'kinds', color: KINDS[k].color, format: (v) => v.toLocaleString() }))}
+          />
         </div>
       )}
 

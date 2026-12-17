@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { annualHighs, dateRecords, dayOfYear, decadeTrend, percentileRank, rainSeason, seasonalWindow, monthlyComparison } from './climate.js';
+import { annualHighs, dateHistory, dateNormal, dateRecords, dayOfYear, decadeTrend, percentileRank, rainSeason, seasonalWindow, monthlyComparison } from './climate.js';
 import { addDays, isoDate } from '../utils/format.js';
 
 function makeRecord(startYear, endYear, fn) {
@@ -104,5 +104,42 @@ describe('monthlyComparison', () => {
 
   it('handles an empty record', () => {
     expect(monthlyComparison(null, 2026)).toEqual([]);
+  });
+});
+
+describe('this date against normal', () => {
+  // 1985–2024, Dec 14–20: highs rise 1° a year and 1° a day; lows are highs − 10.
+  const dates = [];
+  const tmax = [];
+  const tmin = [];
+  const precip = [];
+  for (let y = 1985; y <= 2024; y++) {
+    for (let d = 14; d <= 20; d++) {
+      dates.push(`${y}-12-${d}`);
+      tmax.push(y - 1985 + (d - 17));
+      tmin.push(y - 1985 + (d - 17) - 10);
+      precip.push(0);
+    }
+  }
+  tmax[dates.indexOf('2000-12-17')] = null;
+  const record = { dates, tmax, tmin, precip };
+
+  it('lists each year on the date, skipping nothing but missing values', () => {
+    const h = dateHistory(record, '12-17');
+    expect(h).toHaveLength(40);
+    expect(h[0]).toEqual({ year: 1985, high: 0, low: -10 });
+    expect(h.find((r) => r.year === 2000)).toEqual({ year: 2000, high: null, low: 5 });
+  });
+
+  it('averages 1991–2020 over the surrounding week', () => {
+    const n = dateNormal(record, '12-17');
+    expect(n.years).toBe(30);
+    // Mean of (year − 1985) over 1991–2020 is 20.5; the ±3-day offsets cancel.
+    expect(n.high).toBeCloseTo(20.5, 1);
+    expect(n.low).toBeCloseTo(10.5, 5);
+  });
+
+  it('needs at least 20 normal years', () => {
+    expect(dateNormal(record, '12-17', { from: 2015, to: 2020 })).toBeNull();
   });
 });

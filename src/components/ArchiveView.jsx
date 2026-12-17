@@ -1,8 +1,8 @@
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { UNIT_SYSTEMS } from '../config.js';
 import { precipDigits } from '../lib/units.js';
 import { round, shortDate } from '../utils/format.js';
 import { ErrorNote, Loading } from './Status.jsx';
+import Chart from './charts/Chart.jsx';
 
 /* Shared archive view ------------------------------------------------- */
 
@@ -27,7 +27,6 @@ export default function ArchiveView({ archive, units, colors }) {
   const windiest = peak('gust', (a, b) => a > b);
   const totalRain = rows.reduce((sum, r) => sum + r.rain, 0);
   const digits = precipDigits(units);
-  const tick = { fill: colors.mist, fontSize: 12 };
 
   return (
     <>
@@ -62,25 +61,20 @@ export default function ArchiveView({ archive, units, colors }) {
           </dd>
         </div>
       </dl>
-      <div className="chart">
-        <ResponsiveContainer width="100%" height={240}>
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-            <CartesianGrid stroke={colors.line} vertical={false} />
-            <XAxis dataKey="label" tick={tick} stroke={colors.line} minTickGap={24} />
-            <YAxis yAxisId="temp" tick={tick} stroke={colors.line} unit="°" domain={['dataMin - 3', 'dataMax + 3']} allowDecimals={false} />
-            <YAxis yAxisId="rain" orientation="right" hide />
-            <Tooltip
-              contentStyle={{ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight }}
-              formatter={(value, name) =>
-                name === 'Rain' ? [`${round(value, digits)} ${u.precip}`, name] : [`${round(value)}${u.temp}`, name]
-              }
-            />
-            <Bar yAxisId="rain" dataKey="rain" name="Rain" fill={colors.rain} fillOpacity={0.55} />
-            <Line yAxisId="temp" dataKey="high" name="High" stroke={colors.ember} strokeWidth={2} dot={false} />
-            <Line yAxisId="temp" dataKey="low" name="Low" stroke={colors.frost} strokeWidth={2} dot={false} />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+      <Chart
+        title={`Daily high, low and rain from ${shortDate(rows[0].date)} to ${shortDate(rows[rows.length - 1].date)}`}
+        rows={rows}
+        height={240}
+        colors={colors}
+        x={{ tick: (r) => r.label, format: (r) => r.label, label: 'Date' }}
+        y={{ min: (lo) => Math.floor(lo - 3), max: (hi) => Math.ceil(hi + 3), unit: '°' }}
+        y2={{ min: 0, max: (hi) => Math.max(hi * 2, units === 'imperial' ? 0.5 : 10), hide: true }}
+        series={[
+          { key: 'high', label: 'High', type: 'line', color: colors.ember, width: 2, format: (v) => `${round(v)}${u.temp}` },
+          { key: 'low', label: 'Low', type: 'line', color: colors.frost, width: 2, format: (v) => `${round(v)}${u.temp}` },
+          { key: 'rain', label: 'Rain', type: 'bars', axis: 'y2', color: colors.rain, opacity: 0.55, format: (v) => `${round(v, digits)} ${u.precip}` },
+        ]}
+      />
       <p className="chart-key">
         <span className="key-swatch" style={{ background: colors.ember }} /> High
         <span className="key-swatch" style={{ background: colors.frost }} /> Low

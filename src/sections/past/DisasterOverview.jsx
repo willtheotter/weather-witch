@@ -1,7 +1,7 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { KINDS, impactText, money } from '../../lib/disasters.js';
 import { HISTORY_RADIUS_KM } from '../../api/disasters.js';
 import { longDate } from '../../utils/format.js';
+import Chart from '../../components/charts/Chart.jsx';
 
 const dist = (km, imperial) => (imperial ? `${Math.round(km * 0.621)} miles` : `${Math.round(km)} km`);
 
@@ -11,7 +11,6 @@ const dist = (km, imperial) => (imperial ? `${Math.round(km * 0.621)} miles` : `
  */
 export default function DisasterOverview({ place, units, summary, quakes, tracks, onMode, colors, loading }) {
   const imperial = units === 'imperial';
-  const tick = { fill: colors.mist, fontSize: 12 };
   const kinds = summary ? Object.entries(summary.byKind).filter(([k]) => k !== 'other').sort((a, b) => b[1].count - a[1].count) : [];
   const strongestQuake = quakes?.[0];
   const storms = tracks?.storms ?? [];
@@ -67,17 +66,15 @@ export default function DisasterOverview({ place, units, summary, quakes, tracks
         <>
           <h3>Decade by decade</h3>
           <div className="chart">
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={summary.byDecade} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-                <CartesianGrid stroke={colors.line} vertical={false} />
-                <XAxis dataKey="decade" tick={tick} stroke={colors.line} />
-                <YAxis tick={tick} stroke={colors.line} allowDecimals={false} />
-                <Tooltip contentStyle={{ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight }} />
-                {kinds.map(([kind]) => (
-                  <Bar key={kind} dataKey={kind} name={KINDS[kind].label} stackId="a" fill={KINDS[kind].color} isAnimationActive={false} />
-                ))}
-              </BarChart>
-            </ResponsiveContainer>
+            <Chart
+              title={`Storm events near ${place.name} by decade and kind`}
+              rows={summary.byDecade}
+              height={220}
+              colors={colors}
+              x={{ key: 'decade', label: 'Decade', tick: (r) => r.decade, format: (r) => r.decade, minGap: 40 }}
+              y={{ min: 0, tick: (v) => (Number.isInteger(v) ? v.toLocaleString() : '') }}
+              series={kinds.map(([kind]) => ({ key: kind, label: KINDS[kind].label, type: 'bars', stack: 'kinds', color: KINDS[kind].color, format: (v) => v.toLocaleString() }))}
+            />
           </div>
           <p className="aside">
             Recorded storm events per decade. Earlier decades have fewer reports partly because fewer kinds of events were tracked then, not

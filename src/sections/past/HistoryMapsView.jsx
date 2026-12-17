@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import MiniMap, { Areas, Dots, Lines } from '../../maps/gl/MiniMap.jsx';
 import { WFIGS_CREDIT } from '../../maps/gl/FireLayer.jsx';
 import { USGS_QUAKE_CREDIT } from '../../maps/gl/PointLayers.jsx';
@@ -9,6 +8,7 @@ import { hasBackend } from '../../api/backend.js';
 import { DROUGHT_LEVELS } from '../../api/drought.js';
 import { useAsync } from '../../hooks/useAsync.js';
 import { getQuakeHistory } from '../../api/quakes.js';
+import Chart from '../../components/charts/Chart.jsx';
 import { getDisasterHistory } from '../../api/disasters.js';
 import { summarizeEpisodes } from '../../lib/disasters.js';
 import DisasterOverview from './DisasterOverview.jsx';
@@ -140,7 +140,6 @@ function DroughtHistory({ place, colors }) {
   }
   const { weeks, county } = history.data;
   const worst = weeks.reduce((a, b) => (b.d3 > a.d3 ? b : a));
-  const tick = { fill: colors.mist, fontSize: 12 };
   return (
     <>
       <p className="history-lead">
@@ -148,28 +147,24 @@ function DroughtHistory({ place, colors }) {
         {worst.d3 > 0 && ` Extreme drought peaked at ${Math.round(worst.d3)}% of the county in ${worst.date.slice(0, 7)}.`}
       </p>
       <div className="chart">
-        <ResponsiveContainer width="100%" height={260}>
-          <AreaChart data={weeks} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
-            <CartesianGrid stroke={colors.line} vertical={false} />
-            <XAxis dataKey="date" tick={tick} stroke={colors.line} tickFormatter={(d) => d.slice(0, 4)} minTickGap={40} />
-            <YAxis tick={tick} stroke={colors.line} domain={[0, 100]} unit="%" />
-            <Tooltip
-              contentStyle={{ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight }}
-              formatter={(v, name) => [`${Math.round(v)}%`, name]}
-            />
-            {[1, 2, 3, 4].map((dm) => (
-              <Area
-                key={dm}
-                dataKey={`d${dm}`}
-                name={`${DROUGHT_LEVELS[dm].label} or worse`}
-                stroke="none"
-                fill={DROUGHT_LEVELS[dm].color}
-                fillOpacity={0.85}
-                isAnimationActive={false}
-              />
-            ))}
-          </AreaChart>
-        </ResponsiveContainer>
+        <Chart
+          title={`Share of ${county} in drought each week since ${weeks[0].date.slice(0, 4)}`}
+          rows={weeks}
+          height={260}
+          colors={colors}
+          x={{ key: 'date', label: 'Week of', tick: (r) => r.date.slice(0, 4), format: (r) => r.date, minGap: 48 }}
+          y={{ min: 0, max: 100, unit: '%' }}
+          series={[1, 2, 3, 4].map((dm) => ({
+            key: `d${dm}`,
+            label: `${DROUGHT_LEVELS[dm].label} or worse`,
+            type: 'area',
+            color: DROUGHT_LEVELS[dm].color,
+            width: 0,
+            opacity: 0.85,
+            base: 0,
+            format: (v) => `${Math.round(v)}%`,
+          }))}
+        />
       </div>
       <ul className="legend">
         {DROUGHT_LEVELS.slice(1).map((l) => (

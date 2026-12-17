@@ -82,6 +82,49 @@ export function dateRecords(record, monthDay) {
   return { hottest, coldest, wettest, years };
 }
 
+/** Every year's high and low on one calendar date, oldest first. */
+export function dateHistory(record, monthDay) {
+  const out = [];
+  record.dates.forEach((date, i) => {
+    if (date.slice(5, 10) !== monthDay) return;
+    const high = isNum(record.tmax[i]) ? record.tmax[i] : null;
+    const low = isNum(record.tmin[i]) ? record.tmin[i] : null;
+    if (high !== null || low !== null) out.push({ year: Number(date.slice(0, 4)), high, low });
+  });
+  return out;
+}
+
+/**
+ * The normal high and low for a calendar date: the 1991–2020 mean over a
+ * week centered on it (±3 days), which smooths out single-day noise the
+ * way published daily normals do. Null without enough years.
+ */
+export function dateNormal(record, monthDay, { from = 1991, to = 2020, halfWidth = 3 } = {}) {
+  const target = dayOfYear(monthDay);
+  let hi = 0;
+  let nHi = 0;
+  let lo = 0;
+  let nLo = 0;
+  const years = new Set();
+  record.dates.forEach((date, i) => {
+    const year = Number(date.slice(0, 4));
+    if (year < from || year > to) return;
+    const diff = Math.abs(dayOfYear(date.slice(5, 10)) - target);
+    if (Math.min(diff, 365 - diff) > halfWidth) return;
+    years.add(year);
+    if (isNum(record.tmax[i])) {
+      hi += record.tmax[i];
+      nHi += 1;
+    }
+    if (isNum(record.tmin[i])) {
+      lo += record.tmin[i];
+      nLo += 1;
+    }
+  });
+  if (years.size < 20 || !nHi || !nLo) return null;
+  return { high: hi / nHi, low: lo / nLo, years: years.size };
+}
+
 /** Where a forecast high sits among this time of year's highs since 1940. */
 export function todayInContext(record, monthDay, forecastHigh) {
   if (!record || !isNum(forecastHigh)) return null;
@@ -89,7 +132,8 @@ export function todayInContext(record, monthDay, forecastHigh) {
   if (highs.length < 100) return null;
   return {
     percentile: percentileRank(highs, forecastHigh),
-    firstYear: Number(record.dates[0].slice(0, 4)),
+    // The first year with data (a station record starts with empty years back to 1940).
+    firstYear: Number((record.dates.find((d, i) => isNum(record.tmax[i])) ?? record.dates[0]).slice(0, 4)),
     records: dateRecords(record, monthDay),
   };
 }

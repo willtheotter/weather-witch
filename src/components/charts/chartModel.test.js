@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisRange, categoryTicks, extent, niceRange, resolveEnd, tableOf, toAligned } from './chartModel.js';
+import { axisRange, categoryTicks, extent, niceRange, resolveEnd, stackTotals, tableOf, toAligned } from './chartModel.js';
 
 describe('chart model', () => {
   const rows = [
@@ -47,5 +47,16 @@ describe('chart model', () => {
       ['b', '0%', '–'],
       ['c', '90%', '5° to 14°'],
     ]);
+  });
+
+  it('totals stacked bars per row, ignoring unstacked series and gaps', () => {
+    const series = [
+      { key: 'a', type: 'bars', stack: 's' },
+      { key: 'b', type: 'bars', stack: 's' },
+      { key: 'c', type: 'line' },
+    ];
+    const data = toAligned([{ a: 1, b: 2, c: 50 }, { a: null, b: 4, c: 60 }], {}, series);
+    expect(stackTotals(series, data, 2)).toEqual([[3, 4]]);
+    expect(axisRange({ min: 0 }, [...stackTotals(series, data, 2)])).toEqual([0, 4]);
   });
 });

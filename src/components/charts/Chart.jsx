@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import './charts.css';
-import { axisRange, categoryTicks, formatValue, tableOf, toAligned, valueOf } from './chartModel.js';
+import { axisRange, categoryTicks, formatValue, stackTotals, tableOf, toAligned, valueOf } from './chartModel.js';
 
 /**
  * One chart, drawn on canvas by uPlot, with an accessible table of the same
@@ -18,7 +18,8 @@ import { axisRange, categoryTicks, formatValue, tableOf, toAligned, valueOf } fr
  *              tick(v), hide, width }
  *   series   [{ key | value(row, i), label, type: 'line' | 'area' | 'bars' |
  *              'points' | 'band', color, axis: 'y' | 'y2', width, dash,
- *              opacity, smooth, step, base, colorOf(row, i), sizeOf(row, i),
+ *              opacity, smooth, step, base, stack (bars with the same name pile up),
+ *              colorOf(row, i), sizeOf(row, i),
  *              lowKey | low(row, i) for bands, format(v, row, i), unit, hideInTable }]
  *   refs     { hLines: [{ y, axis, color, dash, label }], vLines: [{ x, color, dash, label }],
  *              hBands: [{ from, to, axis, color, opacity }], vBands: [{ from, to, color, opacity }] }
@@ -62,16 +63,18 @@ export default function Chart({
       ...(refs.hLines ?? []).filter((l) => (l.axis ?? 'y') === axis).map((l) => [l.y]),
       ...(refs.hBands ?? []).filter((b) => (b.axis ?? 'y') === axis && b.includeInRange).map((b) => [b.from, b.to]),
     ];
+    // Stacked bars reach their column totals.
+    const stacks = (axis) => stackTotals(series, data, rows.length, axis);
     const ranges = {
-      y: axisRange(y, [...cols('y'), ...refY('y').filter((r) => r.every(Number.isFinite))]),
-      y2: y2 ? axisRange(y2, cols('y2')) : null,
+      y: axisRange(y, [...cols('y'), ...stacks('y'), ...refY('y').filter((r) => r.every(Number.isFinite))]),
+      y2: y2 ? axisRange(y2, [...cols('y2'), ...stacks('y2')]) : null,
     };
     const shape = {
       data,
       ranges,
       height,
       x: { type: x.type, min: x.min, max: x.max, every: x.every },
-      series: series.map((s) => ({ t: s.type, c: s.color, a: s.axis, w: s.width, d: s.dash, o: s.opacity, sm: s.smooth, st: s.step, b: s.base, pc: s.colorOf ? rows.map((r, i) => s.colorOf(r, i)) : null, ps: s.sizeOf ? rows.map((r, i) => s.sizeOf(r, i)) : null })),
+      series: series.map((s) => ({ t: s.type, k: s.stack, c: s.color, a: s.axis, w: s.width, d: s.dash, o: s.opacity, sm: s.smooth, st: s.step, b: s.base, pc: s.colorOf ? rows.map((r, i) => s.colorOf(r, i)) : null, ps: s.sizeOf ? rows.map((r, i) => s.sizeOf(r, i)) : null })),
       refs,
       colors,
       hideY: y.hide,
@@ -338,59 +341,58 @@ function drawUnder(u, { rows, x, series, refs }, px) {
     ctx.fillStyle = withAlpha(b.color, b.opacity ?? 0.1);
     ctx.fillRect(Math.min(a, z), top, Math.abs(z - a), height);
   }
-  ctx.font = `${11 * px}px Inter, system-ui, sans-serif`;
   for (const l of refs.hLines ?? []) {
     const py = Math.round(yPos(l.y, l.axis)) + 0.5;
     line(ctx, left, py, left + width, py, l, px);
-    if (l.label) {
-      ctx.fillStyle = l.color;
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(l.label, left + width - 4 * px, py - 3 * px);
-    }
   }
   for (const l of refs.vLines ?? []) {
     const p = Math.round(xPos(l.x)) + 0.5;
     line(ctx, p, top, p, top + height, l, px);
-    if (l.label) {
-      ctx.fillStyle = l.color;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText(l.label, p + 4 * px, top + 2 * px);
-    }
   }
 
-  // Bars: side by side when there are several bar series.
+  // Bars: side by side when there are several bar series; series sharing a `stack` name pile up in one slot.
   const bars = series.map((s, k) => ({ s, k })).filter(({ s }) => s.type === 'bars');
   if (bars.length) {
-    const slot = x.type === 'number' ? width / Math.max(1, rows.length) : Math.abs(xPos(1) - xPos(0));
-    const group = Math.min(slot * 0.78, 48 * px);
-    const each = group / bars.length;
-    bars.forEach(({ s, k }, g) => {
-      const scale = s.axis ?? 'y';
-      const min = u.scales[scale].min;
-      const max = u.scales[scale].max;
-      const zero = yPos(typeof s.base === 'number' ? s.base : min <= 0 && max >= 0 ? 0 : min, scale);
-      const ys = u.data[k + 1];
-      ctx.globalAlpha = s.opacity ?? 1;
-      for (let i = 0; i < ys.length; i++) {
-        const v = ys[i];
-        if (v === null) continue;
-        const cx = xPos(u.data[0][i]);
-        const top = yPos(v, scale);
-        ctx.fillStyle = s.colorOf ? s.colorOf(rows[i], i) : s.color;
-        const bx = cx - group / 2 + g * each + (each > 3 * px ? px * 0.5 : 0);
-        const bw = Math.max(px, each - (each > 3 * px ? px : 0));
-        ctx.fillRect(bx, Math.min(top, zero), bw, Math.max(px, Math.abs(zero - top)));
+    const slots = [];
+    for (const b of bars) {
+      const slot = b.s.stack ? slots.find((g) => g.stack === b.s.stack) : null;
+      if (slot) slot.members.push(b);
+      else slots.push({ stack: b.s.stack ?? null, members: [b] });
+    }
+    const slotWidth = x.type === 'number' ? width / Math.max(1, rows.length) : Math.abs(xPos(1) - xPos(0));
+    const group = Math.min(slotWidth * 0.78, 48 * px);
+    const each = group / slots.length;
+    const gap = each > 3 * px ? px : 0;
+    slots.forEach(({ members }, g) => {
+      const below = new Map(); // running stack height per index
+      for (const { s, k } of members) {
+        const scale = s.axis ?? 'y';
+        const min = u.scales[scale].min;
+        const max = u.scales[scale].max;
+        const base = typeof s.base === 'number' ? s.base : min <= 0 && max >= 0 ? 0 : min;
+        const ys = u.data[k + 1];
+        ctx.globalAlpha = s.opacity ?? 1;
+        for (let i = 0; i < ys.length; i++) {
+          const v = ys[i];
+          if (v === null) continue;
+          const from = s.stack ? (below.get(i) ?? base) : base;
+          const to = s.stack ? from + v : v;
+          if (s.stack) below.set(i, to);
+          const a = yPos(from, scale);
+          const z = yPos(to, scale);
+          ctx.fillStyle = s.colorOf ? s.colorOf(rows[i], i) : s.color;
+          const bx = xPos(u.data[0][i]) - group / 2 + g * each + gap / 2;
+          ctx.fillRect(bx, Math.min(a, z), Math.max(px, each - gap), Math.max(s.stack && v === 0 ? 0 : px, Math.abs(z - a)));
+        }
+        ctx.globalAlpha = 1;
       }
-      ctx.globalAlpha = 1;
     });
   }
   ctx.restore();
 }
 
-/** Points, then the outside highlight marker: on top of everything. */
-function drawOver(u, { rows, series, highlight, colors }, px) {
+/** Points, reference-line labels (on a backing so dots can't hide them), then the outside marker. */
+function drawOver(u, { rows, series, highlight, colors, refs }, px) {
   const ctx = u.ctx;
   const { left, top, width, height } = u.bbox;
   ctx.save();
@@ -414,6 +416,24 @@ function drawOver(u, { rows, series, highlight, colors }, px) {
     }
     ctx.globalAlpha = 1;
   });
+  ctx.font = `${11 * px}px Inter, system-ui, sans-serif`;
+  ctx.textBaseline = 'middle';
+  const label = (text, x, y, color, align) => {
+    const w = ctx.measureText(text).width;
+    const h = 15 * px;
+    const bx = align === 'right' ? x - w - 6 * px : x;
+    ctx.fillStyle = withAlpha(colors.night ?? '#000', 0.8);
+    ctx.fillRect(bx, y - h / 2, w + 6 * px, h);
+    ctx.fillStyle = color;
+    ctx.textAlign = 'left';
+    ctx.fillText(text, bx + 3 * px, y);
+  };
+  for (const l of refs.hLines ?? []) {
+    if (l.label) label(l.label, left + width - 2 * px, Math.round(u.valToPos(l.y, l.axis ?? 'y', true)) - 9 * px, l.color, 'right');
+  }
+  for (const l of refs.vLines ?? []) {
+    if (l.label) label(l.label, Math.round(u.valToPos(l.x, 'x', true)) + 3 * px, top + 9 * px, l.color, 'left');
+  }
   if (highlight !== null && highlight !== undefined && u.data[0][highlight] !== undefined) {
     const p = Math.round(u.valToPos(u.data[0][highlight], 'x', true)) + 0.5;
     line(ctx, p, top, p, top + height, { color: colors.moonlight ?? colors.mist, width: 1.5 }, px);

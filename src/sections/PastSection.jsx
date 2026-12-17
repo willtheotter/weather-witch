@@ -1,5 +1,4 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import ArchiveView from '../components/ArchiveView.jsx';
 import EventDetail from './past/EventDetail.jsx';
 import ExtremesView, { buildLists } from './past/ExtremesView.jsx';
@@ -23,6 +22,7 @@ import { monthDayLabel } from '../lib/reading.js';
 import { mmToUser, precipDigits } from '../lib/units.js';
 import { addDays, isoDate, longDate, placeLabel, round, shortDate } from '../utils/format.js';
 import { ErrorNote, Loading } from '../components/Status.jsx';
+import Chart from '../components/charts/Chart.jsx';
 
 // Ordered as a walk back through time: today's date in history, the big
 // events and records, the slow climate changes, then your own dates.
@@ -55,7 +55,7 @@ export default function PastSection({ place, units, weather, colors, theme, regi
         <>
           <OnThisDay place={place} units={units} weather={weather} />
           {/* Below, not above: it waits for the forecast, and arriving here moves nothing. */}
-          {weather.forecast.data && <TodayInHistory weather={weather} units={units} />}
+          {weather.forecast.data && <TodayInHistory weather={weather} units={units} colors={colors} />}
         </>
       )}
       {view === 'extremes' && <ExtremesView place={place} units={units} weather={weather} colors={colors} theme={theme} />}
@@ -280,7 +280,6 @@ function RainSeasonView({ place, units, weather, colors }) {
     normal: mmToUser(n, units),
     actual: k < season.actual.length ? mmToUser(season.actual[k].total, units) : null,
   }));
-  const tick = { fill: colors.mist, fontSize: 12 };
 
   return (
     <div className="season">
@@ -300,21 +299,18 @@ function RainSeasonView({ place, units, weather, colors }) {
         A typical {info.calendar ? 'year' : 'season'} here brings {round(mmToUser(season.normalTotal, units), digits)} {u.precip}, based on 1991 to
         2020.
       </p>
-      <div className="chart">
-        <ResponsiveContainer width="100%" height={260}>
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
-            <CartesianGrid stroke={colors.line} vertical={false} />
-            <XAxis dataKey="label" tick={tick} stroke={colors.line} interval={60} />
-            <YAxis tick={tick} stroke={colors.line} />
-            <Tooltip
-              contentStyle={{ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight }}
-              formatter={(v, name) => [`${round(v, digits)} ${u.precip}`, name]}
-            />
-            <Line dataKey="normal" name="Normal" stroke={colors.mist} strokeDasharray="4 4" dot={false} strokeWidth={1.5} />
-            <Line dataKey="actual" name="This season" stroke={colors.rain} dot={false} strokeWidth={2.5} connectNulls={false} />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+      <Chart
+        title={`Rain so far this season in ${place.name} against the 1991–2020 normal`}
+        rows={rows}
+        height={260}
+        colors={colors}
+        x={{ tick: (r) => r.label, format: (r) => r.label, label: 'Date', every: 61 }}
+        y={{ min: 0 }}
+        series={[
+          { key: 'actual', label: 'This season', type: 'line', color: colors.rain, width: 2.5, format: (v) => `${round(v, digits)} ${u.precip}` },
+          { key: 'normal', label: '1991–2020 normal', type: 'line', color: colors.mist, width: 1.5, dash: [4, 4], format: (v) => `${round(v, digits)} ${u.precip}` },
+        ]}
+      />
       <p className="chart-key">
         <span className="key-swatch" style={{ background: colors.rain }} /> This season
         <span className="key-swatch" style={{ background: colors.mist }} /> 1991–2020 normal
@@ -332,7 +328,6 @@ function ThisYear({ place, units, weather, colors }) {
   const year = Number((weather.forecast.data?.daily.time[0] ?? isoDate(new Date())).slice(0, 4));
   const rows = useMemo(() => monthlyComparison(weather.climateInUnits, year), [weather.climateInUnits, year]);
   if (!rows.length) return null;
-  const tick = { fill: colors.mist, fontSize: 12 };
   const full = rows.filter((r) => !r.partial && r.normalHigh !== null);
   const warmer = full.filter((r) => r.high > r.normalHigh).length;
   const digits = precipDigits(units);
@@ -346,21 +341,18 @@ function ThisYear({ place, units, weather, colors }) {
           {warmer} of {full.length} complete months this year had warmer highs than the 1991–2020 average.
         </p>
       )}
-      <div className="chart">
-        <ResponsiveContainer width="100%" height={260}>
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
-            <CartesianGrid stroke={colors.line} vertical={false} />
-            <XAxis dataKey="month" tick={tick} stroke={colors.line} />
-            <YAxis tick={tick} stroke={colors.line} domain={domain} unit="°" allowDecimals={false} />
-            <Tooltip
-              contentStyle={{ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight }}
-              formatter={(v, name) => [`${round(v, 1)}${u.temp}`, name]}
-            />
-            <Bar dataKey="high" name={`${year} average high`} fill={colors.ember} fillOpacity={0.45} />
-            <Line dataKey="normalHigh" name="1991–2020 average" stroke={colors.moonlight} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+      <Chart
+        title={`Average high each month of ${year} in ${place.name} against the 1991–2020 average`}
+        rows={rows}
+        height={260}
+        colors={colors}
+        x={{ tick: (r) => r.month, format: (r) => `${r.month}${r.partial ? ' (so far)' : ''}`, label: 'Month', minGap: 34 }}
+        y={{ min: domain[0], max: domain[1], unit: '°' }}
+        series={[
+          { key: 'high', label: `${year} average high`, type: 'bars', color: colors.ember, opacity: 0.45, format: (v) => `${round(v, 1)}${u.temp}` },
+          { key: 'normalHigh', label: '1991–2020 average', type: 'line', color: colors.moonlight, width: 2, dash: [5, 4], format: (v) => `${round(v, 1)}${u.temp}` },
+        ]}
+      />
       <p className="chart-key">
         <span className="key-swatch" style={{ background: colors.ember }} /> {year} average high
         <span className="key-swatch key-dashed" style={{ borderColor: colors.moonlight }} /> 1991–2020 average
@@ -408,7 +400,6 @@ function TrendView({ place, units, weather, colors }) {
   if (series.length < 20) return <p className="aside">Not enough complete years to show a trend here.</p>;
 
   const rate = decadeTrend(series);
-  const tick = { fill: colors.mist, fontSize: 12 };
   return (
     <div className="trend">
       <ThisYear place={place} units={units} weather={weather} colors={colors} />
@@ -417,24 +408,20 @@ function TrendView({ place, units, weather, colors }) {
         Average highs here have {rate >= 0 ? 'risen' : 'fallen'} about {round(Math.abs(rate), 2)}
         {u.temp} per decade since {series[0].year}.
       </p>
-      <div className="chart">
-        <ResponsiveContainer width="100%" height={260}>
-          <ComposedChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
-            <CartesianGrid stroke={colors.line} vertical={false} />
-            <XAxis dataKey="year" tick={tick} stroke={colors.line} minTickGap={30} />
-            <YAxis tick={tick} stroke={colors.line} domain={['dataMin - 1', 'dataMax + 1']} unit="°" allowDecimals={false} />
-            <Tooltip
-              contentStyle={{ background: colors.surface, border: `1px solid ${colors.line}`, color: colors.moonlight }}
-              formatter={(v, name) => [`${round(v, 1)}${u.temp}`, name]}
-            />
-            <Bar dataKey="mean" name="Year" fill={colors.ember} fillOpacity={0.35} />
-            <Line dataKey="trend" name="10-year average" stroke={colors.ember} strokeWidth={2.5} dot={false} />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+      <Chart
+        title={`Average daily high in ${place.name} by year, with the 10-year average`}
+        rows={series}
+        height={260}
+        colors={colors}
+        x={{ type: 'number', key: 'year', min: series[0].year - 1, max: series[series.length - 1].year + 1, label: 'Year', format: (r) => String(r.year), tick: (v) => String(v) }}
+        y={{ min: (lo) => Math.floor(lo - 1), max: (hi) => Math.ceil(hi + 1), unit: '°' }}
+        series={[
+          { key: 'mean', label: 'Year', type: 'bars', color: colors.ember, opacity: 0.35, format: (v) => `${round(v, 1)}${u.temp}` },
+          { key: 'trend', label: '10-year average', type: 'line', color: colors.ember, width: 2.5, format: (v) => `${round(v, 1)}${u.temp}` },
+        ]}
+      />
       <p className="aside">
-        Complete calendar years only. Values come from a weather-model reanalysis, which is consistent over time but
-        smooths local extremes.
+        Complete calendar years only. {weather.climateInUnits?.source ? describeSource(weather.climateInUnits.source) : ''}
       </p>
     </div>
   );
