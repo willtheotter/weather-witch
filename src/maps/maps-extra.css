@@ -1272,3 +1272,24 @@ button.rank-row:focus-visible {
     display: none;
   }
 }
+
+/* ---------- The map's placeholder while its code loads ---------- */
+.map-skeleton {
+  display: grid;
+  grid-template-columns: 1fr min(320px, 32%);
+  gap: 1rem;
+}
+.map-skeleton-map {
+  height: clamp(420px, 62vh, 640px);
+}
+.map-skeleton-panel {
+  height: clamp(420px, 62vh, 640px);
+}
+@media (max-width: 700px) {
+  .map-skeleton {
+    grid-template-columns: 1fr;
+  }
+  .map-skeleton-panel {
+    display: none;
+  }
+}

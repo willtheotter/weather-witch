@@ -1,10 +1,36 @@
 // The Maps page: the MapLibre map, kept from blanking the app by an error
 // boundary, then the map's neighbours (places side by side, the microclimate strip).
-import { Component } from 'react';
+import { Component, Suspense, lazy, useEffect, useState } from 'react';
 import ComparePlaces from '../components/ComparePlaces.jsx';
 import MicroclimateStrip from '../components/MicroclimateStrip.jsx';
-import GLMapsSection from '../maps/gl/GLMapsSection.jsx';
 import '../maps/maps-extra.css';
+
+// The map engine is the biggest download on the site. It starts after the
+// page's first paint, so the header and navigation never wait on it.
+const GLMapsSection = lazy(() => import('../maps/gl/GLMapsSection.jsx'));
+
+function useAfterFirstPaint() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let timer;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => setReady(true), 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, []);
+  return ready;
+}
+
+/** The map's footprint while its code loads, so nothing below it moves. */
+const MapSkeleton = () => (
+  <div className="map-skeleton" role="status" aria-label="Loading the map…">
+    <span className="skel map-skeleton-map" />
+    <span className="skel map-skeleton-panel" />
+  </div>
+);
 
 /**
  * Keeps an error in any map layer, chart or card from blanking the whole app.
@@ -47,10 +73,17 @@ class MapErrorBoundary extends Component {
 
 export default function MapsSection(props) {
   const { place, units, saved, onPlace } = props;
+  const ready = useAfterFirstPaint();
   return (
     <>
       <MapErrorBoundary>
-        <GLMapsSection {...props} />
+        {ready ? (
+          <Suspense fallback={<MapSkeleton />}>
+            <GLMapsSection {...props} />
+          </Suspense>
+        ) : (
+          <MapSkeleton />
+        )}
       </MapErrorBoundary>
       {/* Places side by side and temperatures across the area: the map's
           neighbours, moved here from Now. */}
