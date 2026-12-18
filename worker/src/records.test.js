@@ -7,6 +7,7 @@ import {
   byYear,
   cellOf,
   chooseStation,
+  threadCandidates,
   coverage,
   hasUsableRecord,
   DAILY_BUDGET,
@@ -63,6 +64,24 @@ describe('ACIS (US)', () => {
     const s = chooseStation(fixture('acis-meta-la.json').meta, 34.05, -118.24, '2026-12-17');
     expect(s).toMatchObject({ name: 'LOS ANGELES DOWNTOWN' });
     expect(s.distanceKm).toBeLessThan(5);
+  });
+
+  it('finds a ThreadEx city record through its airport, and prefers it (ACIS answers, Dec 2026)', () => {
+    const meta = [
+      { name: 'DENVER-CENTRAL PARK', state: 'CO', sids: ['23062 1', 'DEN 3', 'KDEN 5', 'USW00023062 6'], ll: [-104.86948, 39.76746], valid_daterange: [['1948-01-01', '2026-11-30']] },
+      { name: 'DENVER INTL AP', state: 'CO', sids: ['03017 1', 'DEN 3', 'KDEN 5', 'USW00003017 6'], ll: [-104.65623, 39.84657], valid_daterange: [['1994-07-20', '2026-12-17']] },
+      { name: 'DENVER CENTENNIAL AP', state: 'CO', sids: ['APA 3', 'USW00093067 6'], ll: [-104.84843, 39.5599], valid_daterange: [['1998-07-01', '2026-12-17']] },
+    ];
+    const threads = [
+      { name: 'Denver Area', sids: ['DENthr 9'], valid_daterange: [['1872-01-01', '2026-12-17']] },
+      { name: 'Grand Junction Area', sids: ['GJTthr 9'], valid_daterange: [['1893-01-01', '2026-12-17']] },
+    ];
+    const placed = threadCandidates(threads, meta, 39.74, -104.99);
+    expect(placed).toHaveLength(1); // Grand Junction's airport isn't in the box
+    expect(placed[0]).toMatchObject({ name: 'Denver Area', state: 'CO', sids: ['DENthr 9'], ll: [-104.86948, 39.76746] }); // the nearest station with its code
+    const s = chooseStation(meta, 39.74, -104.99, '2026-12-17', threads);
+    expect(s).toMatchObject({ sid: 'DENthr 9', name: 'Denver Area', threaded: true, from: '1872-01-01' });
+    expect(chooseStation(meta, 39.74, -104.99, '2026-12-17').threaded).toBe(false); // without the list, as before
   });
 
   it('ignores stations whose record ended', () => {

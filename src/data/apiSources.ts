@@ -116,7 +116,7 @@ export const API_SOURCES: ApiSource[] = [
     cache: '1 day; the chosen station for an area is kept 7 days',
     providers: ['rcc-acis'],
     checked: null,
-    note: 'The Worker only uses a station whose record is at least 80% complete. Where none is, it falls back to the Open-Meteo archive.',
+    note: 'Where a city has an official ThreadEx record (one history joining its stations over time, like Denver’s since 1872), the Worker uses it. Otherwise it picks a station whose record is at least 80% complete, and falls back to the Open-Meteo archive where none is.',
   },
   {
     id: 'nws',

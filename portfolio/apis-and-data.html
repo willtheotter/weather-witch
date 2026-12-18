@@ -138,7 +138,7 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 <div><dt>License</dt><dd>US government data</dd></div>
 <div><dt>Credit</dt><dd>Station data: NOAA Regional Climate Centers (ACIS)</dd></div>
 </dl>
-<p class="note">The Worker only uses a station whose record is at least 80% complete. Where none is, it falls back to the Open-Meteo archive.</p>
+<p class="note">Where a city has an official ThreadEx record (one history joining its stations over time, like Denver’s since 1872), the Worker uses it. Otherwise it picks a station whose record is at least 80% complete, and falls back to the Open-Meteo archive where none is.</p>
 <p class="terms"><a href="https://www.rcc-acis.org/docs_webservices.html">Terms and limits<span class="sr"> for Applied Climate Information System (ACIS)</span></a> · not confirmed (page needed a login or JavaScript)</p>
 </article></li><li><article class="card" aria-labelledby="api-noaa-cpc">
 <h4 id="api-noaa-cpc"><a href="https://www.cpc.ncep.noaa.gov/">Climate Prediction Center outlooks</a></h4>

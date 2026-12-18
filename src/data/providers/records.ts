@@ -46,14 +46,24 @@ export async function getClimateRecord(place: LatLon): Promise<ClimateRecordResp
 }
 
 /** One line crediting where the records come from, for the Past page. */
-export function describeSource(r: RecordSource | null | undefined): string {
+export function describeSource(r: RecordSource | null | undefined, units = 'metric'): string {
   if (!r) return '';
   if (r.source === 'acis' && r.station) {
-    const where = r.station.distanceKm <= 1 ? '' : `, ${r.station.distanceKm} km away`;
-    return `Records are from the ${titleCase(r.station.name)} weather station${where} (NOAA Regional Climate Centers, ACIS), on record since ${r.station.from.slice(0, 4)}.`;
+    const since = r.station.from.slice(0, 4);
+    // ThreadEx: the official city record, joining the area's stations over time.
+    if (r.station.threaded) {
+      return `Records are the official ${r.station.name.replace(/ Area$/, '')} record, which joins the area’s weather stations into one history kept since ${since} (NOAA ThreadEx, via ACIS).`;
+    }
+    const d = r.station.distanceKm;
+    const where = d <= 1 ? '' : units === 'imperial' ? `, ${miles(d)} away` : `, ${d} km away`;
+    return `Records are from the ${titleCase(r.station.name)} weather station${where} (NOAA Regional Climate Centers, ACIS), on record since ${since}.`;
   }
   const partial = r.coverage && !r.coverage.complete && r.coverage.from ? ` For now they start in ${r.coverage.from.slice(0, 4)}; earlier years are being filled in.` : '';
   return `Records come from a weather-model reanalysis grid (ERA5, via Open-Meteo), so they can read milder than station records.${partial}`;
 }
 
+const miles = (km: number) => {
+  const m = Math.max(1, Math.round(km * 0.621371));
+  return `${m} mile${m === 1 ? '' : 's'}`;
+};
 const titleCase = (s: string) => s.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());

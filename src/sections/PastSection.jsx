@@ -188,7 +188,7 @@ function OnThisDay({ place, units, weather }) {
           {hasBackend ? ' near here.' : '. Connecting the backend adds NOAA storm records nationwide.'}
         </p>
       )}
-      {record?.source && <p className="aside">{describeSource(record.source)}</p>}
+      {record?.source && <p className="aside">{describeSource(record.source, units)}</p>}
     </div>
   );
 }
@@ -421,7 +421,7 @@ function TrendView({ place, units, weather, colors }) {
         ]}
       />
       <p className="aside">
-        Complete calendar years only. {weather.climateInUnits?.source ? describeSource(weather.climateInUnits.source) : ''}
+        Complete calendar years only. {weather.climateInUnits?.source ? describeSource(weather.climateInUnits.source, units) : ''}
       </p>
     </div>
   );

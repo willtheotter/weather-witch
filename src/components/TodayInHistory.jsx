@@ -87,7 +87,7 @@ export default function TodayInHistory({ weather, units, colors = {} }) {
             </>
           )}
         </p>
-        {record?.source && <p className="aside">{describeSource(record.source)}</p>}
+        {record?.source && <p className="aside">{describeSource(record.source, units)}</p>}
       </>
     );
   }

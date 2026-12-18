@@ -61,11 +61,43 @@ const US_BOXES = [
 ];
 export const inACIS = (lat, lon) => US_BOXES.some(([s, w, n, e]) => lat >= s && lat <= n && lon >= w && lon <= e);
 
+/**
+ * ThreadEx records ("Denver Area", DENthr 9) stitch a city's stations into one
+ * long official record, but they have no coordinates, so a box search never
+ * returns them. Their IDs are an FAA code plus "thr", and every station that
+ * carried that code is part of the record, so each one is placed at the
+ * nearest station carrying the code (sid type 3). (Denver's spans Central
+ * Park, 14 km from downtown, and the airport, 31 km out.)
+ */
+export function threadCandidates(threads, meta, lat, lon) {
+  const anchors = new Map();
+  for (const m of meta ?? []) {
+    const [slon, slat] = m.ll ?? [];
+    if (!Number.isFinite(slat)) continue;
+    const distanceKm = km(lat, lon, slat, slon);
+    for (const sid of m.sids ?? []) {
+      if (!sid.endsWith(' 3')) continue;
+      const code = sid.slice(0, -2);
+      const best = anchors.get(code);
+      if (!best || distanceKm < best.distanceKm) anchors.set(code, { m, slat, slon, distanceKm });
+    }
+  }
+  const out = [];
+  for (const t of threads ?? []) {
+    const sid = (t.sids ?? []).find((x) => x.endsWith('thr 9'));
+    const anchor = sid && anchors.get(sid.slice(0, -'thr 9'.length));
+    if (!anchor) continue;
+    out.push({ name: t.name, state: anchor.m.state ?? null, sids: [sid], ll: [anchor.slon, anchor.slat], valid_daterange: t.valid_daterange });
+  }
+  return out;
+}
+
 /** Current stations from ACIS StnMeta results, best first (see the score below). */
-export function rankStations(meta, lat, lon, today) {
+export function rankStations(meta, lat, lon, today, threads = []) {
   const recent = addDays(today, -21);
   const candidates = [];
-  for (const m of meta ?? []) {
+  meta = [...threadCandidates(threads, meta, lat, lon), ...(meta ?? [])];
+  for (const m of meta) {
     const [mx] = m.valid_daterange ?? [];
     if (!mx?.length || mx[1] < recent) continue; // no current temperature record
     const [slon, slat] = m.ll ?? [];
@@ -84,7 +116,7 @@ export function rankStations(meta, lat, lon, today) {
 }
 
 /** The top-ranked station, before checking its data. */
-export const chooseStation = (meta, lat, lon, today) => rankStations(meta, lat, lon, today)[0] ?? null;
+export const chooseStation = (meta, lat, lon, today, threads) => rankStations(meta, lat, lon, today, threads)[0] ?? null;
 
 /** Share of days from `from` to `to` (inclusive) with a high temperature. */
 export function coverage(daily, from, to) {
@@ -164,14 +196,26 @@ export async function acisRecord(lat, lon, ctx, today = iso(new Date())) {
       meta: 'name,state,sids,ll,valid_daterange',
     }).then((d) => d.meta ?? [])
   );
+  // ThreadEx records per state (a few per state) change about never: a month.
+  const states = [...new Set(meta.map((m) => m.state).filter(Boolean))];
+  const threads = (
+    await Promise.all(
+      states.map((state) =>
+        cached(`acis-threads/${state}`, 30 * 86400, ctx, () =>
+          acis('StnMeta', { state, elems: 'maxt', meta: 'name,sids,valid_daterange' }).then((d) => (d.meta ?? []).filter((m) => (m.sids ?? []).some((x) => x.endsWith('thr 9'))))
+        ).catch(() => [])
+      )
+    )
+  ).flat();
   // A station's record gains one day a day: cache it for 12 hours.
   const dataFor = (station) =>
     cached(`acis-data/${station.sid.replace(' ', '_')}/${today}`, 12 * 3600, ctx, () =>
       acis('StnData', { sid: station.sid, sdate: START, edate: today, elems: 'maxt,mint,pcpn' })
     ).then((d) => acisToDaily(d.data));
   // Try the best three; remember the first with a usable record for a week (null: use the archive).
-  const station = await cached(`acis-choice/${cell}`, 7 * 86400, ctx, async () => {
-    for (const candidate of rankStations(meta, lat, lon, today).slice(0, 3)) {
+  // v2: choices made before ThreadEx records could be found.
+  const station = await cached(`acis-choice/v2/${cell}`, 7 * 86400, ctx, async () => {
+    for (const candidate of rankStations(meta, lat, lon, today, threads).slice(0, 3)) {
       if (hasUsableRecord(await dataFor(candidate), candidate, today)) return candidate;
     }
     return null;

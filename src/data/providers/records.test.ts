@@ -45,5 +45,8 @@ describe('records adapter', () => {
     const { describeSource } = await freshImport<Mod>('../records');
     expect(describeSource(JSON.parse(acisBody))).toMatch(/Los Angeles Downtown weather station, 2 km away .* since 1877/);
     expect(describeSource({ source: 'open-meteo', coverage: { from: '1997-01-01', to: '2026-12-11', complete: false } })).toMatch(/start in 1997/);
+    expect(describeSource(JSON.parse(acisBody), 'imperial')).toMatch(/Los Angeles Downtown weather station, 1 mile away /);
+    const denver = { source: 'acis', station: { name: 'Denver Area', state: 'CO', distanceKm: 11, threaded: true, from: '1872-01-01' } } as const;
+    expect(describeSource(denver, 'imperial')).toBe('Records are the official Denver record, which joins the area’s weather stations into one history kept since 1872 (NOAA ThreadEx, via ACIS).');
   });
 });
