@@ -1,6 +1,6 @@
 // The Maps page on MapLibre: layer picker, toolbar, the map with its time
 // slider and legend, the details sheet and the chart below.
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { getDroughtMap } from '../../api/drought.js';
 import { getFirePerimeters } from '../../api/fires.js';
 import { useAsync } from '../../hooks/useAsync.js';
@@ -10,11 +10,13 @@ import GLMap, { MapPanel, prefersReducedMotion } from './GLMap.jsx';
 import GLLayer from './GLLayers.jsx';
 import PlaceDot from './PlaceDot.jsx';
 import { radarFrameReady, useRadarFrames } from './RadarLayer.jsx';
-import TimeSlider, { usePlayback } from './TimeSlider.jsx';
+import TimeSlider, { describeFrame, usePlayback } from './TimeSlider.jsx';
 import { gridFrames, useGridData } from './GridOverlay.jsx';
 import { NightShade, SavedPlaces, satelliteFor } from './Overlays.jsx';
 import { ProbeMark, SelectionHalo } from './Marks.jsx';
 import LayerPanel from '../MapPanels.jsx';
+import ControlPanel, { LayerToggles, PanelSection } from '../ControlPanel.jsx';
+import { useMediaQuery } from '../useMediaQuery.js';
 import MapLegend from '../MapLegend.jsx';
 import { SwipeHandle } from '../SwipeHandle.jsx';
 import { useShortcuts } from '../useShortcuts.js';
@@ -22,7 +24,7 @@ import { useMapSetting } from '../useMapSetting.js';
 import { readMapLink, writeMapLink } from '../useMapLink.js';
 import { useFullscreen } from '../useFullscreen.js';
 import { BASEMAPS, basemapById } from '../basemaps.js';
-import { ALL_LAYERS, COMPARE_CHOICES, LAYER_GROUPS, NONE, isLayer, layerLabel } from '../layers.js';
+import { ALL_LAYERS, COMPARE_CHOICES, NONE, isLayer, layerLabel } from '../layers.js';
 import { GRID_LAYERS, focusOf, onlyLayer, timeDriver, toggleLayer } from '../layerSet.js';
 import { CheckIcon, CompareIcon, LinkIcon, OrbitIcon, RecenterIcon } from '../icons.jsx';
 import MapControls from './MapControls.jsx';
@@ -81,7 +83,11 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const [night, setNight] = useMapSetting('ww.map.night', true);
   const [palette, setPaletteChoice] = useMapSetting('ww.map.palette', 'standard');
   setPalette(palette); // the shared color scales follow this choice
-  const [opacity, setOpacity] = useMapSetting('ww.map.opacity', 0.85);
+  // Opacity per layer, for layers drawn as pictures; the old single setting is the default.
+  const [opacity] = useMapSetting('ww.map.opacity', 0.85);
+  const [opacities, setOpacities] = useMapSetting('ww.map.opacities', {});
+  const opacityOf = (id) => opacities[id] ?? opacity;
+  const setLayerOpacity = (id, value) => setOpacities((o) => ({ ...o, [id]: value }));
   const [water, setWater] = useMapSetting('ww.map.water', { reservoirs: true, rivers: true, floods: true, waterways: true });
   const [oceanVar, setOceanVar] = useMapSetting('ww.map.ocean', 'sst');
   const [showHelp, setShowHelp] = useState(false);
@@ -94,7 +100,20 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const [view, setView] = useState(null);
   const [probe, setProbe] = useState(null);
   const [selection, setSelection] = useState(null);
+  // The panel: a column beside the map on wide screens (which can be hidden), a bottom sheet on phones.
+  const panelId = useId();
+  const wide = useMediaQuery('(min-width: 701px)');
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [panelTab, setPanelTab] = useState('layers');
+  const [panelCollapsed, setPanelCollapsed] = useMapSetting('ww.map.panelCollapsed', false);
+  const panelHidden = wide && panelCollapsed;
+  const togglePanel = () => (wide ? setPanelCollapsed((c) => !c) : setSheetOpen((o) => !o));
+  /** Show the Details tab, opening the panel wherever it is. */
+  const showDetails = useCallback(() => {
+    setPanelTab('details');
+    setSheetOpen(true);
+    setPanelCollapsed(false);
+  }, [setPanelCollapsed]);
   const [copied, setCopied] = useState(false);
   // One polite live region for the map's controls and layer changes.
   const [said, setSaid] = useState('');
@@ -171,13 +190,13 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
     if (!value?.item) return;
     setSelection(value);
     setProbe(null);
-    setSheetOpen(true);
-  }, []);
+    showDetails();
+  }, [showDetails]);
   const pick = useCallback(({ lat, lon }) => {
     setProbe({ lat, lon });
     setSelection(null);
-    setSheetOpen(true);
-  }, []);
+    showDetails();
+  }, [showDetails]);
 
   // One time slider: it shows the driving layer's frames, and the other
   // animated layer (radar or a forecast grid) follows to its nearest frame.
@@ -275,6 +294,10 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
     play.setPlaying(false);
     play.setIndex((play.index + delta + timeFrames.length) % timeFrames.length);
   };
+  const goNow = () => {
+    play.setPlaying(false);
+    play.setIndex(Math.max(timeFrames.findIndex((f) => f.kind === 'now'), 0));
+  };
   const keys = {
     '[': () => setLayer(layerAt(-1)),
     ']': () => setLayer(layerAt(1)),
@@ -338,114 +361,9 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
       <p className="visually-hidden" aria-live="polite">
         {said}
       </p>
-      <div className="layer-picker">
-        {LAYER_GROUPS.map((g) => (
-          <div key={g.id} className="layer-group">
-            <span className="layer-group-label" id={`layer-group-${g.id}`}>
-              {g.label}
-            </span>
-            <div className="segmented segmented-wrap" role="group" aria-labelledby={`layer-group-${g.id}`}>
-              {g.layers.map((l) => (
-                <button key={l.id} type="button" aria-pressed={layers.includes(l.id)} onClick={() => toggle(l.id)}>
-                  {l.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-        <div className="layer-group">
-          <span className="layer-group-label" aria-hidden="true">
-            &nbsp;
-          </span>
-          <div className="segmented">
-            <button type="button" aria-pressed={layers.length === 0} onClick={() => setLayer(NONE.id)}>
-              {NONE.label}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="map-toolbar">
-        <label className="map-field">
-          Map style
-          <select value={style.id} onChange={(e) => setBasemap(e.target.value)}>
-            {BASEMAPS.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="map-check">
-          <input type="checkbox" checked={(relief || threeD) && style.relief !== false} disabled={style.relief === false || threeD} onChange={(e) => setRelief(e.target.checked)} />
-          Relief shading
-        </label>
-        <label className="map-check">
-          <input type="checkbox" checked={night} onChange={(e) => setNight(e.target.checked)} />
-          Day and night
-        </label>
-        <label className="map-check">
-          <input type="checkbox" checked={palette === 'safe'} onChange={(e) => setPaletteChoice(e.target.checked ? 'safe' : 'standard')} />
-          Colorblind-safe colors
-        </label>
-        {FADES.has(layer) && (
-          <label className="map-field">
-            Layer opacity
-            <input type="range" min={0.2} max={1} step={0.05} value={opacity} aria-valuetext={`${Math.round(opacity * 100)}%`} onChange={(e) => setOpacity(Number(e.target.value))} />
-          </label>
-        )}
-        {threeD && (
-          <label className="map-field">
-            Terrain height
-            <input type="range" min={1} max={3} step={0.1} value={exaggeration} aria-valuetext={`${exaggeration.toFixed(1)} times`} onChange={(e) => setExaggeration(Number(e.target.value))} />
-          </label>
-        )}
-        {compare.on && (
-          <label className="map-field">
-            Compare with
-            <select value={compare.layer} onChange={(e) => setCompare((c) => ({ ...c, layer: e.target.value }))}>
-              {COMPARE_CHOICES.filter((c) => c.id !== layer).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <div className="map-actions">
-          <button type="button" className="tool-button" aria-pressed={compare.on} onClick={() => setCompare((c) => ({ ...c, on: !c.on }))}>
-            <CompareIcon /> Compare
-          </button>
-          {threeD && !prefersReducedMotion() && (
-            <button type="button" className="tool-button" aria-pressed={orbit} onClick={() => setOrbit((v) => !v)}>
-              <OrbitIcon /> {orbit ? 'Stop orbit' : 'Orbit'}
-            </button>
-          )}
-          <button type="button" className="tool-button" onClick={recenter} disabled={!map}>
-            <RecenterIcon /> Recenter
-          </button>
-          <button type="button" className="tool-button" onClick={copyLink}>
-            {copied ? <CheckIcon /> : <LinkIcon />} {copied ? 'Link copied' : 'Copy link'}
-          </button>
-        </div>
-      </div>
-      {styleNote && <p className="aside map-note">{styleNote}</p>}
-      {showHelp && (
-        <dl className="shortcut-help" aria-label="Keyboard shortcuts">
-          {SHORTCUTS.map(([k, what]) => (
-            <div key={k}>
-              <dt>
-                <kbd>{k}</kbd>
-              </dt>
-              <dd>{what}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-
       <div
         ref={stageRef}
-        className={`map-stage${fullscreen ? ' is-fullscreen' : ''}${fs.mode === 'overlay' ? ' is-overlay' : ''}`}
+        className={`map-stage${fullscreen ? ' is-fullscreen' : ''}${fs.mode === 'overlay' ? ' is-overlay' : ''}${panelHidden ? ' is-panel-collapsed' : ''}`}
         style={{ '--stage-bg': colors.surface }}
         {...(fs.mode === 'overlay' ? { role: 'dialog', 'aria-modal': true, 'aria-label': `Full-screen map around ${place.name}` } : {})}
       >
@@ -467,7 +385,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
             status={status}
           >
             {layers.map((id) => (
-              <GLLayer key={id} id={id} ctx={ctx} />
+              <GLLayer key={id} id={id} ctx={{ ...ctx, opacity: opacityOf(id) }} />
             ))}
             {night && <NightShade />}
             <SelectionHalo item={selection?.item} />
@@ -499,50 +417,165 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
           {compareLayer && (
             <SwipeHandle ratio={compare.ratio} onRatio={(ratio) => setCompare((c) => ({ ...c, ratio }))} leftLabel={layerLabel(layer)} rightLabel={layerLabel(compareLayer)} />
           )}
-          <MapControls map={map} threeD={threeD} onThreeD={setThreeD} fullscreen={fs} onLocate={pick} onSay={say} />
+          <MapControls
+            map={map}
+            threeD={threeD}
+            onThreeD={setThreeD}
+            fullscreen={fs}
+            onLocate={pick}
+            onSay={say}
+            panel={{ id: panelId, open: wide ? !panelHidden : sheetOpen, toggle: togglePanel }}
+          />
           <MapLegend layers={layers} units={units} imperial={imperial} oceanVar={oceanVar} statuses={statuses} palette={palette} />
         </div>
 
-        <div className={`map-panel map-sheet${sheetOpen ? ' is-open' : ''}`} style={{ '--sheet-bg': colors.surface }}>
-          <button type="button" className="sheet-handle" aria-expanded={sheetOpen} onClick={() => setSheetOpen((o) => !o)} {...swipeHandlers}>
-            {sheetOpen ? 'Hide details' : `${layerLabel(layer)}: legend and details`}
-            <span className="sheet-hint" aria-hidden="true">
-              swipe for more layers
-            </span>
-          </button>
-          <div className="sheet-body">
-            <Suspense fallback={<Loading />}>
-              {selection && <MapDetails selection={selection} units={units} imperial={imperial} colors={colors} place={place} onClose={() => setSelection(null)} />}
-              {probe ? (
-                <PointInspector probe={probe} units={units} imperial={imperial} colors={colors} layer={layer} oceanVar={oceanVar} onSelect={select} onClear={() => setProbe(null)} />
-              ) : (
-                !selection && (
-                  <p className="aside">
-                    Click anywhere on the map for elevation, current conditions, alerts and more at that spot
-                    {CLICKABLE[layer] ? `, or click ${CLICKABLE[layer]} for its details` : ''}.
+        <ControlPanel
+          id={panelId}
+          open={sheetOpen}
+          collapsed={panelHidden}
+          tab={panelTab}
+          onTab={setPanelTab}
+          surface={colors.surface}
+          handle={{ label: sheetOpen ? 'Hide panel' : `Layers and details · ${layers.length ? layers.map(layerLabel).join(', ') : 'no layers on'}`, onClick: () => setSheetOpen((o) => !o), ...swipeHandlers }}
+          layersTab={
+            <>
+              <LayerToggles layers={layers} onToggle={toggle} onNone={() => setLayer(NONE.id)} fades={FADES} opacityOf={opacityOf} onOpacity={setLayerOpacity} />
+              {timeFrames.length > 1 && (
+                <PanelSection title="Time">
+                  <p className="panel-readout">
+                    {layerLabel(driver)}: {describeFrame(timeFrames[play.index], undefined, driver === 'rain' ? 'latest radar' : 'now')}
                   </p>
-                )
+                  <div className="panel-buttons">
+                    <button type="button" className="tool-button" onClick={() => stepTime(-1)} aria-label="Earlier frame">
+                      <span aria-hidden="true">◀</span> Earlier
+                    </button>
+                    <button type="button" className="tool-button" onClick={goNow} aria-pressed={timeFrames[play.index]?.kind === 'now'}>
+                      Now
+                    </button>
+                    <button type="button" className="tool-button" onClick={() => stepTime(1)} aria-label="Later frame">
+                      Later <span aria-hidden="true">▶</span>
+                    </button>
+                    <button type="button" className="tool-button" onClick={() => play.setPlaying((p) => !p)} aria-pressed={play.playing}>
+                      {play.playing ? 'Pause' : 'Play'}
+                    </button>
+                  </div>
+                </PanelSection>
               )}
-            </Suspense>
-            {threeD && <p className="aside">Drag with the right button (or two fingers) to tilt and turn, and use Terrain height to exaggerate the mountains. Every layer works in 3D.</p>}
-            <LayerPanel
-              layer={layer}
-              statuses={statuses}
-              units={units}
-              imperial={imperial}
-              place={place}
-              rain={{ region: radar.region, error: radar.error }}
-              hourly={{ times: grid.data?.times ?? [] }}
-              perimeters={perimeters}
-              drought={drought}
-              water={water}
-              setWater={setWater}
-              oceanVar={oceanVar}
-              setOceanVar={setOceanVar}
-              palette={palette}
-            />
-          </div>
-        </div>
+              <PanelSection title="Map">
+                <label className="map-field">
+                  Map style
+                  <select value={style.id} onChange={(e) => setBasemap(e.target.value)}>
+                    {BASEMAPS.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {styleNote && <p className="aside map-note">{styleNote}</p>}
+                <label className="map-check">
+                  <input type="checkbox" checked={(relief || threeD) && style.relief !== false} disabled={style.relief === false || threeD} onChange={(e) => setRelief(e.target.checked)} />
+                  Relief shading
+                </label>
+                <label className="map-check">
+                  <input type="checkbox" checked={night} onChange={(e) => setNight(e.target.checked)} />
+                  Day and night
+                </label>
+                <label className="map-check">
+                  <input type="checkbox" checked={palette === 'safe'} onChange={(e) => setPaletteChoice(e.target.checked ? 'safe' : 'standard')} />
+                  Colorblind-safe colors
+                </label>
+                {threeD && (
+                  <label className="map-field">
+                    Terrain height
+                    <input type="range" min={1} max={3} step={0.1} value={exaggeration} aria-valuetext={`${exaggeration.toFixed(1)} times`} onChange={(e) => setExaggeration(Number(e.target.value))} />
+                  </label>
+                )}
+                {compare.on && (
+                  <label className="map-field">
+                    Compare with
+                    <select value={compare.layer} onChange={(e) => setCompare((c) => ({ ...c, layer: e.target.value }))}>
+                      {COMPARE_CHOICES.filter((c) => !layers.includes(c.id)).map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <div className="panel-buttons">
+                  <button type="button" className="tool-button" aria-pressed={compare.on} onClick={() => setCompare((c) => ({ ...c, on: !c.on }))}>
+                    <CompareIcon /> Compare
+                  </button>
+                  {threeD && !prefersReducedMotion() && (
+                    <button type="button" className="tool-button" aria-pressed={orbit} onClick={() => setOrbit((v) => !v)}>
+                      <OrbitIcon /> {orbit ? 'Stop orbit' : 'Orbit'}
+                    </button>
+                  )}
+                  <button type="button" className="tool-button" onClick={recenter} disabled={!map}>
+                    <RecenterIcon /> Recenter
+                  </button>
+                  <button type="button" className="tool-button" onClick={copyLink}>
+                    {copied ? <CheckIcon /> : <LinkIcon />} {copied ? 'Link copied' : 'Copy link'}
+                  </button>
+                  <button type="button" className="tool-button" aria-expanded={showHelp} onClick={() => setShowHelp((v) => !v)}>
+                    Keyboard shortcuts
+                  </button>
+                </div>
+                {showHelp && (
+                  <dl className="shortcut-help" aria-label="Keyboard shortcuts">
+                    {SHORTCUTS.map(([k, what]) => (
+                      <div key={k}>
+                        <dt>
+                          <kbd>{k}</kbd>
+                        </dt>
+                        <dd>{what}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </PanelSection>
+            </>
+          }
+          detailsTab={
+            <>
+              <Suspense fallback={<Loading />}>
+                {selection && <MapDetails selection={selection} units={units} imperial={imperial} colors={colors} place={place} onClose={() => setSelection(null)} />}
+                {probe ? (
+                  <PointInspector probe={probe} units={units} imperial={imperial} colors={colors} layer={layer} oceanVar={oceanVar} onSelect={select} onClear={() => setProbe(null)} />
+                ) : (
+                  !selection && (
+                    <p className="aside">
+                      Click anywhere on the map for elevation, current conditions, alerts and more at that spot
+                      {CLICKABLE[layer] ? `, or click ${CLICKABLE[layer]} for its details` : ''}.
+                    </p>
+                  )
+                )}
+              </Suspense>
+              {threeD && <p className="aside">Drag with the right button (or two fingers) to tilt and turn, and use Terrain height to exaggerate the mountains. Every layer works in 3D.</p>}
+              {layer !== NONE.id && (
+                <PanelSection title={`About ${layerLabel(layer)}`}>
+                  <LayerPanel
+                    layer={layer}
+                    statuses={statuses}
+                    units={units}
+                    imperial={imperial}
+                    place={place}
+                    rain={{ region: radar.region, error: radar.error }}
+                    hourly={{ times: grid.data?.times ?? [] }}
+                    perimeters={perimeters}
+                    drought={drought}
+                    water={water}
+                    setWater={setWater}
+                    oceanVar={oceanVar}
+                    setOceanVar={setOceanVar}
+                    palette={palette}
+                  />
+                </PanelSection>
+              )}
+            </>
+          }
+        />
       </div>
 
       <Suspense fallback={<Loading />}>

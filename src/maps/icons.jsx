@@ -77,3 +77,9 @@ export const CompassIcon = () => (
     <path d="M12 21 8.5 12h7Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
   </svg>
 );
+export const LayersIcon = () => (
+  <Svg>
+    <path d="m12 3 9 5-9 5-9-5Z" />
+    <path d="m3 13 9 5 9-5" />
+  </Svg>
+);

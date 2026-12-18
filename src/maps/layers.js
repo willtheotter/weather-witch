@@ -1,36 +1,46 @@
-// Map layers, grouped for the picker.
+// Map layers, grouped for the control panel (its order is the number keys' order).
 export const LAYER_GROUPS = [
   {
-    id: 'weather',
-    label: 'Weather',
+    id: 'precip',
+    label: 'Precipitation',
     layers: [
       { id: 'rain', label: 'Rain' },
-      { id: 'wind', label: 'Wind' },
-      { id: 'temperature', label: 'Temperature' },
       { id: 'clouds', label: 'Clouds' },
-      { id: 'alerts', label: 'Alerts' },
+      { id: 'snow', label: 'Snow depth' },
     ],
   },
   {
-    id: 'fire',
-    label: 'Fire and air',
+    id: 'wind',
+    label: 'Wind & Fronts',
+    layers: [{ id: 'wind', label: 'Wind' }],
+  },
+  {
+    id: 'temperature',
+    label: 'Temperature',
     layers: [
+      { id: 'temperature', label: 'Temperature' },
+      { id: 'ocean', label: 'Ocean' },
+    ],
+  },
+  {
+    id: 'hazards',
+    label: 'Hazards',
+    layers: [
+      { id: 'alerts', label: 'Alerts' },
       { id: 'fires', label: 'Fires' },
       { id: 'fireDanger', label: 'Fire danger' },
-      { id: 'smoke', label: 'Smoke' },
-      { id: 'air', label: 'Air monitors' },
+      { id: 'quakes', label: 'Earthquakes' },
     ],
   },
   {
-    id: 'land',
-    label: 'Water and land',
+    id: 'environment',
+    label: 'Environment',
     layers: [
+      { id: 'smoke', label: 'Smoke' },
+      { id: 'air', label: 'Air monitors' },
       { id: 'water', label: 'Water' },
       { id: 'snowpack', label: 'Snowpack' },
-      { id: 'snow', label: 'Snow depth' },
       { id: 'drought', label: 'Drought' },
-      { id: 'ocean', label: 'Ocean' },
-      { id: 'quakes', label: 'Earthquakes' },
     ],
   },
 ];

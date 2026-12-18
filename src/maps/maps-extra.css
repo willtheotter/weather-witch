@@ -1,12 +1,4 @@
-/* Map toolbar: style picker, relief, opacity, actions. */
-.map-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem 1.25rem;
-  margin: 0.75rem 0 0.5rem;
-}
-
+/* Map settings in the panel: style picker, relief, terrain height. */
 .map-field {
   display: grid;
   gap: 0.25rem;
@@ -29,12 +21,6 @@
 .map-check:has(input:disabled) {
   opacity: 0.55;
   cursor: not-allowed;
-}
-
-.map-actions {
-  display: flex;
-  gap: 0.5rem;
-  margin-left: auto;
 }
 
 .map-note {
@@ -60,29 +46,6 @@
   background: radial-gradient(circle, var(--ring) 0 38%, transparent 40%);
 }
 
-
-@media (max-width: 560px) {
-  .map-actions {
-    margin-left: 0;
-  }
-}
-
-/* Layer picker: three labeled groups plus "Map only". */
-.layer-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.5rem;
-}
-
-.layer-group {
-  display: grid;
-  gap: 0.3rem;
-}
-
-.layer-group-label {
-  font-size: 0.8rem;
-  opacity: 0.75;
-}
 
 /* The map, its overlays and the details sheet share one positioned box. */
 .map-stage {
@@ -329,8 +292,8 @@
   cursor: pointer;
 }
 
-/* ---------- Toolbar: controls that match the layer pills ---------- */
-.map-toolbar select,
+/* ---------- Panel controls: pill buttons and selects ---------- */
+.map-panel select,
 .tool-button {
   font: inherit;
   font-size: 0.9rem;
@@ -342,7 +305,7 @@
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.map-toolbar select {
+.map-panel select {
   appearance: none;
   padding-right: 2rem;
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
@@ -361,7 +324,7 @@
 }
 
 .tool-button:hover:not(:disabled),
-.map-toolbar select:hover {
+.map-panel select:hover {
   background-color: color-mix(in srgb, currentColor 12%, transparent);
 }
 
@@ -378,13 +341,13 @@
 }
 
 .tool-button:focus-visible,
-.map-toolbar select:focus-visible {
+.map-panel select:focus-visible {
   outline: 2px solid var(--ww-ember, #e8743a);
   outline-offset: 2px;
 }
 
 .map-check input,
-.map-toolbar input[type='range'] {
+.map-panel input[type='range'] {
   accent-color: var(--ww-ember, #e8743a);
 }
 
@@ -393,22 +356,21 @@
   position: relative;
 }
 
-@media (min-width: 1200px) {
+/* Wide screens: the panel is a column beside the map, as tall as the map. */
+@media (min-width: 900px) {
   .map-stage {
     display: grid;
-    grid-template-columns: minmax(0, 2.2fr) minmax(300px, 1fr);
-    gap: 1.25rem;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+    gap: 1rem;
+    align-items: stretch;
   }
-
+  .map-stage.is-panel-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .map-stage .map-sheet {
-    position: sticky;
-    top: 1rem;
-    max-height: 78vh;
+    height: clamp(420px, 62vh, 640px);
     overflow: auto;
-    padding-right: 0.25rem;
   }
-
   .map-stage .map-sheet .inspector-row {
     grid-template-columns: 8rem 1fr;
   }
@@ -575,40 +537,12 @@
   text-align: center;
 }
 
-/* ---------- Phones: one swipeable row of layer chips ---------- */
+/* ---------- Phones: the sheet handle's swipe hint ---------- */
 .sheet-hint {
   display: none;
 }
 
 @media (max-width: 700px) {
-  .layer-picker {
-    flex-wrap: nowrap;
-    gap: 0.5rem;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    padding-bottom: 0.25rem;
-    margin-inline: -0.5rem;
-    padding-inline: 0.5rem;
-    scrollbar-width: none;
-  }
-
-  .layer-picker::-webkit-scrollbar {
-    display: none;
-  }
-
-  .layer-group {
-    flex: none;
-    scroll-snap-align: start;
-  }
-
-  .layer-group-label {
-    display: none;
-  }
-
-  .layer-picker .segmented {
-    flex-wrap: nowrap;
-  }
-
   .sheet-hint {
     display: block;
     font-size: 0.7rem;
@@ -618,16 +552,6 @@
   .stat-card strong {
     font-size: 1.2rem;
   }
-}
-
-/* Phones: layer buttons and map actions wrap inside the screen. */
-.layer-group {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.map-actions {
-  flex-wrap: wrap;
 }
 
 /* The Maps page on MapLibre. The time slider owns the bottom edge, so the
@@ -787,10 +711,11 @@ button.rank-row:focus-visible {
   }
   .map-stage.is-fullscreen .map-sheet {
     position: static;
-    flex: 0 0 min(380px, 34vw);
+    flex: 0 0 min(360px, 36vw);
+    height: auto;
     max-height: none;
     overflow: auto;
-    padding: 3.5rem 1rem 1rem;
+    padding: 0.75rem 1rem 1rem;
   }
 }
 .map-controls {
@@ -857,5 +782,179 @@ button.rank-row:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .compass-needle {
     transition: none;
+  }
+}
+
+/* ---------- The layers and details panel ---------- */
+.map-panel {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--sheet-bg, var(--surface)) 92%, transparent);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
+}
+.map-panel .sheet-body {
+  padding: 0.75rem 1rem 1rem;
+}
+.map-stage.is-fullscreen .map-panel {
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.panel-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 0.25rem;
+  margin: -0.75rem -1rem 0.75rem;
+  padding: 0.5rem 1rem 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--sheet-bg, var(--surface));
+}
+.panel-tabs [role='tab'] {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--mist);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* The selected tab: brighter text and a thick underline, not color alone. */
+.panel-tabs [role='tab'][aria-selected='true'] {
+  color: var(--moonlight);
+  border-bottom-color: var(--ember);
+}
+.panel-tabs [role='tab']:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: -2px;
+}
+.panel-tab[hidden] {
+  display: none;
+}
+.panel-section {
+  margin-top: 1.1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 0.55rem;
+  justify-items: start;
+}
+.panel-section-title,
+.layer-toggle-group-label {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mist);
+}
+.panel-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.map-panel .tool-button,
+.map-panel select {
+  min-height: 44px;
+}
+.panel-readout {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.layer-toggles {
+  display: grid;
+  gap: 0.9rem;
+}
+.layer-toggle-group ul {
+  list-style: none;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+.layer-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.layer-toggle:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.layer-toggle:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 1px;
+}
+/* On: a filled box with a check and a tinted row, so it reads without color. */
+.layer-toggle-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid var(--mist);
+  border-radius: 4px;
+}
+.layer-toggle[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--ember) 45%, transparent);
+  background: color-mix(in srgb, var(--ember) 14%, transparent);
+  font-weight: 600;
+}
+.layer-toggle[aria-pressed='true'] .layer-toggle-box {
+  border-color: var(--ember);
+  background: var(--ember);
+}
+.layer-toggle[aria-pressed='true'] .layer-toggle-box::after {
+  content: '';
+  width: 0.35rem;
+  height: 0.6rem;
+  margin-top: -0.1rem;
+  border: solid var(--night, #12101f);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.layer-opacity {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0 0.6rem 0 2.3rem;
+  font-size: 0.8rem;
+  color: var(--mist);
+  font-variant-numeric: tabular-nums;
+}
+.layer-opacity input {
+  flex: 1;
+  accent-color: var(--ember);
+}
+.layer-note {
+  margin: 0 0 0.3rem;
+  padding-left: 2.3rem;
+  font-size: 0.8rem;
+  color: var(--mist);
+}
+.layer-none {
+  justify-self: start;
+}
+@media (max-width: 700px) {
+  .map-panel {
+    border-radius: 0.75rem 0.75rem 0 0;
+    /* Opaque over the map, so text keeps its contrast. */
+    background: var(--sheet-bg, var(--surface));
+  }
+  .panel-tabs {
+    top: 2.75rem; /* below the sheet's sticky handle */
   }
 }

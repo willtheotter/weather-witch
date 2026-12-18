@@ -4,7 +4,7 @@
 // map in full screen. Every button is 44px with a spoken name.
 import { useEffect, useState } from 'react';
 import { prefersReducedMotion } from './GLMap.jsx';
-import { CloseIcon, CompassIcon, CubeIcon, ExpandIcon, LocateIcon, MinusIcon, PlusIcon } from '../icons.jsx';
+import { CloseIcon, CompassIcon, CubeIcon, ExpandIcon, LayersIcon, LocateIcon, MinusIcon, PlusIcon } from '../icons.jsx';
 
 const duration = () => (prefersReducedMotion() ? 0 : 400);
 
@@ -14,8 +14,9 @@ const duration = () => (prefersReducedMotion() ? 0 : 400);
  *   fullscreen:   { active, toggle, buttonRef }
  *   onLocate({lat, lon}): the reader's position, once found
  *   onSay(text):  a sentence for screen readers
+ *   panel:        { id, open, toggle } for the layers and details panel
  */
-export default function MapControls({ map, threeD, onThreeD, fullscreen, onLocate, onSay }) {
+export default function MapControls({ map, threeD, onThreeD, fullscreen, onLocate, onSay, panel }) {
   const [camera, setCamera] = useState({ zoom: 0, bearing: 0, pitch: 0 });
   const [locating, setLocating] = useState(false);
 
@@ -61,7 +62,14 @@ export default function MapControls({ map, threeD, onThreeD, fullscreen, onLocat
   const minned = map ? camera.zoom <= map.getMinZoom() + 0.01 : false;
 
   return (
-    <div className="map-controls" role="toolbar" aria-label="Map controls" aria-orientation="vertical">
+    <div className="map-controls" role="group" aria-label="Map controls">
+      {panel && (
+        <div className="map-controls-group">
+          <button type="button" onClick={panel.toggle} aria-expanded={panel.open} aria-controls={panel.id} aria-label="Layers and details panel" title={panel.open ? 'Hide the panel' : 'Show layers and details'}>
+            <LayersIcon />
+          </button>
+        </div>
+      )}
       <div className="map-controls-group">
         <button type="button" onClick={() => map?.zoomIn({ duration: duration() })} disabled={!map || maxed} aria-label="Zoom in" title="Zoom in">
           <PlusIcon />
