@@ -11,7 +11,7 @@ import { useAsync } from '../../hooks/useAsync.js';
 import { destination, haversineKm } from '../../lib/geo.js';
 import { compass } from '../../utils/format.js';
 import HoverTip from './HoverTip.jsx';
-import { useGLMap } from './GLMap.jsx';
+import { prefersReducedMotion, styleReady, useGLMap } from './GLMap.jsx';
 import { pointsOf, useLayerClick, useSourceLayers, useViewLoad } from './hooks.js';
 
 export const USGS_QUAKE_CREDIT = 'Earthquakes: <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a>';
@@ -43,6 +43,33 @@ const pick = (items) => new Map((items ?? []).map((x) => [String(x.id), x]));
 
 // ------------------------------------------------------------ earthquakes
 
+const RIPPLE_MS = 2000;
+
+/**
+ * Rings around the last hour's quakes travel outward and fade, one every two
+ * seconds (about 30 frames a second, paused with the tab). Readers who prefer
+ * less motion keep the still ring.
+ */
+function useRipple(layerId, on) {
+  const { map, styleKey } = useGLMap();
+  useEffect(() => {
+    if (!map || !on || prefersReducedMotion()) return undefined;
+    let frame;
+    let last = 0;
+    const tick = (t) => {
+      frame = requestAnimationFrame(tick);
+      if (t - last < 33) return;
+      last = t;
+      if (!styleReady(map) || !map.getLayer(layerId)) return;
+      const p = (t % RIPPLE_MS) / RIPPLE_MS;
+      map.setPaintProperty(layerId, 'circle-radius', ['+', ['get', 'r'], 3 + p * 22]);
+      map.setPaintProperty(layerId, 'circle-stroke-opacity', 0.85 * (1 - p));
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [map, styleKey, layerId, on]);
+}
+
 /** USGS earthquakes: size by magnitude, color by age; the last hour gets a ring. */
 export function QuakeLayer({ imperial, onStatus, onSelect, selectedId }) {
   const quakes = useAsync(() => getQuakes(), []);
@@ -54,6 +81,8 @@ export function QuakeLayer({ imperial, onStatus, onSelect, selectedId }) {
   }, [onStatus, list, quakes.loading, quakes.error]);
 
   const byId = useMemo(() => pick(list), [list]);
+  const anyRecent = useMemo(() => (list ?? []).some((q) => Date.now() - q.time < 3.6e6), [list]);
+  useRipple('quakes-recent', anyRecent);
   const data = useMemo(
     () =>
       pointsOf(list, (q) => ({
