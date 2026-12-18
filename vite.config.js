@@ -29,5 +29,9 @@ export default defineConfig({
     // The 3D view's MapLibre file is about 1 MB on its own and only loads when
     // someone opens 3D, so the default 500 kB warning would always fire for it.
     chunkSizeWarningLimit: 1200,
+    // Source maps let browser tools and error reports point at real code
+    // (Lighthouse also checks large scripts have one). Browsers only fetch
+    // them when developer tools are open, so readers never download them.
+    sourcemap: true,
   },
 });
