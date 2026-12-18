@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LESSONS, SOURCES, UNITS } from '../data/curriculum.js';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
 import { usePersistentState } from '../hooks/usePersistentState.js';
 import { emptyProgress, nextLesson, overallProgress, unitProgress } from '../lib/study.js';
 import LessonView from '../components/study/LessonView.jsx';
@@ -40,8 +41,17 @@ export default function LearnSection({ place, units, weather, onNavigate, region
   const overall = overallProgress(progress);
   const upNext = progress.lastLesson && !progress.completed[progress.lastLesson] ? progress.lastLesson : nextLesson(progress);
 
+  const viewLabel = VIEWS.find((v) => v.id === view)?.label;
+  const lessonUnit = lessonId && UNITS.find((u) => u.lessons.includes(lessonId));
+  const trail = [
+    { label: 'Learn', onClick: () => { setView('guides'); setLessonId(null); } },
+    { label: viewLabel, onClick: () => setLessonId(null) },
+    ...(view === 'course' && lessonId ? [{ label: lessonUnit?.title ?? 'Unit', onClick: () => setLessonId(null) }, { label: titleOf(lessonId) }] : []),
+  ];
+
   return (
     <section className="learn" aria-label="Learn">
+      <Breadcrumbs trail={trail} />
       <div className="segmented segmented-wrap" role="group" aria-label="Study view">
         {VIEWS.map((v) => (
           <button

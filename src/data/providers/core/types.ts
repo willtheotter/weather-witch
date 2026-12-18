@@ -67,6 +67,8 @@ export interface ProviderPolicy {
 export interface FetchOptions extends Partial<ProviderPolicy> {
   signal?: AbortSignal;
   headers?: Record<string, string>;
+  /** An extra the page can do without: a failure isn't reported as the source being down. */
+  optional?: boolean;
 }
 
 export type Params = Record<string, string | number | boolean | Array<string | number> | null | undefined>;

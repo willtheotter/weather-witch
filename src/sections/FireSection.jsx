@@ -1,3 +1,4 @@
+import { friendlyError } from '../api/errors.js';
 import { useMemo } from 'react';
 import { getActiveIncidents, getFireWeather, getSmokeForecast } from '../api/wildfire.js';
 import { getFirePerimeters, describeFire } from '../api/fires.js';
@@ -100,7 +101,7 @@ export default function FireSection({ place, units, weather, theme, colors }) {
         <h2>Active fires nearby</h2>
         <FireMap place={place} theme={theme} units={units} incidents={nearest} spreads={spreads} perimeters={perimeters.data} />
         {incidents.loading && <p className="status">Checking active incidents…</p>}
-        {incidents.error && <p className="aside">Active fire data is unavailable: {incidents.error.message}.</p>}
+        {incidents.error && <p className="aside">Active fire data is unavailable: {friendlyError(incidents.error)}.</p>}
         {incidents.data && !nearest.length && (
           <p className="aside">No active wildfires reported within 250 km. Incident data covers the United States.</p>
         )}
@@ -153,7 +154,7 @@ export default function FireSection({ place, units, weather, theme, colors }) {
       <section aria-label="Fire history">
         <h2>Acres burned within 150 km, by year</h2>
         {history.loading && <p className="status">Adding up past fires…</p>}
-        {history.error && <p className="aside">Fire history is unavailable: {history.error.message}.</p>}
+        {history.error && <p className="aside">Fire history is unavailable: {friendlyError(history.error)}.</p>}
         {burned.length > 0 && (
           <>
             <div className="chart">

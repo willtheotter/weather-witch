@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import Header from './components/Header.jsx';
 import PlaceBar from './components/PlaceBar.jsx';
 import TimeNav, { TimeBar, normalizeTab, timeOf } from './components/TimeNav.jsx';
+import BottomBar from './components/BottomBar.jsx';
 import AlertsBanner from './components/AlertsBanner.jsx';
 import PresentSection from './sections/PresentSection.jsx';
 // Now loads with the app; every other page loads the first time it's opened.
@@ -19,7 +20,8 @@ import { useRecentPlaces } from './places/recent.js';
 import { usePersistentState } from './hooks/usePersistentState.js';
 import { pageColors, useResolvedTheme, useThemeColors } from './hooks/useTheme.js';
 import TimeHeader from './components/TimeHeader.jsx';
-import { Loading } from './components/Status.jsx';
+import { PageSkeleton } from './components/Status.jsx';
+import ViewBoundary from './components/ViewBoundary.jsx';
 import { prefetchForecast, useWeatherData } from './hooks/useWeatherData.js';
 import { useWeatherWatch } from './hooks/useWeatherWatch.js';
 import { useRegion } from './hooks/useRegion.js';
@@ -162,6 +164,18 @@ function WeatherApp({ initialPlace, recent, remember }) {
   return (
     <>
       {themePref === 'sky' && <WeatherScene scene={scene} />}
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          const main = document.getElementById('main');
+          main?.focus({ preventScroll: true });
+          main?.scrollIntoView();
+        }}
+      >
+        Skip to content
+      </a>
       <div className="app" data-time={timeOf(tab)}>
         <Header
           onPlace={choosePlace}
@@ -192,9 +206,10 @@ function WeatherApp({ initialPlace, recent, remember }) {
           />
         )}
 
-        <main className="sheet">
+        <main className="sheet" id="main" tabIndex={-1}>
           <SourceNotices />
-          <Suspense fallback={<Loading>Opening the page…</Loading>}>
+          <ViewBoundary name="page" resetKey={tab}>
+          <Suspense fallback={<PageSkeleton />}>
           {tab === 'now' && (
             <PresentSection
               place={place}
@@ -243,6 +258,7 @@ function WeatherApp({ initialPlace, recent, remember }) {
           {tab === 'data' && <DataSection place={place} units={units} />}
           {tab === 'past' && <PastSection place={place} units={units} weather={weather} colors={timeColors} theme={theme} region={region} />}
           </Suspense>
+          </ViewBoundary>
         </main>
 
         <footer className="credits">
@@ -256,6 +272,7 @@ function WeatherApp({ initialPlace, recent, remember }) {
             Privacy and accessibility
           </button>
         </footer>
+        <BottomBar tab={tab} onTab={navigate} />
       </div>
     </>
   );

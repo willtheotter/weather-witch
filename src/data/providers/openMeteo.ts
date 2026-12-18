@@ -222,7 +222,9 @@ export async function getPointsNow(points: LatLon[], units: UnitSystem) {
       daily: ['temperature_2m_max', 'temperature_2m_min'],
       ...unitParams(units),
     },
-    { ttl: 10 * MINUTE }
+    // Several places cost one call each, so the proxy may pause these to keep
+    // forecasts working: don't retry a refusal, and don't call it an outage.
+    { ttl: 10 * MINUTE, retries: 0, optional: true }
   );
   return Array.isArray(data) ? data : [data];
 }
@@ -243,7 +245,7 @@ export async function getElevations(points: LatLon[]): Promise<Array<number | nu
   const data = await om.forecast.get<{ elevation?: number[] }>(
     OM_URL.elevation,
     { latitude: points.map((p) => p.latitude.toFixed(3)), longitude: points.map((p) => p.longitude.toFixed(3)) },
-    { ttl: 30 * DAY }
+    { ttl: 30 * DAY, retries: 0, optional: true }
   );
   return (data.elevation ?? []).map((v) => (Number.isFinite(v) ? v : null));
 }

@@ -38,6 +38,7 @@ export function loadCityTemps(units) {
       timezone: 'GMT',
       ...UNIT_SYSTEMS[units].params,
     },
-    { ttl: 30 * 60 * 1000 }
+    // A grid by another name (one call per city): optional, never retried.
+    { ttl: 30 * 60 * 1000, retries: 0, optional: true }
   );
 }

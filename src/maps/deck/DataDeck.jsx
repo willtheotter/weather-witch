@@ -3,6 +3,7 @@
 // wherever the map was tapped) and in step with the time slider. On phones
 // the cards sit in a row you swipe through.
 import { CardId, Empty, Frame } from './Card.jsx';
+import ViewBoundary from '../../components/ViewBoundary.jsx';
 import { cardLayers, deckCards } from './deckCards.js';
 import { COVERAGE, uncovered } from '../coverage.js';
 import { CloudsCard, FireDangerCard, HumidityCard, PrecipCard, PressureCard, SnowCard, TemperatureCard, UvCard, WindCard } from './weatherCards.jsx';
@@ -67,7 +68,9 @@ export default function DataDeck({ layers, label, ...props }) {
                     <Empty>This covers {where} only, so there’s nothing to chart here.</Empty>
                   </Frame>
                 ) : (
-                  <Card label={label} {...props} />
+                  <ViewBoundary name={`${TITLES[id] ?? id} card`} resetKey={`${props.focus?.lat},${props.focus?.lon}`}>
+                    <Card label={label} {...props} />
+                  </ViewBoundary>
                 )}
               </CardId.Provider>
             </div>

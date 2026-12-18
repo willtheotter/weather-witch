@@ -153,7 +153,7 @@
 
 .alert-item {
   border-left: 4px solid var(--alert);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-leaf);
   padding: 0.55rem 0.9rem;
   background: color-mix(in srgb, var(--alert) 14%, color-mix(in srgb, var(--surface) 85%, transparent));
 }
@@ -459,7 +459,7 @@
 .prep {
   margin-top: 1rem;
   padding: 0.6rem 0.9rem;
-  border-radius: 0.7rem;
+  border-radius: var(--radius-leaf);
   background: color-mix(in srgb, var(--surface) 50%, transparent);
 }
 
@@ -598,7 +598,7 @@
   align-items: center;
   transform: translate(-50%, -100%);
   padding: 0.2rem 0.5rem;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-leaf);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   border: 1px solid var(--line);
   color: var(--moonlight);
@@ -689,7 +689,7 @@
   max-width: 40rem;
   height: auto;
   margin: 0.5rem 0;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-leaf);
 }
 
 /* ---------- Best time planner ---------- */
@@ -787,7 +787,7 @@
 
 .sky-planets li {
   padding: 0.6rem 0.85rem;
-  border-radius: 0.7rem;
+  border-radius: var(--radius-leaf);
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface) 50%, transparent);
 }
@@ -1093,7 +1093,7 @@
   gap: 0.15rem 0.75rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-leaf);
 }
 
 .weekend-days li > span:not(.weekend-glyph, .weekend-name) {
@@ -1286,7 +1286,7 @@
   height: 100%;
   padding: 1.1rem 1.25rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-leaf);
   background: color-mix(in srgb, var(--surface) 80%, transparent);
 }
 
@@ -1399,7 +1399,7 @@ html[data-sky] .guide {
 }
 
 .feedback-error {
-  color: var(--danger);
+  color: var(--moonlight);
   font-weight: 600;
 }
 
@@ -1409,4 +1409,212 @@ html[data-sky] .guide {
   width: 1px;
   height: 1px;
   overflow: hidden;
+}
+
+/* ---------- Skip link: hidden until focused ---------- */
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -4rem;
+  z-index: 3000;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-control, 0.35rem);
+  background: var(--moonlight);
+  color: var(--night);
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
+main:focus {
+  outline: none;
+}
+
+/* Active tabs say so with weight and a mark, not only color. */
+.more-tabs .tab[aria-current='page'] {
+  font-weight: 650;
+  border-bottom-width: 3px;
+}
+.time-card[aria-current='page'] .time-label {
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+/* ---------- Breadcrumbs (Learn) ---------- */
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--mist);
+}
+.breadcrumbs li + li::before {
+  content: '›';
+  margin-right: 0.5rem;
+  color: var(--mist);
+}
+.breadcrumbs [aria-current='page'] {
+  color: var(--moonlight);
+  font-weight: 600;
+}
+
+/* ---------- Phone bottom bar ---------- */
+.bottom-bar {
+  display: none;
+}
+@media (max-width: 700px) {
+  .bottom-bar {
+    display: block;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 1200;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: color-mix(in srgb, var(--night) 88%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--ink-rule, rgba(255, 255, 255, 0.12));
+  }
+  .bottom-bar > ul {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .bottom-bar button {
+    width: 100%;
+    min-height: 3.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    border: 0;
+    border-top: 3px solid transparent;
+    background: none;
+    color: var(--mist);
+    font: 500 0.75rem var(--body);
+    cursor: pointer;
+  }
+  .bottom-glyph {
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+  .bottom-bar button[aria-current='page'] {
+    color: var(--moonlight);
+    font-weight: 700;
+    border-top-color: var(--time, var(--brass));
+  }
+  .bottom-more {
+    position: relative;
+  }
+  .bottom-menu {
+    position: absolute;
+    right: 0.4rem;
+    bottom: calc(100% + 0.4rem);
+    min-width: 12rem;
+    list-style: none;
+    margin: 0;
+    padding: 0.3rem;
+    border-radius: var(--radius-leaf, 0.5rem);
+    background: var(--surface);
+    border: 1px solid var(--ink-rule, rgba(255, 255, 255, 0.12));
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .bottom-menu button {
+    flex-direction: row;
+    justify-content: flex-start;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border-top: 0;
+    border-left: 3px solid transparent;
+    font-size: 0.95rem;
+    color: var(--moonlight);
+  }
+  .bottom-menu button[aria-current='page'] {
+    border-left-color: var(--time, var(--brass));
+  }
+  /* The bar takes over the page links at the top, and the page ends above it. */
+  .time-bar,
+  .more-nav {
+    display: none;
+  }
+  .app {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- States: loading, empty, error ----------
+   Quiet and consistent everywhere. Red stays for hazards, so a failed load
+   is a brass-edged note, not an alarm. */
+.status-error {
+  color: var(--moonlight);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ink-rule, rgba(255, 255, 255, 0.12));
+  border-left: 3px solid var(--brass, #c9a45c);
+  border-radius: var(--radius-leaf);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+.status-error p {
+  margin: 0 0 0.35rem;
+}
+.status-error p:last-of-type {
+  margin-bottom: 0;
+}
+.status-error .link-button {
+  margin-top: 0.4rem;
+}
+.status-empty {
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--ink-rule, rgba(255, 255, 255, 0.14));
+  border-radius: var(--radius-leaf);
+}
+
+.page-skeleton {
+  display: grid;
+  gap: 0.9rem;
+  padding: 0.5rem 0 2rem;
+}
+.skel {
+  display: block;
+  border-radius: var(--radius-leaf);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--surface) 70%, transparent) 0%, color-mix(in srgb, var(--moonlight) 10%, var(--surface)) 50%, color-mix(in srgb, var(--surface) 70%, transparent) 100%);
+  background-size: 200% 100%;
+  animation: skel-shimmer 1.6s linear infinite;
+}
+.skel-title {
+  width: min(18rem, 60%);
+  height: 2rem;
+}
+.skel-line {
+  width: min(32rem, 90%);
+  height: 1rem;
+}
+.skel-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+.skel-card {
+  height: 11rem;
+}
+@keyframes skel-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel,
+  .status-moon {
+    animation: none;
+  }
 }

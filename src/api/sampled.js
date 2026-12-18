@@ -6,7 +6,9 @@ import { om, OM_URL } from '../data/providers/openMeteo';
 import { colorAt } from '../lib/colorScales.js';
 
 const HOURS = 24;
-const TTL = { ttl: 30 * 60 * 1000, timeout: 45000 };
+// Grids cost one call per point, and the proxy pauses them when the day's
+// budget runs low: no retry, and the map says so itself rather than the page.
+const TTL = { ttl: 30 * 60 * 1000, timeout: 45000, retries: 0, optional: true };
 
 async function fetchPoints(kind, points, hourly, extra = {}) {
   const data = await om[kind].get(

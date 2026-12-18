@@ -36,7 +36,7 @@ function Legend({ rows, round: roundKeys = false }) {
 
 function StatusLine({ status, what }) {
   if (status?.loading) return <p className="aside">Sampling {what} across this view…</p>;
-  if (status?.error) return <p className="aside">The {what} layer is unavailable: {status.error.message}.</p>;
+  if (status?.error) return <p className="aside">The {what} layer is unavailable: {friendlyError(status.error)}.</p>;
   return <p className="aside">Pan or zoom to resample this view.</p>;
 }
 
@@ -95,7 +95,7 @@ function WindPanel({ status, units }) {
       </ul>
       <p className="aside">
         {status?.loading && 'Sampling wind across this view…'}
-        {status?.error && `Wind data is unavailable: ${status.error.message}.`}
+        {status?.error && `Wind data is unavailable: ${friendlyError(status.error)}.`}
         {status?.maxSpeed !== undefined &&
           !status.loading &&
           `Strongest wind in view: ${round(msToUser(status.maxSpeed, units))} ${unit}. Pan or zoom to resample.`}
@@ -126,7 +126,7 @@ function FirePanel({ perimeters, hotspotStatus, incidentStatus }) {
       </ul>
       <p className="aside">
         {perimeters.loading && 'Loading active fire perimeters… '}
-        {perimeters.error && `Fire perimeters are unavailable: ${perimeters.error.message}. `}
+        {perimeters.error && `Fire perimeters are unavailable: ${friendlyError(perimeters.error)}. `}
         {count !== undefined && `${count} active ${count === 1 ? 'perimeter' : 'perimeters'} in the US. `}
         {hasBackend && hotspotStatus && `${hotspotStatus.count} heat detections in view. `}
         {incidentStatus?.needsZoom && 'Zoom in to see reported fires. '}
@@ -144,7 +144,7 @@ function DroughtPanel({ drought, place }) {
       <Legend rows={DROUGHT_LEVELS.map((l) => ({ label: l.label, color: l.color }))} />
       <p className="aside">
         {drought.loading && 'Loading the latest drought map… '}
-        {drought.error && `The drought map is unavailable: ${drought.error.message}. `}
+        {drought.error && `The drought map is unavailable: ${friendlyError(drought.error)}. `}
         Updated weekly on Thursdays. Covers the United States only
         {place.countryCode && place.countryCode !== 'US' ? `, so ${place.name} isn’t shaded.` : '.'}
       </p>
@@ -178,7 +178,7 @@ function WaterPanel({ water, setWater, status, place }) {
           <p className="aside">
             Each ring is sized by how much the reservoir can hold; the solid center shows how full it is now.
             {res?.loading && ' Loading reservoir storage…'}
-            {res?.error && ` Reservoir storage is unavailable: ${res.error.message}.`}
+            {res?.error && ` Reservoir storage is unavailable: ${friendlyError(res.error)}.`}
             {res?.count !== undefined && ` ${res.count} reservoirs reporting.`}
           </p>
         </>
@@ -191,7 +191,7 @@ function WaterPanel({ water, setWater, status, place }) {
             River dots compare each gauge’s latest flow with its history for today’s date.
             {riv?.needsZoom && ` Zoom in to level ${RIVER_MIN_ZOOM} or closer to see river gauges.`}
             {!riv?.needsZoom && riv?.loading && ' Checking river gauges in this view…'}
-            {!riv?.needsZoom && riv?.error && ` River gauges are unavailable: ${riv.error.message}.`}
+            {!riv?.needsZoom && riv?.error && ` River gauges are unavailable: ${friendlyError(riv.error)}.`}
             {!riv?.needsZoom && riv?.count !== undefined && ` ${riv.count} gauges in view.`}
             {riv?.truncated && ' Showing the largest rivers; zoom in for smaller streams.'}
           </p>
@@ -206,7 +206,7 @@ function WaterPanel({ water, setWater, status, place }) {
             no flooding expected are small dots.
             {fl?.needsZoom && ` Zoom in to level ${FLOOD_MIN_ZOOM} or closer to see them.`}
             {!fl?.needsZoom && fl?.loading && ' Loading river forecasts…'}
-            {!fl?.needsZoom && fl?.error && ` River forecasts are unavailable: ${fl.error.message}.`}
+            {!fl?.needsZoom && fl?.error && ` River forecasts are unavailable: ${friendlyError(fl.error)}.`}
             {!fl?.needsZoom && fl?.count !== undefined && ` ${fl.count} forecast points in view.`}
           </p>
         </>
@@ -365,7 +365,7 @@ function AlertsPanel({ status }) {
       {types.length > 0 && <Legend rows={types.slice(0, 14).map((t) => ({ label: `${t.type} (${t.count})`, color: t.color }))} />}
       <p className="aside">
         {status?.loading && 'Loading alerts in this view… '}
-        {status?.error && `Alerts are unavailable: ${status.error.message}. `}
+        {status?.error && `Alerts are unavailable: ${friendlyError(status.error)}. `}
         {!status?.loading && !status?.error && !types.length && 'No watches, warnings or advisories in this view. '}
         Click inside an alert to read the full National Weather Service message below. US only.
       </p>
@@ -419,7 +419,7 @@ function QuakesPanel({ status }) {
       <Legend rows={QUAKE_AGES.map((a) => ({ label: a.label, color: a.color }))} round />
       <p className="aside">
         {status?.loading && 'Loading earthquakes… '}
-        {status?.error && `Earthquakes are unavailable: ${status.error.message}. `}
+        {status?.error && `Earthquakes are unavailable: ${friendlyError(status.error)}. `}
         {big && `Strongest in the past day: magnitude ${big.mag.toFixed(1)}, ${big.place}. `}
         Circle size grows with magnitude. Shows every quake from the past day and magnitude 2.5 and up for the past
         week, worldwide, from the USGS. Click a circle for felt reports and details.
@@ -435,7 +435,7 @@ function SnowpackPanel({ status }) {
       <Legend rows={[...SNOW_LEVELS, SNOW_OFF_SEASON].map((l) => ({ label: l.label, color: l.color }))} round />
       <p className="aside">
         {status?.loading && 'Loading snowpack… '}
-        {status?.error && `Snowpack is unavailable: ${status.error.message}. `}
+        {status?.error && `Snowpack is unavailable: ${friendlyError(status.error)}. `}
         {status?.count !== undefined && `${status.count} mountain sites reporting. `}
         Water stored in the snow at NRCS SNOTEL sites, compared with the usual amount for the date. Western US only. Click a
         site to see its whole season.
@@ -452,7 +452,7 @@ function AirPanel({ status }) {
       <p className="aside">
         {status?.needsZoom && `Zoom in to level ${AIR_MIN_ZOOM} or closer to see air monitors. `}
         {!status?.needsZoom && status?.loading && 'Loading air monitors… '}
-        {!status?.needsZoom && status?.error && `Air monitors are unavailable: ${status.error.message}. `}
+        {!status?.needsZoom && status?.error && `Air monitors are unavailable: ${friendlyError(status.error)}. `}
         {!status?.needsZoom && status?.count !== undefined && `${status.count} monitors in view. `}
         Measured AQI from EPA AirNow ground monitors, the worse of PM2.5 and ozone. Compare with the modeled Smoke layer, or
         click a monitor for its past day.

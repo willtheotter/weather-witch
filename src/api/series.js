@@ -58,7 +58,7 @@ export async function getElevationProfile(lat, west, east, samples = 90) {
   const data = await om.forecast.get(
     OM_URL.elevation,
     { latitude: lons.map(() => lat.toFixed(4)), longitude: lons.map((lon) => lon.toFixed(4)) },
-    { ttl: 24 * 60 * MINUTE }
+    { ttl: 24 * 60 * MINUTE, retries: 0, optional: true }
   );
   const heights = data?.elevation ?? [];
   return lons.map((lon, i) => ({

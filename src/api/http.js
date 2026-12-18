@@ -66,7 +66,9 @@ async function fetchWithRetry(url, { retries, timeout, headers, method, body, ca
     try {
       const res = await fetch(url, { headers, method, body, signal: controller.signal });
       if (res.ok) return await res.json();
-      lastError = Object.assign(new Error(`${url.hostname} responded with ${res.status}`), { status: res.status });
+      // Our own Worker explains a refusal in plain words ({ error }); keep that for the page.
+      const reason = res.status >= 500 && /weatherwitch/.test(url.hostname) ? (await res.json().catch(() => null))?.error : null;
+      lastError = Object.assign(new Error(`${url.hostname} responded with ${res.status}`), { status: res.status, reason: typeof reason === 'string' ? reason : null });
       retryable = res.status >= 500 || res.status === 429;
     } catch (err) {
       if (cancel?.aborted) throw abortError();
