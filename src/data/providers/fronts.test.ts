@@ -49,8 +49,9 @@ describe('fronts adapter', () => {
 
   it('reads a forecast day from the chart service, without pressures', () => {
     const map = readChart(1, fixtureJSON('wpc-fronts-day1.json'), fixtureJSON('wpc-centers-day1.json'));
-    expect(map).toMatchObject({ step: 1, dateOnly: true });
-    expect(new Date(map.valid).toISOString()).toBe('2026-12-18T12:00:00.000Z');
+    expect(map).toMatchObject({ step: 1, dateOnly: true, from: Date.UTC(2026, 11, 18, 12) });
+    // Placed mid-period, after the 12Z analysis of the same date.
+    expect(new Date(map.valid).toISOString()).toBe('2026-12-19T00:00:00.000Z');
     expect(new Set(map.fronts.map((f) => f.type))).toEqual(new Set(['cold', 'warm', 'stationary', 'occluded', 'trough']));
     expect(map.fronts.every((f) => f.coords.length >= 2)).toBe(true);
     expect(map.centers.length).toBe(15);

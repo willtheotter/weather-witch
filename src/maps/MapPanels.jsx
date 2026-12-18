@@ -14,6 +14,8 @@ import { UNIT_SYSTEMS } from '../config.js';
 import { legendStops } from '../lib/colorScales.js';
 import { cToUser, metersToUserSnow, msToUser } from '../lib/units.js';
 import { round } from '../utils/format.js';
+import { CENTER_TYPES, FRONTS_LESSON, FRONT_TYPES, stepLabel } from './frontTypes.js';
+import { FrontSwatch } from './MapLegend.jsx';
 
 const NEEDS_BACKEND = 'needs the Weather Witch backend (see the README).';
 
@@ -227,6 +229,49 @@ function CloudsPanel() {
   );
 }
 
+function FrontsPanel({ status, step, onLearn }) {
+  const steps = status?.steps ?? [];
+  const now = steps.find((s) => s.step === 'now');
+  return (
+    <>
+      <ul className="legend front-legend">
+        {Object.entries(FRONT_TYPES).map(([type, t]) => (
+          <li key={type}>
+            <FrontSwatch type={type} />
+            <span>
+              <strong>{t.label}:</strong> {t.explainer}
+            </span>
+          </li>
+        ))}
+        {Object.values(CENTER_TYPES).map((c) => (
+          <li key={c.letter}>
+            <span className="key-letter" style={{ color: c.color }} aria-hidden="true">
+              {c.letter}
+            </span>
+            <span>
+              <strong>{c.label}:</strong> {c.explainer}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="aside">
+        {status?.loading && !steps.length && 'Loading fronts… '}
+        {status?.error && !steps.length && `Fronts are unavailable: ${friendlyError(status.error)}. `}
+        {step && `Showing: ${stepLabel(step)}. `}
+        {steps.length > 0 && !now && 'The current analysis didn’t load, so only forecast days are shown. '}
+        Use the time slider for the next three days. The latest analysis gives each high and low’s pressure in hectopascals; forecast days don’t. Red and blue are the standard front colors here, not warnings. Tap a front for what it means. From NOAA’s Weather Prediction Center, which covers North America and nearby oceans.
+      </p>
+      {onLearn && (
+        <p className="aside">
+          <button type="button" className="link-button" onClick={() => onLearn(FRONTS_LESSON)}>
+            Learn how fronts work
+          </button>
+        </p>
+      )}
+    </>
+  );
+}
+
 function AlertsPanel({ status }) {
   const types = status?.types ?? [];
   return (
@@ -338,6 +383,8 @@ export default function LayerPanel(props) {
       return <RainPanel rain={rain} />;
     case 'wind':
       return <WindPanel status={st.wind} units={units} />;
+    case 'fronts':
+      return <FrontsPanel status={st.fronts} step={props.frontStep} onLearn={props.onLearn} />;
     case 'temperature':
       return (
         <>

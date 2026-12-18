@@ -13,6 +13,8 @@
 // that the symbols (triangles, semicircles) sit on the left as you walk along
 // the line. The map relies on that to point them the right way.
 import { BACKEND } from '../../config.js';
+import { getJSON } from '../../api/http.js';
+import { recordSuccess } from './core/status';
 import { createProvider, HOUR, MINUTE } from './core/provider';
 
 export const NWS_PRODUCTS = 'https://api.weather.gov/products';
@@ -43,10 +45,15 @@ export interface PressureCenter {
 export interface FrontMap {
   /** 'now' is the latest surface analysis; 1-3 are the forecast days. */
   step: 'now' | 1 | 2 | 3;
-  /** When the map is valid (ms). For forecast days, noon UTC on that date. */
+  /**
+   * When the map is valid (ms). A forecast day covers 12Z to 12Z; it is
+   * placed at the middle of that period (00Z) for the time slider.
+   */
   valid: number;
-  /** True when only the date is known (forecast days). */
+  /** True for forecast days, which give a 24-hour period, not a moment. */
   dateOnly: boolean;
+  /** Forecast days: the start of the period (12Z on the chart's date). */
+  from?: number;
   fronts: FrontLine[];
   centers: PressureCenter[];
 }
@@ -140,8 +147,13 @@ interface Product {
 export async function getSurfaceAnalysis(options: { signal?: AbortSignal } = {}): Promise<FrontMap> {
   if (BACKEND) {
     try {
-      const body = await wpcAnalysis.get<Product>(`${BACKEND}/fronts/analysis`, {}, { signal: options.signal });
-      if (body.productText) return { step: 'now', dateOnly: false, ...parseCodedSurface(body.productText, Date.parse(body.issuanceTime ?? '') || Date.now()) };
+      // Not through wpcAnalysis: a missing or failing Worker isn't an outage of
+      // the source, since the direct request below takes over.
+      const body = (await getJSON(`${BACKEND}/fronts/analysis`, {}, { ttl: 30 * MINUTE, persist: true, retries: 0, timeout: 10000, signal: options.signal })) as Product;
+      if (body.productText) {
+        recordSuccess('wpc-codsus', Date.now());
+        return { step: 'now', dateOnly: false, ...parseCodedSurface(body.productText, Date.parse(body.issuanceTime ?? '') || Date.now()) };
+      }
     } catch (err) {
       if ((err as { name?: string })?.name === 'AbortError') throw err;
     }
@@ -182,7 +194,7 @@ interface ChartCollection {
   features?: ChartFeature[];
 }
 
-/** "Cold Front Valid: Fri Dec 18 2026" -> noon UTC that day. */
+/** "Cold Front Valid: Fri Dec 18 2026" -> 12Z that day, when the chart's period starts. */
 export function chartDate(popup: string | undefined): number | null {
   const m = popup?.match(/Valid:\s*\w{3}\s+(\w{3})\s+(\d{1,2})\s+(\d{4})/);
   if (!m) return null;
@@ -209,7 +221,8 @@ export function readChart(step: 1 | 2 | 3, frontsGeo: ChartCollection, centersGe
     const [lon, lat] = f.geometry.coordinates as [number, number];
     centers.push({ kind: feat.startsWith('High') ? 'high' : 'low', lon: round(lon), lat: round(lat), pressure: null });
   }
-  return { step, valid: valid ?? Date.now() + step * 24 * HOUR, dateOnly: true, fronts, centers };
+  const from = valid ?? Date.now() + (step - 1) * 24 * HOUR;
+  return { step, valid: from + 12 * HOUR, from, dateOnly: true, fronts, centers };
 }
 
 // The service stores 0.1° positions as long floats (-119.90000000039959).

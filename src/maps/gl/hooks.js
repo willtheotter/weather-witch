@@ -148,15 +148,20 @@ export function useViewLoad(load, view, { minZoom = 0, enabled = true, key = '',
   return { ...state, needsZoom: Boolean(enabled && view && view.zoom < minZoom) };
 }
 
-/** Adds an image (from a canvas-drawing function) for fill-pattern or icons. */
+/**
+ * Adds an image (from a canvas-drawing function) for fill-pattern, line-pattern
+ * or icons, drawn at twice its display size. `size` is a number (square) or
+ * [width, height]; draw(ctx, width, height).
+ */
 export function useMapImage(name, size, draw) {
   const { map, styleKey } = useGLMap();
+  const [w, h] = Array.isArray(size) ? size : [size, size];
   useEffect(() => {
     if (!map || map.hasImage(name)) return;
     const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    draw(canvas.getContext('2d'), size);
-    map.addImage(name, canvas.getContext('2d').getImageData(0, 0, size, size), { pixelRatio: 2 });
+    canvas.width = w;
+    canvas.height = h;
+    draw(canvas.getContext('2d'), w, h);
+    map.addImage(name, canvas.getContext('2d').getImageData(0, 0, w, h), { pixelRatio: 2 });
   }, [map, styleKey, name]); // eslint-disable-line react-hooks/exhaustive-deps
 }

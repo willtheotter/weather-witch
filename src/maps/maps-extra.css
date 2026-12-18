@@ -994,3 +994,85 @@ button.rank-row:focus-visible {
     animation: none;
   }
 }
+
+/* ---------- Fronts: legend symbols and popups ---------- */
+/* Front colors are drawn on a dark chip, as on the map's dark casing, so they
+   keep 3:1 contrast on light and dark themes alike. */
+.map-legend .key-front,
+.map-legend .key-letter {
+  flex: none;
+  border-radius: 3px;
+  background: #15142a;
+}
+.map-legend .key-letter {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 14px;
+  font-weight: 800;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+.map-legend .map-legend-note {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.front-popup .maplibregl-popup-content {
+  padding: 0.7rem 2.9rem 0.75rem 0.85rem;
+  border-radius: 0.7rem;
+  background: var(--surface);
+  color: var(--moonlight);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+.front-popup .maplibregl-popup-tip {
+  border-top-color: var(--surface);
+  border-bottom-color: var(--surface);
+}
+.front-popup .maplibregl-popup-close-button {
+  width: 44px;
+  height: 44px;
+  font-size: 1.3rem;
+  color: inherit;
+  border-radius: 0 0.7rem 0 0.7rem;
+}
+.front-popup .maplibregl-popup-close-button:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: -2px;
+}
+.front-popup-body p {
+  margin: 0.3rem 0 0;
+}
+.front-popup-body .front-popup-extra {
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+.front-popup-body a {
+  display: inline-block;
+  margin-top: 0.45rem;
+  padding: 0.35rem 0;
+  color: var(--ember);
+  font-weight: 600;
+}
+.front-legend li {
+  align-items: flex-start;
+}
+.front-legend .key-front,
+.front-legend .key-letter {
+  flex: none;
+  margin-top: 0.15rem;
+  border-radius: 3px;
+  background: #15142a;
+}
+.front-legend .key-letter {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 14px;
+  font-weight: 800;
+  font-size: 0.75rem;
+}

@@ -23,10 +23,10 @@ const VIEWS = [
   { id: 'sources', label: 'Further reading' },
 ];
 
-export default function LearnSection({ place, units, weather, onNavigate, region, onOpenMap, initialView = 'guides' }) {
+export default function LearnSection({ place, units, weather, onNavigate, region, onOpenMap, initialView = 'guides', initialLesson = null }) {
   const [progress, setProgress] = usePersistentState('study-progress', emptyProgress);
   const [view, setView] = useState(initialView);
-  const [lessonId, setLessonId] = useState(null);
+  const [lessonId, setLessonId] = useState(initialLesson && LESSONS[initialLesson] ? initialLesson : null);
 
   const open = (id) => {
     setLessonId(id);

@@ -4,8 +4,8 @@ import { ALL_LAYERS, NONE, isLayer, layerLabel } from './layers.js';
 
 /** Forecast grids share one map source and one data request, so one shows at a time. */
 export const GRID_LAYERS = new Set(['temperature', 'smoke', 'snow', 'fireDanger', 'ocean']);
-/** Layers with a time axis. */
-export const isAnimated = (id) => id === 'rain' || GRID_LAYERS.has(id);
+/** Layers with a time axis (fronts: now, then forecast days 1-3). */
+export const isAnimated = (id) => id === 'rain' || id === 'fronts' || GRID_LAYERS.has(id);
 
 const ORDER = new Map(ALL_LAYERS.map((l, i) => [l.id, i]));
 

@@ -123,7 +123,15 @@ function WeatherApp({ initialPlace, recent, remember }) {
   };
 
   // Optional second argument opens Learn on a particular view (e.g. 'history').
-  const [learnView, setLearnView] = useState({ view: 'guides', n: 0 });
+  // ?tab=learn&lesson=… opens a lesson (links from map popups); Learn checks the id.
+  const [learnView, setLearnView] = useState(() => {
+    const lesson = new URLSearchParams(window.location.search).get('lesson');
+    return lesson && /^[a-z-]{1,60}$/.test(lesson) ? { view: 'course', lesson, n: 0 } : { view: 'guides', n: 0 };
+  });
+  const openLesson = (lesson) => {
+    setLearnView((v) => ({ view: 'course', lesson, n: v.n + 1 }));
+    navigate('learn');
+  };
   const navigate = (next, view) => {
     if (next === 'learn' && view) setLearnView((v) => ({ view, n: v.n + 1 }));
     if (normalizeTab(next) === 'earth' && view) {
@@ -202,7 +210,7 @@ function WeatherApp({ initialPlace, recent, remember }) {
           )}
           {tab === 'forecast' && <ForecastSection place={place} units={units} weather={weather} colors={timeColors} region={region} onOpenTimeline={() => navigate('learn', 'history')} />}
           {tab === 'maps' && (
-            <MapsSection place={place} units={units} theme={theme} colors={colors} saved={saved} savedPlaces={saved.places} onPlace={choosePlace} />
+            <MapsSection place={place} units={units} theme={theme} colors={colors} saved={saved} savedPlaces={saved.places} onPlace={choosePlace} onLearn={openLesson} />
           )}
           {tab === 'hazards' && (
             <HazardsSection
@@ -222,6 +230,7 @@ function WeatherApp({ initialPlace, recent, remember }) {
             <LearnSection
               key={learnView.n}
               initialView={learnView.view}
+              initialLesson={learnView.lesson}
               place={place}
               units={units}
               weather={weather}

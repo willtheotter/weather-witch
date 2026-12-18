@@ -12,6 +12,7 @@ import PlaceDot from './PlaceDot.jsx';
 import { radarFrameReady, useRadarFrames } from './RadarLayer.jsx';
 import TimeSlider, { describeFrame, usePlayback } from './TimeSlider.jsx';
 import { gridFrames, useGridData } from './GridOverlay.jsx';
+import { frontFrames, useFrontSteps } from './FrontsLayer.jsx';
 import { NightShade, SavedPlaces, satelliteFor } from './Overlays.jsx';
 import { ProbeMark, SelectionHalo } from './Marks.jsx';
 import LayerPanel from '../MapPanels.jsx';
@@ -66,7 +67,7 @@ const nearestIndex = (times, target) => {
   return best;
 };
 
-export default function GLMapsSection({ place, units = 'imperial', theme, colors = {}, savedPlaces = [], onPlace }) {
+export default function GLMapsSection({ place, units = 'imperial', theme, colors = {}, savedPlaces = [], onPlace, onLearn }) {
   const tone = theme === 'light' ? 'light' : 'dark';
   const imperial = UNIT_SYSTEMS[units]?.precip === 'in';
 
@@ -184,6 +185,14 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const compareGrid = useGridData(compareKind, view, Boolean(compareKind));
   const hours = useMemo(() => gridFrames(grid.data?.times), [grid.data]);
   const hourPlay = usePlayback(hours.length, { startAt: Math.max(hours.findIndex((f) => f.kind === 'now'), 0) });
+  // Fronts: the surface analysis, then forecast days 1-3.
+  const usesFronts = layers.includes('fronts');
+  const frontSteps = useFrontSteps(usesFronts);
+  const frontFrameList = useMemo(() => frontFrames(frontSteps.steps), [frontSteps.steps]);
+  const frontPlay = usePlayback(frontFrameList.length);
+  useEffect(() => {
+    if (usesFronts) statusFor('fronts')({ loading: frontSteps.loading, error: frontSteps.error, steps: frontSteps.steps });
+  }, [usesFronts, frontSteps, statusFor]);
   // The panels and chart read each grid layer's state by layer id.
   useEffect(() => {
     if (gridKind) statusFor(gridLayer)({ loading: grid.loading, error: grid.error, times: grid.data?.times ?? [], grid: grid.data ? { times: grid.data.times } : null });
@@ -227,12 +236,19 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   // One time slider: it shows the driving layer's frames, and the other
   // animated layer (radar or a forecast grid) follows to its nearest frame.
   const driver = timeDriver(layers, layer);
-  const timeFrames = driver === 'rain' ? frames : driver ? hours : [];
-  const play = driver === 'rain' ? radarPlay : hourPlay;
+  const timeFrames = driver === 'rain' ? frames : driver === 'fronts' ? frontFrameList : driver ? hours : [];
+  const play = driver === 'rain' ? radarPlay : driver === 'fronts' ? frontPlay : hourPlay;
   const sliderTime = timeFrames[play.index]?.time;
-  const follow = (list, own) => (sliderTime === undefined || !list.length ? own : Math.max(nearestIndex(list.map((f) => f.time), sliderTime), 0));
+  // "Now" on the slider means each layer's own latest (the fronts analysis is a few hours older than radar).
+  const atNow = timeFrames[play.index]?.kind === 'now';
+  const follow = (list, own) => {
+    if (sliderTime === undefined || !list.length) return own;
+    const now = atNow ? list.findIndex((f) => f.kind === 'now') : -1;
+    return now >= 0 ? now : Math.max(nearestIndex(list.map((f) => f.time), sliderTime), 0);
+  };
   const frameIndex = driver === 'rain' ? radarPlay.index : follow(frames, radarPlay.index);
-  const hourIndex = driver === 'rain' ? follow(hours, hourPlay.index) : hourPlay.index;
+  const hourIndex = driver === 'rain' || driver === 'fronts' ? follow(hours, hourPlay.index) : hourPlay.index;
+  const frontIndex = driver === 'fronts' ? frontPlay.index : follow(frontFrameList, frontPlay.index);
   const ctx = {
     view,
     radar,
@@ -251,6 +267,8 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
     status: statusFor,
     onSelect: select,
     selectedId: selection?.item?.id ?? null,
+    fronts: frontSteps.steps?.[frontIndex] ?? null,
+    onLearn,
   };
   // The compare side shows the latest frame and reports nothing.
   const quiet = useMemo(() => () => undefined, []);
@@ -371,7 +389,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
 
   const styleNote = style.usOnly && place.countryCode && place.countryCode !== 'US' ? 'USGS topo covers the United States only, so this area may be blank.' : style.note;
   const focus = probe ? { lat: probe.lat, lon: probe.lon } : { lat: place.latitude, lon: place.longitude };
-  const status = mapStatus(layer, { layers, radar, wind: statuses.wind, grid, terrain: threeD });
+  const status = mapStatus(layer, { layers, radar, wind: statuses.wind, grid, fronts: statuses.fronts, terrain: threeD });
 
   return (
     <section
@@ -427,7 +445,8 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
                   playing={play.playing}
                   onPlaying={play.setPlaying}
                   what={layerLabel(driver)}
-                  nowText={driver === 'rain' ? 'latest radar' : 'now'}
+                  nowText={driver === 'rain' ? 'latest radar' : driver === 'fronts' ? 'latest analysis' : 'now'}
+                  pastText={driver === 'fronts' ? 'Now' : undefined}
                   waiting={play.waiting}
                 />
               </MapPanel>
@@ -605,6 +624,8 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
                     oceanVar={oceanVar}
                     setOceanVar={setOceanVar}
                     palette={palette}
+                    frontStep={ctx.fronts}
+                    onLearn={onLearn}
                   />
                 </PanelSection>
               )}
@@ -640,12 +661,13 @@ const whenText = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', hou
  * One sentence for screen readers: the layer on show and, where it has one,
  * the time its data is for. The frame time itself is the slider's to announce.
  */
-export function mapStatus(layer, { layers = [layer], radar, wind, grid, terrain } = {}) {
+export function mapStatus(layer, { layers = [layer], radar, wind, grid, fronts, terrain } = {}) {
   const name = layerLabel(layer);
   const others = layers.filter((l) => l !== layer).map(layerLabel);
   let detail = '';
   if (layer === 'rain') detail = radar?.error ? "Radar couldn't load." : radar?.frames ? 'Use the time slider to move through the loop.' : 'Loading radar.';
   if (GRID_LAYERS.has(layer)) detail = grid?.error ? `${name} couldn't load.` : grid?.data ? 'Use the time slider to move through the next 24 hours.' : `Loading ${name.toLowerCase()}.`;
+  if (layer === 'fronts') detail = fronts?.steps?.length ? 'Use the time slider for the next three days. Tap a front for what it means.' : fronts?.error ? "Fronts couldn't load." : 'Loading fronts.';
   if (layer === 'wind') detail = wind?.error ? "Wind couldn't load." : wind?.valid ? `Wind for ${whenText(wind.valid)}.` : 'Loading wind.';
   const also = others.length ? ` Also on: ${others.join(', ')}.` : '';
   return `${name} layer.${detail ? ` ${detail}` : ''}${also}${terrain ? ' 3D terrain on.' : ''}`;

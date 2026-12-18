@@ -12,7 +12,10 @@ export const LAYER_GROUPS = [
   {
     id: 'wind',
     label: 'Wind & Fronts',
-    layers: [{ id: 'wind', label: 'Wind' }],
+    layers: [
+      { id: 'wind', label: 'Wind' },
+      { id: 'fronts', label: 'Fronts' },
+    ],
   },
   {
     id: 'temperature',

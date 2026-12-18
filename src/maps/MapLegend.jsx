@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { WIND_BANDS } from './gl/WindLayer.jsx';
 import { RADAR_LEGEND } from './gl/RadarLayer.jsx';
 import { layerLabel } from './layers.js';
+import { CENTER_TYPES, FRONT_TYPES } from './frontTypes.js';
 import { DROUGHT_LEVELS } from '../api/drought.js';
 import { SNOW_LEVELS, SNOW_OFF_SEASON, STORAGE_LEVELS } from '../api/water.js';
 import { AQI_LEVELS } from '../api/air.js';
@@ -48,6 +49,13 @@ function rowsFor(layer, { units, imperial, oceanVar, statuses, palette }) {
       return QUAKE_AGES.map((a) => ({ color: a.color, label: a.label, round: true }));
     case 'alerts':
       return (statuses.alerts?.types ?? []).slice(0, 6).map((t) => ({ color: t.color, label: t.type }));
+    case 'fronts':
+      return [
+        ...Object.entries(FRONT_TYPES).map(([type, t]) => ({ front: type, label: t.label })),
+        { letter: 'H', color: CENTER_TYPES.high.color, label: 'High pressure' },
+        { letter: 'L', color: CENTER_TYPES.low.color, label: 'Low pressure' },
+        { note: 'Red and blue here are the standard front colors, not warnings.' },
+      ];
     case 'fires':
       return [
         { color: '#ff6a3d', label: 'Fire perimeter' },
@@ -80,17 +88,70 @@ function LayerKey({ layer, rows, startOpen }) {
       </button>
       {open && (
         <ul>
-          {rows.map((r) => (
-            <li key={r.label}>
-              <span
-                className={r.ring ? 'key-ring' : 'key-swatch'}
-                style={r.ring ? { '--ring': r.color } : { background: r.color, borderRadius: r.round ? '50%' : undefined }}
-              />
-              {r.label}
-            </li>
-          ))}
+          {rows.map((r) =>
+            r.note ? (
+              <li key={r.note} className="map-legend-note">
+                {r.note}
+              </li>
+            ) : (
+              <li key={r.label}>
+                {r.front ? (
+                  <FrontSwatch type={r.front} />
+                ) : r.letter ? (
+                  <span className="key-letter" style={{ color: r.color }} aria-hidden="true">
+                    {r.letter}
+                  </span>
+                ) : (
+                  <span
+                    className={r.ring ? 'key-ring' : 'key-swatch'}
+                    style={r.ring ? { '--ring': r.color } : { background: r.color, borderRadius: r.round ? '50%' : undefined }}
+                  />
+                )}
+                {r.label}
+              </li>
+            )
+          )}
         </ul>
       )}
     </div>
+  );
+}
+
+/** A short stretch of front in its map symbols, symbols pointing up (the way it moves). */
+export function FrontSwatch({ type }) {
+  const t = FRONT_TYPES[type];
+  const tri = (x, color) => <path d={`M${x} 9 L${x + 8} 9 L${x + 4} 3 Z`} fill={color} />;
+  const half = (x, color, down = false) => <path d={down ? `M${x} 9 A4 4 0 0 0 ${x + 8} 9 Z` : `M${x} 9 A4 4 0 0 1 ${x + 8} 9 Z`} fill={color} />;
+  return (
+    <svg className="key-front" width="30" height="14" viewBox="0 0 30 14" aria-hidden="true">
+      {type === 'stationary' ? (
+        <>
+          <path d="M1 9 H15" stroke={t.color} strokeWidth="2.5" />
+          <path d="M15 9 H29" stroke={t.color2} strokeWidth="2.5" />
+          {tri(17, t.color2)}
+          {half(4, t.color, true)}
+        </>
+      ) : (
+        <path d="M1 9 H29" stroke={t.color} strokeWidth="2.5" strokeDasharray={type === 'trough' ? '4 3' : undefined} />
+      )}
+      {type === 'cold' && (
+        <>
+          {tri(3, t.color)}
+          {tri(18, t.color)}
+        </>
+      )}
+      {type === 'warm' && (
+        <>
+          {half(3, t.color)}
+          {half(18, t.color)}
+        </>
+      )}
+      {type === 'occluded' && (
+        <>
+          {tri(3, t.color)}
+          {half(18, t.color)}
+        </>
+      )}
+    </svg>
   );
 }
