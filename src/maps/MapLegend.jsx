@@ -73,7 +73,7 @@ export default function MapLegend({ layers, ...props }) {
   return (
     <div className="map-legends">
       {keyed.map((id) => (
-        <LayerKey key={id} layer={id} rows={rowsFor(id, props)} startOpen={keyed.length < 3} />
+        <LayerKey key={id} layer={id} rows={rowsFor(id, props)} startOpen={keyed.length < 2} />
       ))}
     </div>
   );

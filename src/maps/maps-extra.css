@@ -1076,3 +1076,38 @@ button.rank-row:focus-visible {
   font-weight: 800;
   font-size: 0.75rem;
 }
+
+/* ---------- Presets: one-tap sets of layers ---------- */
+.map-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.map-preset {
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--moonlight);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.map-preset:hover {
+  background: color-mix(in srgb, var(--ember) 14%, transparent);
+}
+.map-preset[aria-pressed='true'] {
+  border-color: var(--ember);
+  background: color-mix(in srgb, var(--ember) 26%, transparent);
+}
+.map-preset:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
+}
+.map-preset-about {
+  margin: 0.45rem 0 0;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}

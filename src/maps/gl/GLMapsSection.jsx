@@ -16,7 +16,7 @@ import { frontFrames, useFrontSteps } from './FrontsLayer.jsx';
 import { NightShade, SavedPlaces, satelliteFor } from './Overlays.jsx';
 import { ProbeMark, SelectionHalo } from './Marks.jsx';
 import LayerPanel from '../MapPanels.jsx';
-import ControlPanel, { LayerToggles, PanelSection } from '../ControlPanel.jsx';
+import ControlPanel, { LayerToggles, PanelSection, PresetPicker } from '../ControlPanel.jsx';
 import { useMediaQuery } from '../useMediaQuery.js';
 import MapLegend from '../MapLegend.jsx';
 import { SwipeHandle } from '../SwipeHandle.jsx';
@@ -29,6 +29,7 @@ import { useTick } from '../../hooks/useTick.js';
 import { BASEMAPS, basemapById } from '../basemaps.js';
 import { ALL_LAYERS, COMPARE_CHOICES, NONE, isLayer, layerLabel } from '../layers.js';
 import { GRID_LAYERS, focusOf, onlyLayer, timeDriver, toggleLayer } from '../layerSet.js';
+import { presetById, presetIsOn, presetLayers, presetSaid } from '../presets.js';
 import { CheckIcon, CompareIcon, LinkIcon, OrbitIcon, RecenterIcon } from '../icons.jsx';
 import MapControls from './MapControls.jsx';
 
@@ -81,6 +82,9 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const [layers, setLayers] = useState(() => link?.layers ?? (link && isLayer(link.layer) ? onlyLayer(link.layer) : ['rain']));
   const [picked, setPicked] = useState(() => (link && isLayer(link.layer) ? link.layer : null));
   const layer = focusOf(layers, picked);
+  // The preset picked last; it counts as on while all its layers are.
+  const [presetId, setPresetId] = useState(() => link?.preset ?? null);
+  const preset = presetIsOn(presetById(presetId), layers) ? presetById(presetId) : null;
   const [basemap, setBasemap] = useMapSetting('ww.map.basemap', 'standard', link && BASEMAPS.some((b) => b.id === link.style) ? link.style : undefined);
   const [relief, setRelief] = useMapSetting('ww.map.relief', false);
   const [night, setNight] = useMapSetting('ww.map.night', true);
@@ -130,7 +134,16 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
     },
     [layers, say]
   );
-  /** Just this layer, as the number keys, [ and ] and the phone sheet's swipe do. */
+  const choosePreset = useCallback(
+    (p) => {
+      setLayers(presetLayers(p));
+      setPicked(p.focus);
+      setPresetId(p.id);
+      say(presetSaid(p));
+    },
+    [say]
+  );
+    /** Just this layer, as the number keys, [ and ] and the phone sheet's swipe do. */
   const setLayer = useCallback(
     (id) => {
       setLayers(onlyLayer(id));
@@ -279,12 +292,13 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
 
   // ----- shareable link -----
   useEffect(() => {
-    if (view) writeMapLink({ layer, layers, style: style.id, lat: view.lat, lon: view.lon, zoom: view.zoom + LINK_ZOOM_OFFSET });
-  }, [layer, layers, style.id, view]);
+    if (view) writeMapLink({ layer, layers, preset: preset?.id, style: style.id, lat: view.lat, lon: view.lon, zoom: view.zoom + LINK_ZOOM_OFFSET });
+  }, [layer, layers, preset, style.id, view]);
   const copyLink = async () => {
     const url = writeMapLink({
       layer,
       layers,
+      preset: preset?.id,
       style: style.id,
       lat: view?.lat ?? place.latitude,
       lon: view?.lon ?? place.longitude,
@@ -493,6 +507,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
                 </button>
                 <span className="panel-updated">{refreshing ? 'Asking each source again' : `Updated ${agoText(lastRefresh)}`}</span>
               </div>
+              <PresetPicker preset={preset} onPick={choosePreset} />
               <LayerToggles layers={layers} onToggle={toggle} onNone={() => setLayer(NONE.id)} fades={FADES} opacityOf={opacityOf} onOpacity={setLayerOpacity} />
               {timeFrames.length > 1 && (
                 <PanelSection title="Time">
