@@ -16,6 +16,7 @@ import { handleTropical } from './tropical.js';
 import { handleDisasterHistory } from './disasterHistory.js';
 import { handleFeedback } from './feedback.js';
 import { handleAlerts } from './nws.js';
+import { handleFrontsAnalysis } from './fronts.js';
 import { handleRecords, runRecordsBackfill } from './records.js';
 import { handleDrought } from './drought.js';
 import { handleGfsWind } from './gfs.js';
@@ -35,6 +36,7 @@ const ROUTES = {
   '/disasters/history': handleDisasterHistory,
   '/feedback': handleFeedback,
   '/alerts': handleAlerts,
+  '/fronts/analysis': handleFrontsAnalysis,
   '/records': handleRecords,
   '/drought': handleDrought,
   '/gfs/wind': handleGfsWind,

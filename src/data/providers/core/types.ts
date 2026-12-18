@@ -13,6 +13,8 @@ export type ProviderId =
   | 'open-meteo-climate'
   | 'nws-alerts'
   | 'nws-wwa'
+  | 'wpc-codsus'
+  | 'wpc-fronts'
   | 'iem-radar'
   | 'iem-hrrr'
   | 'iem-satellite'

@@ -16,6 +16,8 @@ export const PROVIDER_LABEL: Record<ProviderId, string> = {
   'open-meteo-climate': 'climate projections',
   'nws-alerts': 'weather alerts',
   'nws-wwa': 'alert areas on the map',
+  'wpc-codsus': 'the current surface analysis (fronts, highs and lows)',
+  'wpc-fronts': 'forecast fronts',
   'iem-radar': 'radar',
   'iem-hrrr': 'future radar',
   'iem-satellite': 'satellite clouds',

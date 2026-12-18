@@ -1,4 +1,4 @@
-# Weather Witch: building a weather app on 25 free APIs
+# Weather Witch: building a weather app on 26 free APIs
 
 *A [Light Me Up Studios](https://lightmeupwill.com/) case study. Live: [weatherwitch.app](https://weatherwitch.app) · [APIs & Data page](https://weatherwitch.app/?tab=data)*
 
@@ -8,8 +8,8 @@ Weather Witch is built entirely on free, public data: government science agencie
 
 Some requests go straight from your browser to the source. The rest, including every forecast, go through a small Cloudflare Worker of ours: it holds the secret keys, sends the identifying User-Agent some services ask for, and caches answers so many readers share one request.
 
-- **25** sources from 23 organizations
-- **5** called straight from the browser, **13** through a Cloudflare Worker, **6** as map tiles, **1** preloaded into the Worker’s database
+- **26** sources from 24 organizations
+- **5** called straight from the browser, **14** through a Cloudflare Worker, **6** as map tiles, **1** preloaded into the Worker’s database
 - **2** need keys, which live only in the Worker’s secrets
 
 ## Results
@@ -47,6 +47,7 @@ Every provider has one adapter with shared timeouts, retries, a cache lifetime s
 | [Open-Meteo](https://open-meteo.com/) | The forecast, model comparisons and ensembles, the daily record since 1940, air quality and pollen, marine and river-flow forecasts, climate projections, place search and elevation. | Through our Worker | Under 10,000 calls a day, 5,000 an hour and 600 a minute, per IP, for non-commercial use. | CC BY 4.0 |
 | [Applied Climate Information System (ACIS)](https://www.rcc-acis.org/) | Weather-station records for this day in history and the climate normals, back to the 1800s where a station has them. | Through our Worker | No published limit that we could confirm. | US government data |
 | [National Weather Service API](https://www.weather.gov/) | Active watches, warnings and advisories for your place, and the alert areas on the map. | Through our Worker | Not public. Requests must carry a User-Agent that identifies the app and a contact. | Public domain (US government) |
+| [WPC surface analysis and forecast fronts](https://www.wpc.ncep.noaa.gov/national_forecast/natfcst.php) | Warm, cold, stationary and occluded fronts, troughs, and highs and lows on the map: now, and for the next three days. | Through our Worker | No published limit. The NWS API asks clients to identify themselves with a User-Agent and not to poll faster than products change. | Public domain (US government) |
 | [Climate Prediction Center outlooks](https://www.cpc.ncep.noaa.gov/) | Seasonal temperature and precipitation outlooks, and the El Niño index. | Through our Worker | No published limit that we could confirm. | Public domain (US government) |
 | [GFS model on AWS Open Data](https://registry.opendata.aws/noaa-gfs-bdp-pds/) | The global wind field behind the animated wind on the map. | Through our Worker | No published limit that we could confirm. | Public domain (US government) |
 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) | US radar (NEXRAD mosaic), the next three hours of HRRR model radar, satellite clouds, and a drought-map fallback. | Map tiles | No published limit. | Public domain |
