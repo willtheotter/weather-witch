@@ -23,7 +23,7 @@ describe('readUrlState', () => {
     expect(tabOf(`?${LA}&tab=fires`)).toBe('hazards');
     expect(tabOf(`?${LA}&tab=disasters`)).toBe('hazards');
     expect(tabOf(`?${LA}&tab=environment`)).toBe('earth');
-    expect(tabOf(`?${LA}&tab=sources`)).toBe('about');
+    expect(tabOf(`?${LA}&tab=sources`)).toBe('data');
   });
 
   it('falls back to Now for unknown or missing tabs', () => {

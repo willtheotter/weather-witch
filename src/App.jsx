@@ -12,6 +12,7 @@ const HazardsSection = lazy(() => import('./sections/HazardsSection.jsx'));
 const EnvironmentSection = lazy(() => import('./sections/EnvironmentSection.jsx'));
 const LearnSection = lazy(() => import('./sections/LearnSection.jsx'));
 const AboutSection = lazy(() => import('./sections/AboutSection.jsx'));
+const DataSection = lazy(() => import('./sections/DataSection.jsx'));
 import { UNIT_SYSTEMS } from './config.js';
 import FirstVisit from './components/FirstVisit.jsx';
 import { useRecentPlaces } from './places/recent.js';
@@ -229,7 +230,8 @@ function WeatherApp({ initialPlace, recent, remember }) {
               onOpenMap={openMap}
             />
           )}
-          {tab === 'about' && <AboutSection />}
+          {tab === 'about' && <AboutSection onNavigate={navigate} />}
+          {tab === 'data' && <DataSection place={place} units={units} />}
           {tab === 'past' && <PastSection place={place} units={units} weather={weather} colors={timeColors} theme={theme} region={region} />}
           </Suspense>
         </main>
@@ -237,8 +239,12 @@ function WeatherApp({ initialPlace, recent, remember }) {
         <footer className="credits">
           Weather data by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), alerts from the{' '}
           <a href="https://www.weather.gov/">National Weather Service</a>, and more from NOAA, USGS, NASA and others.{' '}
+          <button type="button" className="link-button" onClick={() => navigate('data')}>
+            Every source and its terms
+          </button>{' '}
+          ·{' '}
           <button type="button" className="link-button" onClick={() => navigate('about')}>
-            Every source, privacy and accessibility
+            Privacy and accessibility
           </button>
         </footer>
       </div>

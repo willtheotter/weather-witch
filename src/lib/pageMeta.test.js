@@ -7,6 +7,7 @@ const current = { temperature_2m: 53.6, weather_code: 2, is_day: 1 };
 describe('pageMeta', () => {
   it('titles each page with its plain label, then the place', () => {
     expect(pageMeta({ place: denver, tab: 'now', current, tempUnit: '°F' }).title).toBe('Now · Denver, Colorado — Weather Witch');
+    expect(pageMeta({ place: denver, tab: 'data' }).title).toBe('APIs & Data — Weather Witch');
     expect(pageMeta({ place: denver, tab: 'forecast', tempUnit: '°C' }).title).toBe('Future · Denver, Colorado — Weather Witch');
     expect(pageMeta({ place: denver, tab: 'hazards', tempUnit: '°F' }).title).toBe('Disasters · Denver, Colorado — Weather Witch');
     expect(pageMeta({ place: denver, tab: 'earth', tempUnit: '°F' }).title).toBe('Environment · Denver, Colorado — Weather Witch');

@@ -1,0 +1,279 @@
+/* APIs & Data page. */
+.data-page > section + section {
+  margin-top: 2.5rem;
+}
+
+.data-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.data-stats li {
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--mist);
+  font-size: 0.9rem;
+}
+
+.data-stats strong {
+  color: var(--moonlight);
+}
+
+/* Diagram: wide side by side, or a tall trunk-and-branches version on phones. */
+.data-flow {
+  margin: 1rem 0;
+}
+
+.data-flow-scroll {
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--night);
+}
+
+.df-tall {
+  display: none;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+@media (max-width: 640px) {
+  .df-wide {
+    display: none;
+  }
+
+  .df-tall {
+    display: block;
+  }
+}
+
+.df {
+  width: 100%;
+  height: auto;
+  font-family: var(--body);
+}
+
+.df-box {
+  fill: var(--surface);
+  stroke-width: 1.5;
+}
+
+.df-title {
+  fill: var(--moonlight);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.df-line {
+  fill: var(--mist);
+  font-size: 12.5px;
+}
+
+.df-label {
+  fill: var(--mist);
+  font-size: 12px;
+  text-anchor: middle;
+}
+
+.df-arrow {
+  stroke: var(--mist);
+  stroke-width: 1.5;
+}
+
+.df-dashed {
+  stroke-dasharray: 5 4;
+}
+
+.df-head {
+  fill: var(--mist);
+}
+
+.data-flow-steps li + li,
+.data-lessons li + li {
+  margin-top: 0.6rem;
+}
+
+.data-check {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  margin-bottom: 1rem;
+}
+
+.data-check p {
+  margin: 0;
+  max-width: 70ch;
+}
+
+.data-check button {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--ember);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--moonlight);
+  font: inherit;
+  cursor: pointer;
+}
+
+.data-check button:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.data-check-result:empty {
+  display: none;
+}
+
+.data-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.data-jump a {
+  display: inline-block;
+  padding: 0.6rem 0;
+}
+
+.api-group h3 {
+  margin-top: 1.75rem;
+}
+
+.api-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.api-cards > li {
+  display: flex;
+}
+
+.api-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.api-card p {
+  margin: 0;
+}
+
+.api-card h4 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.api-org {
+  color: var(--mist);
+  font-size: 0.88rem;
+}
+
+.api-status {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-top: 0.35rem !important;
+  font-size: 0.9rem;
+}
+
+.api-status strong {
+  font-weight: 600;
+}
+
+/* Shape as well as color: filled (working), half (older), cross-ring (failing), ring (unknown), dashed (no check). */
+.api-dot {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  translate: 0 0.08rem;
+  box-sizing: border-box;
+}
+
+.api-status-ok .api-dot {
+  background: #4fb477;
+}
+
+.api-status-stale .api-dot {
+  border: 2px solid var(--amber);
+  background: linear-gradient(90deg, var(--amber) 50%, transparent 50%);
+}
+
+.api-status-down .api-dot {
+  border-radius: 2px;
+  background: var(--danger);
+}
+
+.api-status-unknown .api-dot {
+  border: 2px solid var(--mist);
+}
+
+.api-status-none .api-dot {
+  border: 2px dashed var(--mist);
+}
+
+.api-facts {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.api-facts > div {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: 0.75rem;
+}
+
+.api-facts dt {
+  color: var(--mist);
+}
+
+.api-facts dd {
+  margin: 0;
+}
+
+.api-terms {
+  margin-top: auto !important;
+  padding-top: 0.4rem;
+  color: var(--mist);
+  font-size: 0.85rem;
+}
+
+.data-lessons {
+  padding-left: 1.25rem;
+}
+
+.data-lessons h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+.data-lessons p {
+  margin: 0;
+  max-width: 70ch;
+}
+
+@media (max-width: 520px) {
+  .api-facts > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

@@ -1,11 +1,12 @@
-import { SOURCE_GROUPS } from '../data/sources.js';
+import { API_SOURCES } from '../data/apiSources';
 import FeedbackForm from '../components/FeedbackForm.jsx';
 
 /**
  * About & Sources: what Weather Witch is, what it keeps, how it's built to
- * be accessible, and every data source it uses.
+ * be accessible, and credit to every data source (the details are on the
+ * APIs & Data page).
  */
-export default function AboutSection() {
+export default function AboutSection({ onNavigate }) {
   return (
     <div className="about">
       <section aria-labelledby="about-what">
@@ -66,24 +67,22 @@ export default function AboutSection() {
           Weather Witch depends on these organizations and their open data. Forecasts are model output, not official
           warnings: for decisions that matter, follow your local weather service and emergency officials.
         </p>
-        {SOURCE_GROUPS.map((g) => (
-          <section key={g.title} className="source-group" aria-label={g.title}>
-            <h3>{g.title}</h3>
-            <dl className="source-credits">
-              {g.sources.map((s) => (
-                <div key={s.name}>
-                  <dt>
-                    <a href={s.url} target="_blank" rel="noreferrer">
-                      {s.name}
-                    </a>
-                    {s.license && <span className="source-license"> ({s.license})</span>}
-                  </dt>
-                  <dd>{s.use}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
+        <p>
+          {API_SOURCES.map((src, k) => (
+            <span key={src.id}>
+              {k > 0 && (k === API_SOURCES.length - 1 ? ' and ' : ', ')}
+              <a href={src.homepage} target="_blank" rel="noreferrer">
+                {src.name}
+              </a>
+            </span>
+          ))}
+          .
+        </p>
+        <p>
+          <button type="button" className="link-button" onClick={() => onNavigate?.('data')}>
+            See every API, its limits and terms, and how the data flows
+          </button>
+        </p>
       </section>
     </div>
   );

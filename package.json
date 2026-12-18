@@ -11,7 +11,8 @@
     "deploy": "vite build && npx wrangler@4.153.0 deploy --config wrangler.site.toml",
     "lint": "eslint .",
     "size": "node scripts/bundle-size.mjs --max=101",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "portfolio": "node scripts/export-portfolio.mjs"
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",
