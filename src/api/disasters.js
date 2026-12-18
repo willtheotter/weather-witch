@@ -18,7 +18,10 @@ export function getDisasterHistory(place) {
 }
 
 /** NASA EONET events within about radiusKm since 2000, open and closed. */
-export async function getEonetHistory(place, radiusKm = 600) {
+/** How far around a place the NASA event history looks. */
+export const EONET_HISTORY_KM = 600;
+
+export async function getEonetHistory(place, radiusKm = EONET_HISTORY_KM) {
   const dLat = radiusKm / 111;
   const dLon = radiusKm / (111 * Math.max(0.2, Math.cos((place.latitude * Math.PI) / 180)));
   const bbox = [place.longitude - dLon, place.latitude + dLat, place.longitude + dLon, place.latitude - dLat].map((v) => v.toFixed(2)).join(',');
