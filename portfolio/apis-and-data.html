@@ -195,7 +195,7 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 <div><dt>License</dt><dd>Free API with attribution</dd></div>
 <div><dt>Credit</dt><dd>Weather data by RainViewer</dd></div>
 </dl>
-<p class="note">RainViewer dropped its future frames in 2026, which is why US radar moved to NEXRAD and HRRR from the Iowa Mesonet.</p>
+<p class="note">RainViewer dropped its future frames in 2026, which is why US radar moved to NEXRAD and HRRR from the Iowa Mesonet. Each loop frame is its own set of tiles, so the map loads frames within a budget of 80 tile requests a minute and holds playback until the next frame fits. A full loop on a large screen fills in over a minute or two, then plays freely.</p>
 <p class="terms"><a href="https://www.rainviewer.com/api.html">Terms and limits<span class="sr"> for RainViewer</span></a> · checked December 17, 2026</p>
 </article></li></ul></section>
 <section aria-labelledby="g-hazards"><h3 id="g-hazards">Hazards</h3><ul class="cards"><li><article class="card" aria-labelledby="api-nws">

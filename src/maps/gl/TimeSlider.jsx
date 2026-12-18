@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from './GLMap.jsx';
 
 const clock = (sec) => new Date(sec * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -24,8 +24,9 @@ export function describeFrame(frame, now = Date.now() / 1000, nowText = 'latest 
  *   index, onIndex(i), playing, onPlaying(bool)
  *   what:   the layer name, for screen readers ("Radar")
  *   nowText: how the current frame reads ("latest radar", "now")
+ *   waiting: playback is holding for the next frame to load
  */
-export default function TimeSlider({ frames, index, onIndex, playing, onPlaying, what, nowText }) {
+export default function TimeSlider({ frames, index, onIndex, playing, onPlaying, what, nowText, waiting = false }) {
   // Screen readers hear the time when it settles, not every frame of playback.
   const [said, setSaid] = useState('');
   const text = describeFrame(frames?.[index], undefined, nowText);
@@ -68,7 +69,10 @@ export default function TimeSlider({ frames, index, onIndex, playing, onPlaying,
           </div>
         )}
       </div>
-      <output className={frames[index]?.kind === 'forecast' ? 'is-forecast' : ''}>{text}</output>
+      <output className={frames[index]?.kind === 'forecast' ? 'is-forecast' : ''}>
+        {text}
+        {playing && waiting ? ' · loading more radar…' : ''}
+      </output>
       <p className="visually-hidden" aria-live="polite">
         {said}
       </p>
@@ -76,16 +80,33 @@ export default function TimeSlider({ frames, index, onIndex, playing, onPlaying,
   );
 }
 
-/** Steps through frames while playing (slower when the reader prefers less motion). */
-export function usePlayback(length, { startAt = 0, speed = 600 } = {}) {
+/**
+ * Steps through frames while playing (slower when the reader prefers less
+ * motion). With `ready(i)`, playback holds on a frame until the next one is
+ * ready (RainViewer radar waits for its request budget).
+ */
+export function usePlayback(length, { startAt = 0, speed = 600, ready } = {}) {
   const [index, setIndex] = useState(startAt);
   const [playing, setPlaying] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
+  const indexRef = useRef(index);
+  indexRef.current = index;
   useEffect(() => setIndex(startAt), [length, startAt]);
   useEffect(() => {
-    if (!playing || length < 2) return undefined;
+    if (!playing || length < 2) {
+      setWaiting(false);
+      return undefined;
+    }
     const ms = prefersReducedMotion() ? speed * 2.5 : speed;
-    const id = setInterval(() => setIndex((i) => (i + 1) % length), ms);
+    const id = setInterval(() => {
+      const next = (indexRef.current + 1) % length;
+      const go = !readyRef.current || readyRef.current(next);
+      setWaiting(!go);
+      if (go) setIndex(next);
+    }, ms);
     return () => clearInterval(id);
   }, [playing, length, speed]);
-  return { index: Math.min(index, Math.max(length - 1, 0)), setIndex, playing, setPlaying };
+  return { index: Math.min(index, Math.max(length - 1, 0)), setIndex, playing, setPlaying, waiting };
 }

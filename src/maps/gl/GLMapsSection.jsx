@@ -9,7 +9,7 @@ import { setPalette } from '../../lib/colorScales.js';
 import GLMap, { MapPanel, prefersReducedMotion } from './GLMap.jsx';
 import GLLayer from './GLLayers.jsx';
 import PlaceDot from './PlaceDot.jsx';
-import { useRadarFrames } from './RadarLayer.jsx';
+import { radarFrameReady, useRadarFrames } from './RadarLayer.jsx';
 import TimeSlider, { usePlayback } from './TimeSlider.jsx';
 import { gridFrames, useGridData } from './GridOverlay.jsx';
 import { NightShade, SavedPlaces, satelliteFor } from './Overlays.jsx';
@@ -121,7 +121,9 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const radar = useRadarFrames(view, usesRain);
   const frames = useMemo(() => radar.frames ?? [], [radar.frames]);
   const nowFrame = Math.max(frames.findIndex((f) => f.kind === 'now'), 0);
-  const radarPlay = usePlayback(frames.length, { startAt: nowFrame });
+  // RainViewer frames load within a request budget: playback waits for each.
+  const radarReady = useCallback((i) => frames[0]?.source !== 'rainviewer' || radarFrameReady(frames[i]?.url), [frames]);
+  const radarPlay = usePlayback(frames.length, { startAt: nowFrame, ready: radarReady });
   const drought = useAsync(() => (usesDrought ? getDroughtMap() : Promise.resolve(null)), [usesDrought]);
   const perimeters = useAsync(() => (usesFires ? getFirePerimeters() : Promise.resolve(null)), [usesFires]);
 
@@ -456,6 +458,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
                   onPlaying={play.setPlaying}
                   what={layerLabel(layer)}
                   nowText={layer === 'rain' ? 'latest radar' : 'now'}
+                  waiting={play.waiting}
                 />
               </MapPanel>
             )}

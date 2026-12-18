@@ -209,7 +209,7 @@ export const API_SOURCES: ApiSource[] = [
     cache: '5 minutes',
     providers: ['rainviewer'],
     checked: CHECKED,
-    note: 'RainViewer dropped its future frames in 2026, which is why US radar moved to NEXRAD and HRRR from the Iowa Mesonet.',
+    note: 'RainViewer dropped its future frames in 2026, which is why US radar moved to NEXRAD and HRRR from the Iowa Mesonet. Each loop frame is its own set of tiles, so the map loads frames within a budget of 80 tile requests a minute and holds playback until the next frame fits. A full loop on a large screen fills in over a minute or two, then plays freely.',
   },
 
   // ---------- hazards ----------
