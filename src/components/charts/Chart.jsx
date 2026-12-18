@@ -242,7 +242,8 @@ function options(latest, model, width, height, setHover) {
       bands.push({ series: [k + 1, lowIdx], fill: withAlpha(s.color, s.opacity ?? 0.25) });
     } else {
       const paths = s.smooth ? uPlot.paths.spline() : s.step ? uPlot.paths.stepped({ align: 1 }) : undefined;
-      const line = { ...base, ...(paths ? { paths } : {}), points: { show: false } };
+      // A line through a single row draws nothing, so one row shows as a dot.
+      const line = { ...base, ...(paths ? { paths } : {}), points: n === 1 ? { show: true, size: 9, fill: s.color, stroke: s.color } : { show: false } };
       if (s.type === 'area') {
         line.fill = withAlpha(s.color, s.opacity ?? 0.25);
         line.fillTo = (u) => (typeof s.base === 'number' ? s.base : u.scales[scale].min);
