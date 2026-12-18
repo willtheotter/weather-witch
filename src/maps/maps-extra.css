@@ -1020,6 +1020,10 @@ button.rank-row:focus-visible {
   opacity: 0.85;
 }
 
+/* Info popups sit over the control stack (750), under the phone sheet (900). */
+.maplibregl-popup.front-popup {
+  z-index: 760;
+}
 .front-popup .maplibregl-popup-content {
   padding: 0.7rem 2.9rem 0.75rem 0.85rem;
   border-radius: 0.7rem;
@@ -1028,6 +1032,9 @@ button.rank-row:focus-visible {
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
   font-size: 0.88rem;
   line-height: 1.4;
+}
+.front-popup-slid .maplibregl-popup-tip {
+  display: none;
 }
 .front-popup .maplibregl-popup-tip {
   border-top-color: var(--surface);
@@ -1125,4 +1132,18 @@ button.rank-row:focus-visible {
   .maps-gl .glmap .map-overlay-bottom {
     right: calc(0.6rem + 44px + 0.5rem);
   }
+}
+/* Storm report key: a dot with its letter, as on the map. */
+.key-dot {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  border: 1px solid #0b0a18;
+  color: #0b0a18;
+  font-size: 0.6rem;
+  font-weight: 800;
+  line-height: 1;
 }

@@ -18,6 +18,8 @@ export type ProviderId =
   | 'spc-outlooks'
   | 'spc-fire'
   | 'wpc-ero'
+  | 'nws-obs'
+  | 'nws-lsr'
   | 'iem-radar'
   | 'iem-hrrr'
   | 'iem-satellite'

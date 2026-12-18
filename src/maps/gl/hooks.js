@@ -75,6 +75,23 @@ export function useSourceLayers(id, source, layers, below = 'weather') {
  * map doesn't also treat the click as one on open ground.
  *   onClick(feature, event), cursor: show a pointer on hover
  */
+// Points before lines before areas: a storm report on a front, or a front
+// across an outlook area, opens the one the reader most likely aimed at.
+const SHAPE_RANK = { Point: 0, MultiPoint: 0, LineString: 1, MultiLineString: 1, Polygon: 2, MultiPolygon: 2 };
+
+/** Which clickable layer gets a click at this point: the most specific shape, then the topmost. */
+export function clickOwner(map, point) {
+  const layers = [...clickableLayers(map)].filter((id) => map.getLayer(id));
+  if (!layers.length) return null;
+  const hits = map.queryRenderedFeatures(point, { layers });
+  let best = null;
+  for (const f of hits) {
+    const rank = SHAPE_RANK[f.geometry?.type] ?? 3;
+    if (!best || rank < best.rank) best = { rank, id: f.layer.id };
+  }
+  return best?.id ?? null;
+}
+
 export function useLayerClick(layerId, onClick, { cursor = true } = {}) {
   const { map, styleKey } = useGLMap();
   const handler = useRef(onClick);
@@ -83,7 +100,7 @@ export function useLayerClick(layerId, onClick, { cursor = true } = {}) {
     if (!map || !onClick) return undefined;
     const click = (e) => {
       const f = e.features?.[0];
-      if (!f) return;
+      if (!f || clickOwner(map, e.point) !== layerId) return;
       handler.current?.(f, e);
     };
     const enter = () => cursor && (map.getCanvas().style.cursor = 'pointer');

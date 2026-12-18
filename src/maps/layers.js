@@ -22,6 +22,7 @@ export const LAYER_GROUPS = [
     label: 'Temperature',
     layers: [
       { id: 'temperature', label: 'Temperature' },
+      { id: 'stations', label: 'Stations' },
       { id: 'ocean', label: 'Ocean' },
     ],
   },
@@ -30,6 +31,7 @@ export const LAYER_GROUPS = [
     label: 'Hazards',
     layers: [
       { id: 'alerts', label: 'Alerts' },
+      { id: 'reports', label: 'Storm reports' },
       { id: 'fires', label: 'Fires' },
       { id: 'fireDanger', label: 'Fire danger' },
       { id: 'quakes', label: 'Earthquakes' },

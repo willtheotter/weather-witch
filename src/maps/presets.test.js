@@ -15,15 +15,15 @@ describe('map presets', () => {
 
   it('stays on while all its layers are, even with others added', () => {
     const storm = presetById('storm');
-    expect(presetIsOn(storm, ['rain', 'alerts', 'fronts', 'severe'])).toBe(true);
-    expect(presetIsOn(storm, ['rain', 'wind', 'alerts', 'fronts', 'severe'])).toBe(true);
+    expect(presetIsOn(storm, ['rain', 'alerts', 'reports', 'fronts', 'severe'])).toBe(true);
+    expect(presetIsOn(storm, ['rain', 'wind', 'alerts', 'reports', 'fronts', 'severe'])).toBe(true);
     expect(presetIsOn(storm, ['rain', 'fronts'])).toBe(false);
     expect(presetIsOn(null, ['rain'])).toBe(false);
     expect(presetById('nope')).toBe(null);
   });
 
   it('says what it turned on', () => {
-    expect(presetSaid(presetById('storm'))).toBe('Storm preset: Rain, Fronts, Alerts and Severe storms.');
-    expect(presetSaid(presetById('temperature'))).toBe('Temperature preset: Temperature.');
+    expect(presetSaid(presetById('storm'))).toBe('Storm preset: Rain, Fronts, Alerts, Storm reports and Severe storms.');
+    expect(presetSaid(presetById('temperature'))).toBe('Temperature preset: Temperature and Stations.');
   });
 });

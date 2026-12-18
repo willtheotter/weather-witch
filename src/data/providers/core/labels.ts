@@ -21,6 +21,8 @@ export const PROVIDER_LABEL: Record<ProviderId, string> = {
   'spc-outlooks': 'the severe storm outlook',
   'spc-fire': 'the fire weather outlook',
   'wpc-ero': 'the flash flood outlook',
+  'nws-obs': 'weather station observations',
+  'nws-lsr': 'storm reports',
   'iem-radar': 'radar',
   'iem-hrrr': 'future radar',
   'iem-satellite': 'satellite clouds',

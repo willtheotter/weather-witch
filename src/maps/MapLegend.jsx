@@ -4,6 +4,7 @@ import { RADAR_LEGEND } from './gl/RadarLayer.jsx';
 import { layerLabel } from './layers.js';
 import { CENTER_TYPES, FRONT_TYPES } from './frontTypes.js';
 import { isOutlookLayer, outlookRows } from './outlookStyles.js';
+import { REPORT_KINDS } from './obsStyles.js';
 import { DROUGHT_LEVELS } from '../api/drought.js';
 import { SNOW_LEVELS, SNOW_OFF_SEASON, STORAGE_LEVELS } from '../api/water.js';
 import { AQI_LEVELS } from '../api/air.js';
@@ -51,6 +52,8 @@ function rowsFor(layer, { units, imperial, oceanVar, statuses, palette }) {
       return QUAKE_AGES.map((a) => ({ color: a.color, label: a.label, round: true }));
     case 'alerts':
       return (statuses.alerts?.types ?? []).slice(0, 6).map((t) => ({ color: t.color, label: t.type }));
+    case 'reports':
+      return Object.values(REPORT_KINDS).map((k) => ({ letter: k.letter, color: k.color, label: k.label, dot: true }));
     case 'fronts':
       return [
         ...Object.entries(FRONT_TYPES).map(([type, t]) => ({ front: type, label: t.label })),
@@ -99,6 +102,10 @@ function LayerKey({ layer, rows, startOpen }) {
               <li key={r.label}>
                 {r.front ? (
                   <FrontSwatch type={r.front} />
+                ) : r.dot ? (
+                  <span className="key-dot" style={{ background: r.color }} aria-hidden="true">
+                    {r.letter}
+                  </span>
                 ) : r.letter ? (
                   <span className="key-letter" style={{ color: r.color }} aria-hidden="true">
                     {r.letter}

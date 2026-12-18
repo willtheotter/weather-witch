@@ -16,6 +16,7 @@ import { cToUser, metersToUserSnow, msToUser } from '../lib/units.js';
 import { round } from '../utils/format.js';
 import { CENTER_TYPES, FRONTS_LESSON, FRONT_TYPES, stepLabel } from './frontTypes.js';
 import { FrontSwatch } from './MapLegend.jsx';
+import { REPORT_KINDS, ago } from './obsStyles.js';
 import { OUTLOOK_LAYERS, outlookDayLabel, outlookPeriod, outlookRows } from './outlookStyles.js';
 
 const NEEDS_BACKEND = 'needs the Weather Witch backend (see the README).';
@@ -305,6 +306,45 @@ function OutlookPanel({ id, status, day }) {
   );
 }
 
+function ReportsPanel({ status }) {
+  const reports = status?.reports ?? [];
+  const counts = Object.keys(REPORT_KINDS).map((k) => [k, reports.filter((r) => r.kind === k).length]).filter(([, n]) => n);
+  const latest = reports[0];
+  return (
+    <>
+      <ul className="legend">
+        {counts.map(([k, n]) => (
+          <li key={k}>
+            <span className="key-dot" style={{ background: REPORT_KINDS[k].color }} aria-hidden="true">
+              {REPORT_KINDS[k].letter}
+            </span>
+            {REPORT_KINDS[k].label} ({n})
+          </li>
+        ))}
+      </ul>
+      <p className="aside">
+        {status?.loading && !reports.length && 'Loading storm reports… '}
+        {status?.error && !reports.length && `Storm reports are unavailable: ${friendlyError(status.error)}. `}
+        {!status?.loading && !status?.error && !reports.length && 'No storm reports in the last 24 hours. '}
+        {latest && `${reports.length} reports in the last 24 hours; the latest ${ago(latest.time)}. `}
+        What spotters, emergency managers and NWS offices measured or saw: tornadoes, hail, wind, flooding, snow and ice. Preliminary, and US only. Tap a dot for the details.
+      </p>
+    </>
+  );
+}
+
+function StationsPanel({ status }) {
+  return (
+    <p className="aside">
+      {status?.needsZoom && 'Zoom in to see weather stations. '}
+      {status?.loading && 'Loading stations in view… '}
+      {status?.error && `Station observations are unavailable: ${friendlyError(status.error)}. `}
+      {status?.count > 0 && `${status.count} stations in view. `}
+      The latest reading at airports, buoys and ships (from the NWS and NDBC), colored by temperature. Dots ringed in light blue are buoys or ships, showing sea temperature when they don’t report the air. Zoom in for more stations; tap one for wind, pressure and waves.
+    </p>
+  );
+}
+
 function AlertsPanel({ status }) {
   const types = status?.types ?? [];
   return (
@@ -420,6 +460,10 @@ export default function LayerPanel(props) {
     case 'fireOutlook':
     case 'floodOutlook':
       return <OutlookPanel id={layer} status={st[layer]} day={props.steps?.[layer]} />;
+    case 'reports':
+      return <ReportsPanel status={st.reports} />;
+    case 'stations':
+      return <StationsPanel status={st.stations} />;
     case 'fronts':
       return <FrontsPanel status={st.fronts} step={props.frontStep} onLearn={props.onLearn} />;
     case 'temperature':

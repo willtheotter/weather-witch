@@ -24,12 +24,12 @@ describe('map link', () => {
 
   it('opens a preset from ?preset= alone, with its layers and focus', () => {
     at('?tab=maps&preset=storm');
-    expect(readMapLink()).toEqual({ preset: 'storm', layers: ['rain', 'fronts', 'alerts', 'severe'], layer: 'rain' });
+    expect(readMapLink()).toEqual({ preset: 'storm', layers: ['rain', 'fronts', 'alerts', 'reports', 'severe'], layer: 'rain' });
   });
 
   it('applies a preset alongside a view, but an explicit layer list wins', () => {
     at('?map=rain~dark~40~-95~4&preset=storm');
-    expect(readMapLink()).toMatchObject({ layer: 'rain', preset: 'storm', layers: ['rain', 'fronts', 'alerts', 'severe'] });
+    expect(readMapLink()).toMatchObject({ layer: 'rain', preset: 'storm', layers: ['rain', 'fronts', 'alerts', 'reports', 'severe'] });
     at('?map=rain~dark~40~-95~4&preset=storm&layers=rain,wind,fronts,alerts');
     expect(readMapLink().layers).toEqual(['rain', 'wind', 'fronts', 'alerts']);
   });

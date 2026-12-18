@@ -14,6 +14,7 @@ import TimeSlider, { describeFrame, usePlayback } from './TimeSlider.jsx';
 import { gridFrames, useGridData } from './GridOverlay.jsx';
 import { frontFrames, useFrontSteps } from './FrontsLayer.jsx';
 import { useOutlookDays } from './OutlookLayer.jsx';
+import { useStormReports } from './ObservationLayers.jsx';
 import { outlookFrames } from '../outlookStyles.js';
 import { NightShade, SavedPlaces, satelliteFor } from './Overlays.jsx';
 import { ProbeMark, SelectionHalo } from './Marks.jsx';
@@ -206,6 +207,10 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const severe = useOutlookDays('severe', layers.includes('severe'));
   const fireOutlook = useOutlookDays('fireOutlook', layers.includes('fireOutlook'));
   const floodOutlook = useOutlookDays('floodOutlook', layers.includes('floodOutlook'));
+  const reports = useStormReports(layers.includes('reports'));
+  useEffect(() => {
+    if (layers.includes('reports')) statusFor('reports')({ loading: reports.loading, error: reports.error, reports: reports.steps });
+  }, [layers, reports, statusFor]);
   const stepData = useMemo(() => ({ fronts, severe, fireOutlook, floodOutlook }), [fronts, severe, fireOutlook, floodOutlook]);
   const stepFrames = useMemo(
     () => ({
@@ -298,6 +303,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
     selectedId: selection?.item?.id ?? null,
     fronts: steps.fronts,
     steps,
+    reports: reports.steps,
     onLearn,
   };
   // The compare side shows the latest frame and reports nothing.
