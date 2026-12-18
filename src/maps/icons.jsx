@@ -50,3 +50,30 @@ export const CheckIcon = () => (
     <path d="m5 12 5 5 9-10" />
   </Svg>
 );
+export const PlusIcon = () => (
+  <Svg>
+    <path d="M12 5v14M5 12h14" />
+  </Svg>
+);
+export const MinusIcon = () => (
+  <Svg>
+    <path d="M5 12h14" />
+  </Svg>
+);
+export const LocateIcon = () => (
+  <Svg>
+    <path d="m3 11 18-8-8 18-2-8Z" />
+  </Svg>
+);
+export const CloseIcon = () => (
+  <Svg>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Svg>
+);
+/** A compass needle: the red-free north half is filled so it reads without color. */
+export const CompassIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path d="M12 3 15.5 12h-7Z" fill="currentColor" />
+    <path d="M12 21 8.5 12h7Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+  </svg>
+);

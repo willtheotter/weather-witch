@@ -23,7 +23,8 @@ import { readMapLink, writeMapLink } from '../useMapLink.js';
 import { useFullscreen } from '../useFullscreen.js';
 import { BASEMAPS, basemapById } from '../basemaps.js';
 import { ALL_LAYERS, COMPARE_CHOICES, LAYER_GROUPS, NONE, isLayer, layerLabel } from '../layers.js';
-import { CheckIcon, CompareIcon, CubeIcon, ExpandIcon, LinkIcon, OrbitIcon, RecenterIcon, ShrinkIcon } from '../icons.jsx';
+import { CheckIcon, CompareIcon, LinkIcon, OrbitIcon, RecenterIcon } from '../icons.jsx';
+import MapControls from './MapControls.jsx';
 
 const LayerChart = lazy(() => import('../LayerChart.jsx'));
 const PointInspector = lazy(() => import('../PointInspector.jsx'));
@@ -93,6 +94,9 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const [selection, setSelection] = useState(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  // One polite live region for the map's controls and layer changes.
+  const [said, setSaid] = useState('');
+  const say = useCallback((text) => setSaid(text), []);
   const shellRef = useRef(null);
   const stageRef = useRef(null);
   const fs = useFullscreen(stageRef);
@@ -301,6 +305,9 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
       <h2 id="maps-title" className="visually-hidden">
         Weather maps around {place.name}
       </h2>
+      <p className="visually-hidden" aria-live="polite">
+        {said}
+      </p>
       <div className="layer-picker">
         {LAYER_GROUPS.map((g) => (
           <div key={g.id} className="layer-group">
@@ -379,9 +386,6 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
           <button type="button" className="tool-button" aria-pressed={compare.on} onClick={() => setCompare((c) => ({ ...c, on: !c.on }))}>
             <CompareIcon /> Compare
           </button>
-          <button type="button" className="tool-button" aria-pressed={threeD} onClick={() => setThreeD((v) => !v)}>
-            <CubeIcon /> 3D terrain
-          </button>
           {threeD && !prefersReducedMotion() && (
             <button type="button" className="tool-button" aria-pressed={orbit} onClick={() => setOrbit((v) => !v)}>
               <OrbitIcon /> {orbit ? 'Stop orbit' : 'Orbit'}
@@ -389,9 +393,6 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
           )}
           <button type="button" className="tool-button" onClick={recenter} disabled={!map}>
             <RecenterIcon /> Recenter
-          </button>
-          <button ref={fs.buttonRef} type="button" className="tool-button" onClick={toggleFullscreen} aria-pressed={fullscreen}>
-            {fullscreen ? <ShrinkIcon /> : <ExpandIcon />} {fullscreen ? 'Exit full screen' : 'Full screen'}
           </button>
           <button type="button" className="tool-button" onClick={copyLink}>
             {copied ? <CheckIcon /> : <LinkIcon />} {copied ? 'Link copied' : 'Copy link'}
@@ -418,11 +419,6 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
         style={{ '--stage-bg': colors.surface }}
         {...(fs.mode === 'overlay' ? { role: 'dialog', 'aria-modal': true, 'aria-label': `Full-screen map around ${place.name}` } : {})}
       >
-        {fullscreen && (
-          <button ref={fs.closeRef} type="button" className="fullscreen-close" onClick={fs.exit} aria-label="Exit full screen">
-            <span aria-hidden="true">✕</span>
-          </button>
-        )}
         <div className="map-frame">
           <GLMap
             key={placeKey}
@@ -471,6 +467,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
           {compareLayer && (
             <SwipeHandle ratio={compare.ratio} onRatio={(ratio) => setCompare((c) => ({ ...c, ratio }))} leftLabel={layerLabel(layer)} rightLabel={layerLabel(compareLayer)} />
           )}
+          <MapControls map={map} threeD={threeD} onThreeD={setThreeD} fullscreen={fs} onLocate={pick} onSay={say} />
           <MapLegend layer={layer} units={units} imperial={imperial} oceanVar={oceanVar} statuses={statuses} palette={palette} />
         </div>
 

@@ -44,15 +44,14 @@ export function writeFullscreenParam(on) {
 
 /**
  * targetRef: the element to show full screen.
- * Returns { mode: 'off' | 'native' | 'overlay', active, toggle, enter, exit, buttonRef, closeRef }.
- * Put buttonRef on the button that toggles it, so focus returns there on exit,
- * and closeRef on the ✕ inside the stage, which takes focus on the way in.
+ * Returns { mode: 'off' | 'native' | 'overlay', active, toggle, enter, exit, buttonRef }.
+ * Put buttonRef on the button that toggles it (inside the target, so it stays
+ * reachable in full screen): focus is kept there on the way in and out.
  */
 export function useFullscreen(targetRef) {
   // A shared link with &fs=1 opens as the overlay: the API needs a click.
   const [mode, setMode] = useState(() => (typeof window !== 'undefined' && readFullscreenParam() ? 'overlay' : 'off'));
   const buttonRef = useRef(null);
-  const closeRef = useRef(null);
   const active = mode !== 'off';
   const wasActive = useRef(active);
 
@@ -109,14 +108,14 @@ export function useFullscreen(targetRef) {
   // Keep &fs=1 in the URL, and hand focus back to the button on the way out.
   useEffect(() => {
     writeFullscreenParam(active);
-    // Focus moves into the full-screen stage (the page behind is out of reach) and back out after.
-    if (!wasActive.current && active) requestAnimationFrame(() => closeRef.current?.focus({ preventScroll: true }));
-    if (wasActive.current && !active) buttonRef.current?.focus({ preventScroll: true });
+    // The button lives on the map, so it keeps focus on the way in and gets it back on the way out
+    // (the browser may drop focus when an element enters or leaves full screen).
+    if (wasActive.current !== active) requestAnimationFrame(() => buttonRef.current?.focus({ preventScroll: true }));
     wasActive.current = active;
   }, [active]);
 
   // Leaving the page (another tab) while in native full screen.
   useEffect(() => () => fullscreenElement() && exitNative(), []);
 
-  return { mode, active, toggle, enter, exit, buttonRef, closeRef };
+  return { mode, active, toggle, enter, exit, buttonRef };
 }
