@@ -60,13 +60,6 @@
   background: radial-gradient(circle, var(--ring) 0 38%, transparent 40%);
 }
 
-/* Full screen: map fills whatever the toolbar and panel leave. */
-.maps.is-fullscreen {
-  display: flex;
-  flex-direction: column;
-  padding: 1rem;
-  overflow: auto;
-}
 
 @media (max-width: 560px) {
   .map-actions {
@@ -278,10 +271,6 @@
   .inspector-row {
     grid-template-columns: 1fr;
     gap: 0;
-  }
-
-  .maps.is-fullscreen .map-sheet {
-    max-height: 60%;
   }
 }
 
@@ -637,11 +626,6 @@
   top: 0.6rem;
   bottom: auto;
 }
-.maps-gl.is-fullscreen .glmap {
-  flex: 1 1 auto;
-  min-height: 60vh;
-  height: auto;
-}
 /* The compare side: a second map over the first, clipped to the right of the
    divider and following its camera. Panels on the main map stay above it. */
 .glmap-compare {
@@ -749,4 +733,72 @@ button.rank-row:focus-visible {
     grid-column: 1 / -1;
     grid-row: 2;
   }
+}
+
+/* ---------- Full screen: the map stage alone fills the screen ----------
+   The map needs a definite height here: MapLibre's container is height: 100%,
+   and a percentage of an auto height is 0, which MapLibre turns into a 300px
+   canvas. So the stage is a flex box and the frame takes the rest. */
+.map-stage.is-fullscreen {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  background: var(--stage-bg, var(--surface));
+}
+.map-stage.is-fullscreen::backdrop {
+  background: var(--stage-bg, #12101f);
+}
+/* Where the browser can't make an element full screen (iPhone), or refuses. */
+.map-stage.is-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  height: 100vh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overscroll-behavior: contain;
+}
+.map-stage.is-fullscreen .map-frame {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+.map-stage.is-fullscreen .glmap {
+  height: 100%;
+  border-radius: 0;
+}
+@media (min-width: 701px) {
+  .map-stage.is-fullscreen {
+    flex-direction: row;
+  }
+  .map-stage.is-fullscreen .map-sheet {
+    position: static;
+    flex: 0 0 min(380px, 34vw);
+    max-height: none;
+    overflow: auto;
+    padding: 3.5rem 1rem 1rem;
+  }
+}
+.fullscreen-close {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 0.6rem);
+  right: calc(env(safe-area-inset-right) + 0.6rem);
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--stage-bg, var(--surface)) 90%, transparent);
+  color: var(--moonlight);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.fullscreen-close:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
 }

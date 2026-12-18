@@ -84,4 +84,13 @@ describe('writeUrlState', () => {
     writeUrlState({ place: denver, tab: 'now', units: 'imperial' });
     expect(written).not.toContain('map=');
   });
+
+  it('keeps the rest of the map state, including full screen, on the Maps page only', () => {
+    window.location.search = '?tab=maps&map=rain~standard~1~2~6&fs=1&junk=1';
+    writeUrlState({ place: denver, tab: 'maps', units: 'imperial' });
+    expect(written).toContain('&fs=1');
+    expect(written).not.toContain('junk');
+    writeUrlState({ place: denver, tab: 'now', units: 'imperial' });
+    expect(written).not.toContain('fs=');
+  });
 });

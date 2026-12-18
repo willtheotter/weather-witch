@@ -118,9 +118,16 @@ export default function GLMap({ center, zoom = 6, minZoom = 1, maxZoom = 16, bas
       if (layers.length && m.queryRenderedFeatures(e.point, { layers }).length) return;
       callbacks.current.onClick?.({ lat: e.lngLat.lat, lon: e.lngLat.wrap().lng });
     });
+    // MapLibre watches its container's size; a phone turning sideways can
+    // settle after that, so measure again once the rotation is done.
+    const onRotate = () => setTimeout(() => m.resize(), 250);
+    window.addEventListener('orientationchange', onRotate);
     setMap(m);
     onMap?.(m);
-    return () => m.remove();
+    return () => {
+      window.removeEventListener('orientationchange', onRotate);
+      m.remove();
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Swap the style when the basemap, theme or relief changes. The map was

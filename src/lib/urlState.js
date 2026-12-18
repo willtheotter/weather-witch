@@ -1,6 +1,8 @@
 // Shareable links: place, tab and units live in the query string.
 
 const UNITS = ['imperial', 'metric'];
+/** Query parameters the Maps page owns. */
+export const MAP_KEYS = ['map', 'preset', 'layers', 'pt', 't', 'fs'];
 
 export function readUrlState(search = window.location.search) {
   const p = new URLSearchParams(search);
@@ -40,8 +42,10 @@ export function writeUrlState({ place, tab, units, keep }) {
   p.set('lon', place.longitude.toFixed(4));
   p.set('tab', tab);
   p.set('units', units);
-  // The map view (layer, style, center, zoom) belongs to the Maps page; keep it there.
-  const map = new URLSearchParams(window.location.search).get('map');
-  if (map && tab === 'maps') p.set('map', map);
+  // The map's state (view, preset, layers, point, time, full screen) belongs to the Maps page; keep it there.
+  if (tab === 'maps') {
+    const old = new URLSearchParams(window.location.search);
+    for (const k of MAP_KEYS) if (old.get(k)) p.set(k, old.get(k));
+  }
   window.history.replaceState(null, '', `${window.location.pathname}?${p}`);
 }

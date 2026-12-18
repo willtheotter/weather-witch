@@ -20,6 +20,7 @@ import { SwipeHandle } from '../SwipeHandle.jsx';
 import { useShortcuts } from '../useShortcuts.js';
 import { useMapSetting } from '../useMapSetting.js';
 import { readMapLink, writeMapLink } from '../useMapLink.js';
+import { useFullscreen } from '../useFullscreen.js';
 import { BASEMAPS, basemapById } from '../basemaps.js';
 import { ALL_LAYERS, COMPARE_CHOICES, LAYER_GROUPS, NONE, isLayer, layerLabel } from '../layers.js';
 import { CheckIcon, CompareIcon, CubeIcon, ExpandIcon, LinkIcon, OrbitIcon, RecenterIcon, ShrinkIcon } from '../icons.jsx';
@@ -90,10 +91,12 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const [view, setView] = useState(null);
   const [probe, setProbe] = useState(null);
   const [selection, setSelection] = useState(null);
-  const [fullscreen, setFullscreen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const shellRef = useRef(null);
+  const stageRef = useRef(null);
+  const fs = useFullscreen(stageRef);
+  const fullscreen = fs.active;
 
   // Status reports from layers, keyed by layer. Setters are stable per key.
   const [statuses, setStatuses] = useState({});
@@ -175,22 +178,8 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const quiet = useMemo(() => () => undefined, []);
   const compareCtx = { ...ctx, frame: nowFrame, hour: Math.max(gridFrames(compareGrid.data?.times).findIndex((f) => f.kind === 'now'), 0), grid: { kind: compareKind, grid: compareGrid.grid, data: compareGrid.data }, status: () => quiet, onSelect: undefined, selectedId: null, opacity: compareLayer === 'satellite' ? 1 : opacity };
 
-  // ----- full screen -----
-  const canFullscreen = typeof document !== 'undefined' && document.fullscreenEnabled;
-  useEffect(() => {
-    const onChange = () => setFullscreen(document.fullscreenElement === shellRef.current);
-    document.addEventListener('fullscreenchange', onChange);
-    return () => document.removeEventListener('fullscreenchange', onChange);
-  }, []);
-  useEffect(() => {
-    if (!map) return undefined;
-    const id = requestAnimationFrame(() => map.resize());
-    return () => cancelAnimationFrame(id);
-  }, [map, fullscreen, sheetOpen]);
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else shellRef.current?.requestFullscreen?.();
-  };
+  // ----- full screen: the map stage only (see useFullscreen); MapLibre follows its size itself -----
+  const toggleFullscreen = fs.toggle;
 
   // ----- shareable link -----
   useEffect(() => {
@@ -264,13 +253,14 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
       setShowHelp(false);
     },
     r: recenter,
-    f: () => canFullscreen && toggleFullscreen(),
+    f: toggleFullscreen,
     '?': () => setShowHelp((v) => !v),
   };
   ALL_LAYERS.slice(0, 10).forEach((l, i) => {
     keys[String((i + 1) % 10)] = () => setLayer(l.id);
   });
   useShortcuts(keys, true, () => {
+    if (fullscreen) return true;
     const r = shellRef.current?.getBoundingClientRect();
     return Boolean(r) && r.top < window.innerHeight * 0.6 && r.bottom > window.innerHeight * 0.4;
   });
@@ -303,8 +293,8 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   return (
     <section
       ref={shellRef}
-      className={`maps maps-gl${fullscreen ? ' is-fullscreen' : ''}`}
-      style={{ '--ww-ember': colors.ember, '--ww-surface': colors.surface, ...(fullscreen ? { background: colors.surface } : {}) }}
+      className="maps maps-gl"
+      style={{ '--ww-ember': colors.ember, '--ww-surface': colors.surface }}
       aria-labelledby="maps-title"
       data-layer={layer}
     >
@@ -400,11 +390,9 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
           <button type="button" className="tool-button" onClick={recenter} disabled={!map}>
             <RecenterIcon /> Recenter
           </button>
-          {canFullscreen && (
-            <button type="button" className="tool-button" onClick={toggleFullscreen} aria-pressed={fullscreen}>
-              {fullscreen ? <ShrinkIcon /> : <ExpandIcon />} {fullscreen ? 'Exit full screen' : 'Full screen'}
-            </button>
-          )}
+          <button ref={fs.buttonRef} type="button" className="tool-button" onClick={toggleFullscreen} aria-pressed={fullscreen}>
+            {fullscreen ? <ShrinkIcon /> : <ExpandIcon />} {fullscreen ? 'Exit full screen' : 'Full screen'}
+          </button>
           <button type="button" className="tool-button" onClick={copyLink}>
             {copied ? <CheckIcon /> : <LinkIcon />} {copied ? 'Link copied' : 'Copy link'}
           </button>
@@ -424,7 +412,17 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
         </dl>
       )}
 
-      <div className="map-stage">
+      <div
+        ref={stageRef}
+        className={`map-stage${fullscreen ? ' is-fullscreen' : ''}${fs.mode === 'overlay' ? ' is-overlay' : ''}`}
+        style={{ '--stage-bg': colors.surface }}
+        {...(fs.mode === 'overlay' ? { role: 'dialog', 'aria-modal': true, 'aria-label': `Full-screen map around ${place.name}` } : {})}
+      >
+        {fullscreen && (
+          <button ref={fs.closeRef} type="button" className="fullscreen-close" onClick={fs.exit} aria-label="Exit full screen">
+            <span aria-hidden="true">✕</span>
+          </button>
+        )}
         <div className="map-frame">
           <GLMap
             key={placeKey}
