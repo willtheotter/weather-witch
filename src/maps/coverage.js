@@ -37,11 +37,10 @@ export function covers(id, lat, lon) {
   return !c || c.area.some((b) => inBox(lat, lon, b));
 }
 
-/** Layers that are on but have no data at the view's center: [{ id, where, instead }]. */
+/** Layers that are on but have no data at the map's center ({ lat, lon }, as GLMap's onView gives): [{ id, where, instead }]. */
 export function uncovered(layers, view) {
-  if (!view) return [];
-  const lat = (view.south + view.north) / 2;
-  let lon = (view.west + view.east) / 2;
-  lon = ((((lon + 180) % 360) + 360) % 360) - 180;
+  if (!Number.isFinite(view?.lat) || !Number.isFinite(view?.lon)) return [];
+  const lat = view.lat;
+  const lon = ((((view.lon + 180) % 360) + 360) % 360) - 180;
   return layers.filter((id) => !covers(id, lat, lon)).map((id) => ({ id, where: COVERAGE[id].where, instead: COVERAGE[id].instead ?? null }));
 }

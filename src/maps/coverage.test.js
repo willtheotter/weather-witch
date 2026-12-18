@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { covers, uncovered } from './coverage.js';
 
-const around = (lat, lon) => ({ south: lat - 2, north: lat + 2, west: lon - 3, east: lon + 3 });
+// The shape GLMap's onView gives.
+const around = (lat, lon) => ({ lat, lon, zoom: 6, bounds: { south: lat - 2, north: lat + 2, west: lon - 3, east: lon + 3 } });
 
 describe('layer coverage', () => {
   it('knows the US, Alaska, Hawaii and Puerto Rico', () => {
@@ -25,14 +26,16 @@ describe('layer coverage', () => {
       { id: 'fronts', where: 'North America', instead: 'wind' },
       { id: 'alerts', where: 'the US', instead: null },
     ]);
-    expect(uncovered(['severe'], around(41.26, -95.93))).toEqual([]);
+    expect(uncovered(['severe', 'fronts', 'alerts', 'stations', 'tides'], around(41.26, -95.93))).toEqual([]);
+    expect(uncovered(['alerts', 'fireOutlook'], around(40, -110))).toEqual([]);
     expect(uncovered(['severe'], null)).toEqual([]);
   });
 
   it('copes with a view across the date line', () => {
-    // Centered at 185°E, which is 175°W: the Aleutians, in Alaska.
-    expect(uncovered(['stations'], { south: 50, north: 56, west: 170, east: 200 })).toEqual([]);
+    // MapLibre's center can run past 180 after panning: 185°E is 175°W, the Aleutians, in Alaska.
+    expect(uncovered(['stations'], around(53, 185))).toEqual([]);
     // Kamchatka, just across.
-    expect(uncovered(['stations'], { south: 50, north: 60, west: 150, east: 170 })).toEqual([{ id: 'stations', where: 'the US', instead: 'temperature' }]);
+    expect(uncovered(['stations'], around(55, 160))).toEqual([{ id: 'stations', where: 'the US', instead: 'temperature' }]);
+    expect(uncovered(['stations'], { bounds: {} })).toEqual([]);
   });
 });
