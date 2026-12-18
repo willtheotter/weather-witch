@@ -8,7 +8,7 @@ export const PRESETS = [
   { id: 'storm', label: 'Storm', layers: ['rain', 'alerts', 'reports', 'fronts', 'severe'], focus: 'rain', about: 'Radar, watches and warnings, the last day’s storm reports, fronts, and the severe storm outlook.' },
   { id: 'wind', label: 'Wind & Fronts', layers: ['wind', 'fronts'], focus: 'wind', about: 'Wind flow with fronts, highs and lows.' },
   { id: 'fire', label: 'Fire & Air', layers: ['fires', 'smoke', 'air', 'alerts', 'fireOutlook'], focus: 'fires', about: 'Fires and hotspots, smoke, air monitors, the fire weather outlook, and alerts such as red flag warnings.' },
-  { id: 'water', label: 'Water', layers: ['rain', 'water', 'floodOutlook'], focus: 'water', about: 'Radar, the flash flood outlook, and river gauges, flooding and reservoirs.' },
+  { id: 'water', label: 'Water', layers: ['rain', 'water', 'floodOutlook', 'tides'], focus: 'water', about: 'Radar, the flash flood outlook, river gauges, flooding and reservoirs, and coastal tides.' },
   { id: 'temperature', label: 'Temperature', layers: ['temperature', 'stations'], focus: 'temperature', about: 'The temperature forecast, with what each weather station measured last.' },
 ];
 

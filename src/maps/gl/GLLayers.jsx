@@ -12,6 +12,7 @@ import { CityTemps, CloudsLayer } from './Overlays.jsx';
 import FrontsLayer from './FrontsLayer.jsx';
 import OutlookLayer from './OutlookLayer.jsx';
 import { ReportsLayer, StationsLayer } from './ObservationLayers.jsx';
+import TidesLayer from './TidesLayer.jsx';
 import { basemapById } from '../basemaps.js';
 import { useSourceLayers } from './hooks.js';
 import { hasBackend } from '../../api/backend.js';
@@ -58,6 +59,8 @@ export default function GLLayer({ id, ctx }) {
     case 'fireOutlook':
     case 'floodOutlook':
       return ctx.steps?.[id] ? <OutlookLayer id={id} day={ctx.steps[id]} opacity={ctx.opacity} /> : null;
+    case 'tides':
+      return <TidesLayer view={ctx.view} units={ctx.units} onStatus={s('tides')} />;
     case 'stations':
       return <StationsLayer view={ctx.view} units={ctx.units} onStatus={s('stations')} />;
     case 'reports':

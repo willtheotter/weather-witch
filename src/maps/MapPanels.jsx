@@ -333,6 +333,19 @@ function ReportsPanel({ status }) {
   );
 }
 
+function TidesPanel({ status }) {
+  return (
+    <p className="aside">
+      {status?.needsZoom && 'Zoom in to a coast to see tide stations. '}
+      {status?.loading && 'Loading tide stations… '}
+      {status?.error && `Tide stations are unavailable: ${friendlyError(status.error)}. `}
+      {status?.count > 0 && `${status.count} tide stations in view. `}
+      {status?.count === 0 && !status?.needsZoom && !status?.loading && 'No tide stations in view. '}
+      NOAA’s tide stations along US coasts and islands. Larger dots have their own predictions; smaller ones are predicted from a nearby station. Tap one for the next high and low tides. US only.
+    </p>
+  );
+}
+
 function StationsPanel({ status }) {
   return (
     <p className="aside">
@@ -462,6 +475,8 @@ export default function LayerPanel(props) {
       return <OutlookPanel id={layer} status={st[layer]} day={props.steps?.[layer]} />;
     case 'reports':
       return <ReportsPanel status={st.reports} />;
+    case 'tides':
+      return <TidesPanel status={st.tides} />;
     case 'stations':
       return <StationsPanel status={st.stations} />;
     case 'fronts':

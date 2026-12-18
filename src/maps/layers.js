@@ -53,6 +53,7 @@ export const LAYER_GROUPS = [
       { id: 'smoke', label: 'Smoke' },
       { id: 'air', label: 'Air monitors' },
       { id: 'water', label: 'Water' },
+      { id: 'tides', label: 'Tides' },
       { id: 'snowpack', label: 'Snowpack' },
       { id: 'drought', label: 'Drought' },
     ],

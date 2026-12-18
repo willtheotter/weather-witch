@@ -52,6 +52,11 @@ function rowsFor(layer, { units, imperial, oceanVar, statuses, palette }) {
       return QUAKE_AGES.map((a) => ({ color: a.color, label: a.label, round: true }));
     case 'alerts':
       return (statuses.alerts?.types ?? []).slice(0, 6).map((t) => ({ color: t.color, label: t.type }));
+    case 'tides':
+      return [
+        { color: '#2fc6c0', label: 'Tide station', round: true },
+        { color: '#2fc6c0', label: 'Predicted from a nearby station', round: true, small: true },
+      ];
     case 'reports':
       return Object.values(REPORT_KINDS).map((k) => ({ letter: k.letter, color: k.color, label: k.label, dot: true }));
     case 'fronts':
@@ -113,7 +118,7 @@ function LayerKey({ layer, rows, startOpen }) {
                 ) : (
                   <span
                     className={r.ring ? 'key-ring' : 'key-swatch'}
-                    style={r.ring ? { '--ring': r.color } : { background: r.color, borderRadius: r.round ? '50%' : undefined }}
+                    style={r.ring ? { '--ring': r.color } : { background: r.color, borderRadius: r.round ? '50%' : undefined, transform: r.small ? 'scale(0.65)' : undefined }}
                   />
                 )}
                 {r.label}
