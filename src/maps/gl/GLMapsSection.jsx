@@ -23,6 +23,7 @@ import { readMapLink, writeMapLink } from '../useMapLink.js';
 import { useFullscreen } from '../useFullscreen.js';
 import { BASEMAPS, basemapById } from '../basemaps.js';
 import { ALL_LAYERS, COMPARE_CHOICES, LAYER_GROUPS, NONE, isLayer, layerLabel } from '../layers.js';
+import { GRID_LAYERS, focusOf, onlyLayer, timeDriver, toggleLayer } from '../layerSet.js';
 import { CheckIcon, CompareIcon, LinkIcon, OrbitIcon, RecenterIcon } from '../icons.jsx';
 import MapControls from './MapControls.jsx';
 
@@ -30,8 +31,6 @@ const LayerChart = lazy(() => import('../LayerChart.jsx'));
 const PointInspector = lazy(() => import('../PointInspector.jsx'));
 const MapDetails = lazy(() => import('../MapDetails.jsx'));
 
-// Forecast grids, by layer (the ocean layer's grid depends on its variable).
-const GRID_LAYERS = new Set(['temperature', 'smoke', 'snow', 'fireDanger', 'ocean']);
 // Layers drawn as pictures, which the opacity slider fades.
 const FADES = new Set(['rain', 'wind', 'clouds', ...GRID_LAYERS]);
 // Layers whose markers open a details card, for the hint.
@@ -43,8 +42,8 @@ const CLICKABLE = {
   snowpack: 'a snow site',
 };
 const SHORTCUTS = [
-  ['1–9, 0', 'Switch layers in the order shown'],
-  ['[ and ]', 'Previous and next layer'],
+  ['1–9, 0', 'Turn layers on or off, in the order shown'],
+  ['[ and ]', 'Show only the previous or next layer'],
   [', and .', 'Step through time'],
   ['Space', 'Play or pause'],
   ['Arrows, + and −', 'Pan and zoom (with the map focused)'],
@@ -73,7 +72,10 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const [firstPlaceKey] = useState(placeKey);
   const linkView = link && Number.isFinite(link.lat) && placeKey === firstPlaceKey ? link : null;
 
-  const [layer, setLayer] = useState(() => (link && isLayer(link.layer) ? link.layer : 'rain'));
+  // Every layer that's on, and the one picked last, which the details, chart and keys follow.
+  const [layers, setLayers] = useState(() => link?.layers ?? (link && isLayer(link.layer) ? onlyLayer(link.layer) : ['rain']));
+  const [picked, setPicked] = useState(() => (link && isLayer(link.layer) ? link.layer : null));
+  const layer = focusOf(layers, picked);
   const [basemap, setBasemap] = useMapSetting('ww.map.basemap', 'standard', link && BASEMAPS.some((b) => b.id === link.style) ? link.style : undefined);
   const [relief, setRelief] = useMapSetting('ww.map.relief', false);
   const [night, setNight] = useMapSetting('ww.map.night', true);
@@ -97,6 +99,24 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   // One polite live region for the map's controls and layer changes.
   const [said, setSaid] = useState('');
   const say = useCallback((text) => setSaid(text), []);
+  const toggle = useCallback(
+    (id) => {
+      const next = toggleLayer(layers, id);
+      setLayers(next.layers);
+      if (next.layers.includes(id)) setPicked(id);
+      say(next.said);
+    },
+    [layers, say]
+  );
+  /** Just this layer, as the number keys, [ and ] and the phone sheet's swipe do. */
+  const setLayer = useCallback(
+    (id) => {
+      setLayers(onlyLayer(id));
+      setPicked(id);
+      say(id === NONE.id ? 'All layers off.' : `Showing ${layerLabel(id)} only.`);
+    },
+    [say]
+  );
   const shellRef = useRef(null);
   const stageRef = useRef(null);
   const fs = useFullscreen(stageRef);
@@ -113,10 +133,11 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   }, []);
 
   const style = basemapById(basemap);
-  const compareLayer = compare.on && compare.layer !== layer ? compare.layer : null;
-  const usesRain = layer === 'rain' || compareLayer === 'rain';
-  const usesDrought = layer === 'drought' || compareLayer === 'drought';
-  const usesFires = layer === 'fires' || compareLayer === 'fires';
+  const compareLayer = compare.on && !layers.includes(compare.layer) ? compare.layer : null;
+  const uses = (id) => layers.includes(id) || compareLayer === id;
+  const usesRain = uses('rain');
+  const usesDrought = uses('drought');
+  const usesFires = uses('fires');
 
   useEffect(() => {
     setProbe(null);
@@ -134,7 +155,8 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const drought = useAsync(() => (usesDrought ? getDroughtMap() : Promise.resolve(null)), [usesDrought]);
   const perimeters = useAsync(() => (usesFires ? getFirePerimeters() : Promise.resolve(null)), [usesFires]);
 
-  const gridKind = GRID_LAYERS.has(layer) ? (layer === 'ocean' ? oceanVar : layer) : null;
+  const gridLayer = layers.find((l) => GRID_LAYERS.has(l)) ?? null;
+  const gridKind = gridLayer ? (gridLayer === 'ocean' ? oceanVar : gridLayer) : null;
   const grid = useGridData(gridKind, view, Boolean(gridKind));
   const compareKind = compareLayer && GRID_LAYERS.has(compareLayer) ? (compareLayer === 'ocean' ? oceanVar : compareLayer) : null;
   const compareGrid = useGridData(compareKind, view, Boolean(compareKind));
@@ -142,8 +164,8 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const hourPlay = usePlayback(hours.length, { startAt: Math.max(hours.findIndex((f) => f.kind === 'now'), 0) });
   // The panels and chart read each grid layer's state by layer id.
   useEffect(() => {
-    if (gridKind) statusFor(layer)({ loading: grid.loading, error: grid.error, times: grid.data?.times ?? [], grid: grid.data ? { times: grid.data.times } : null });
-  }, [gridKind, layer, grid, statusFor]);
+    if (gridKind) statusFor(gridLayer)({ loading: grid.loading, error: grid.error, times: grid.data?.times ?? [], grid: grid.data ? { times: grid.data.times } : null });
+  }, [gridKind, gridLayer, grid, statusFor]);
 
   const select = useCallback((value) => {
     if (!value?.item) return;
@@ -157,15 +179,22 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
     setSheetOpen(true);
   }, []);
 
-  const timeFrames = layer === 'rain' ? frames : hours;
-  const play = layer === 'rain' ? radarPlay : hourPlay;
+  // One time slider: it shows the driving layer's frames, and the other
+  // animated layer (radar or a forecast grid) follows to its nearest frame.
+  const driver = timeDriver(layers, layer);
+  const timeFrames = driver === 'rain' ? frames : driver ? hours : [];
+  const play = driver === 'rain' ? radarPlay : hourPlay;
+  const sliderTime = timeFrames[play.index]?.time;
+  const follow = (list, own) => (sliderTime === undefined || !list.length ? own : Math.max(nearestIndex(list.map((f) => f.time), sliderTime), 0));
+  const frameIndex = driver === 'rain' ? radarPlay.index : follow(frames, radarPlay.index);
+  const hourIndex = driver === 'rain' ? follow(hours, hourPlay.index) : hourPlay.index;
   const ctx = {
     view,
     radar,
-    frame: radarPlay.index,
+    frame: frameIndex,
     grid: { kind: gridKind, grid: grid.grid, data: grid.data },
-    hour: hourPlay.index,
-    hourTime: hours[hourPlay.index]?.time,
+    hour: hourIndex,
+    hourTime: hours[hourIndex]?.time,
     perimeters: perimeters.data,
     drought: drought.data,
     water,
@@ -187,11 +216,12 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
 
   // ----- shareable link -----
   useEffect(() => {
-    if (view) writeMapLink({ layer, style: style.id, lat: view.lat, lon: view.lon, zoom: view.zoom + LINK_ZOOM_OFFSET });
-  }, [layer, style.id, view]);
+    if (view) writeMapLink({ layer, layers, style: style.id, lat: view.lat, lon: view.lon, zoom: view.zoom + LINK_ZOOM_OFFSET });
+  }, [layer, layers, style.id, view]);
   const copyLink = async () => {
     const url = writeMapLink({
       layer,
+      layers,
       style: style.id,
       lat: view?.lat ?? place.latitude,
       lon: view?.lon ?? place.longitude,
@@ -261,7 +291,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
     '?': () => setShowHelp((v) => !v),
   };
   ALL_LAYERS.slice(0, 10).forEach((l, i) => {
-    keys[String((i + 1) % 10)] = () => setLayer(l.id);
+    keys[String((i + 1) % 10)] = () => (l.id === NONE.id ? setLayer(l.id) : toggle(l.id));
   });
   useShortcuts(keys, true, () => {
     if (fullscreen) return true;
@@ -292,7 +322,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
 
   const styleNote = style.usOnly && place.countryCode && place.countryCode !== 'US' ? 'USGS topo covers the United States only, so this area may be blank.' : style.note;
   const focus = probe ? { lat: probe.lat, lon: probe.lon } : { lat: place.latitude, lon: place.longitude };
-  const status = mapStatus(layer, { radar, wind: statuses.wind, grid, terrain: threeD });
+  const status = mapStatus(layer, { layers, radar, wind: statuses.wind, grid, terrain: threeD });
 
   return (
     <section
@@ -316,7 +346,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
             </span>
             <div className="segmented segmented-wrap" role="group" aria-labelledby={`layer-group-${g.id}`}>
               {g.layers.map((l) => (
-                <button key={l.id} type="button" aria-pressed={layer === l.id} onClick={() => setLayer(l.id)}>
+                <button key={l.id} type="button" aria-pressed={layers.includes(l.id)} onClick={() => toggle(l.id)}>
                   {l.label}
                 </button>
               ))}
@@ -328,7 +358,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
             &nbsp;
           </span>
           <div className="segmented">
-            <button type="button" aria-pressed={layer === NONE.id} onClick={() => setLayer(NONE.id)}>
+            <button type="button" aria-pressed={layers.length === 0} onClick={() => setLayer(NONE.id)}>
               {NONE.label}
             </button>
           </div>
@@ -436,7 +466,9 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
             label={`Map around ${place.name}`}
             status={status}
           >
-            <GLLayer id={layer} ctx={ctx} />
+            {layers.map((id) => (
+              <GLLayer key={id} id={id} ctx={ctx} />
+            ))}
             {night && <NightShade />}
             <SelectionHalo item={selection?.item} />
             <ProbeMark probe={probe} />
@@ -450,8 +482,8 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
                   onIndex={play.setIndex}
                   playing={play.playing}
                   onPlaying={play.setPlaying}
-                  what={layerLabel(layer)}
-                  nowText={layer === 'rain' ? 'latest radar' : 'now'}
+                  what={layerLabel(driver)}
+                  nowText={driver === 'rain' ? 'latest radar' : 'now'}
                   waiting={play.waiting}
                 />
               </MapPanel>
@@ -468,7 +500,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
             <SwipeHandle ratio={compare.ratio} onRatio={(ratio) => setCompare((c) => ({ ...c, ratio }))} leftLabel={layerLabel(layer)} rightLabel={layerLabel(compareLayer)} />
           )}
           <MapControls map={map} threeD={threeD} onThreeD={setThreeD} fullscreen={fs} onLocate={pick} onSay={say} />
-          <MapLegend layer={layer} units={units} imperial={imperial} oceanVar={oceanVar} statuses={statuses} palette={palette} />
+          <MapLegend layers={layers} units={units} imperial={imperial} oceanVar={oceanVar} statuses={statuses} palette={palette} />
         </div>
 
         <div className={`map-panel map-sheet${sheetOpen ? ' is-open' : ''}`} style={{ '--sheet-bg': colors.surface }}>
@@ -540,11 +572,13 @@ const whenText = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', hou
  * One sentence for screen readers: the layer on show and, where it has one,
  * the time its data is for. The frame time itself is the slider's to announce.
  */
-export function mapStatus(layer, { radar, wind, grid, terrain } = {}) {
+export function mapStatus(layer, { layers = [layer], radar, wind, grid, terrain } = {}) {
   const name = layerLabel(layer);
+  const others = layers.filter((l) => l !== layer).map(layerLabel);
   let detail = '';
   if (layer === 'rain') detail = radar?.error ? "Radar couldn't load." : radar?.frames ? 'Use the time slider to move through the loop.' : 'Loading radar.';
   if (GRID_LAYERS.has(layer)) detail = grid?.error ? `${name} couldn't load.` : grid?.data ? 'Use the time slider to move through the next 24 hours.' : `Loading ${name.toLowerCase()}.`;
   if (layer === 'wind') detail = wind?.error ? "Wind couldn't load." : wind?.valid ? `Wind for ${whenText(wind.valid)}.` : 'Loading wind.';
-  return `${name} layer.${detail ? ` ${detail}` : ''}${terrain ? ' 3D terrain on.' : ''}`;
+  const also = others.length ? ` Also on: ${others.join(', ')}.` : '';
+  return `${name} layer.${detail ? ` ${detail}` : ''}${also}${terrain ? ' 3D terrain on.' : ''}`;
 }

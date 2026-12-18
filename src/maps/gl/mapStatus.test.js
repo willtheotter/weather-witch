@@ -8,5 +8,6 @@ describe('map status for screen readers', () => {
     expect(mapStatus('wind', { wind: { error: new Error('x') } })).toBe("Wind layer. Wind couldn't load.");
     expect(mapStatus('wind', { wind: { valid: Date.UTC(2026, 11, 17, 18) } })).toMatch(/^Wind layer\. Wind for \w+ \d/);
     expect(mapStatus('drought', { terrain: true })).toBe('Drought layer. 3D terrain on.');
+    expect(mapStatus('drought', { layers: ['alerts', 'drought'] })).toBe('Drought layer. Also on: Alerts.');
   });
 });

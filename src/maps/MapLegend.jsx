@@ -58,11 +58,21 @@ function rowsFor(layer, { units, imperial, oceanVar, statuses, palette }) {
   }
 }
 
-/** A compact, collapsible key in the corner of the map. */
-export default function MapLegend({ layer, units, imperial, oceanVar, statuses, palette }) {
-  const [open, setOpen] = useState(true);
-  const rows = rowsFor(layer, { units, imperial, oceanVar, statuses, palette });
-  if (!rows?.length) return null;
+/** Compact, collapsible keys in the corner of the map, one per layer that has one. */
+export default function MapLegend({ layers, ...props }) {
+  const keyed = layers.filter((id) => rowsFor(id, props)?.length);
+  if (!keyed.length) return null;
+  return (
+    <div className="map-legends">
+      {keyed.map((id) => (
+        <LayerKey key={id} layer={id} rows={rowsFor(id, props)} startOpen={keyed.length < 3} />
+      ))}
+    </div>
+  );
+}
+
+function LayerKey({ layer, rows, startOpen }) {
+  const [open, setOpen] = useState(startOpen);
   return (
     <div className={`map-legend${open ? '' : ' is-closed'}`}>
       <button type="button" className="map-legend-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>

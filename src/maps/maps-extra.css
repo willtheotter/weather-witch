@@ -414,12 +414,22 @@
   }
 }
 
-/* ---------- Floating legend ---------- */
-.map-legend {
+/* ---------- Floating legends, one per layer, stacked in the top left ---------- */
+.map-legends {
   position: absolute;
   left: 0.6rem;
   bottom: 2.4rem;
   z-index: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  max-width: 15rem;
+  /* Leave room for the time slider below and the control stack to the right. */
+  max-height: calc(100% - 8rem);
+  overflow: auto;
+}
+.map-legend {
   max-width: 15rem;
   padding: 0.45rem 0.65rem 0.55rem;
   border-radius: 0.6rem;
@@ -473,7 +483,7 @@
 }
 
 @media (max-width: 700px) {
-  .map-legend {
+  .map-legends {
     display: none;
   }
 
@@ -622,7 +632,7 @@
 
 /* The Maps page on MapLibre. The time slider owns the bottom edge, so the
    legend moves to the top left. */
-.maps-gl .map-legend {
+.maps-gl .map-legends {
   top: 0.6rem;
   bottom: auto;
 }
