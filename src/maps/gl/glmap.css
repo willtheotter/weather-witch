@@ -53,8 +53,8 @@
 }
 .time-play {
   flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--ember);
   border-radius: 50%;
   background: var(--primary);
@@ -74,11 +74,14 @@
 .time-track input {
   width: 100%;
   accent-color: var(--ember);
-  /* Past in the theme's purple, forecast in a lighter, dashed-looking tone. */
-  background: linear-gradient(to right, var(--primary) var(--split), color-mix(in srgb, var(--ember) 35%, transparent) var(--split));
-  height: 6px;
+  /* Past in the theme's purple, forecast in a lighter, dashed-looking tone.
+     The track is drawn 6px tall in the middle of a 44px touch target. */
+  background: linear-gradient(to right, var(--primary) var(--split), color-mix(in srgb, var(--ember) 35%, transparent) var(--split)) center / 100% 6px no-repeat;
+  height: 44px;
+  margin: 0;
   border-radius: 3px;
   appearance: none;
+  cursor: pointer;
 }
 .time-track input::-webkit-slider-thumb {
   appearance: none;
@@ -98,7 +101,7 @@
 .time-legend {
   display: flex;
   justify-content: space-between;
-  margin-top: 0.2rem;
+  margin-top: -0.6rem;
   color: var(--mist);
   font-size: 0.75rem;
 }
