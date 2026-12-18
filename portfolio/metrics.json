@@ -1,0 +1,17 @@
+{
+  "measured": "2026-12-17",
+  "results": [
+    { "value": "100", "label": "Lighthouse accessibility score on all five main pages (mobile profile)" },
+    { "value": "96.6 kB", "label": "gzipped JavaScript and CSS for the first page, under a 101 kB budget" },
+    { "value": "102.6 → 21.2 kB", "label": "gzipped chart code after replacing Recharts with uPlot, with a table view for every chart" },
+    { "value": "395", "label": "automated tests, with a recorded-response test for every data adapter" },
+    { "value": "0", "label": "API keys in the browser: both keyed sources run through the Worker" }
+  ],
+  "stack": [
+    "React 18 and Vite 8, with self-hosted fonts",
+    "MapLibre GL with OpenFreeMap vector tiles",
+    "uPlot for charts, each with an accessible table",
+    "TypeScript adapters for every data source, with timeouts, retries, TTL caches and in-flight dedupe",
+    "Cloudflare Workers, Cache API and D1 for the proxy, budgets and archives"
+  ]
+}

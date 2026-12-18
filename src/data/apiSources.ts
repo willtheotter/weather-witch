@@ -78,7 +78,7 @@ export const API_SOURCES: ApiSource[] = [
     terms: 'https://open-meteo.com/en/terms',
     uses: 'The forecast, model comparisons and ensembles, the daily record since 1940, air quality and pollen, marine and river-flow forecasts, climate projections, place search and elevation.',
     pages: ['Now', 'Future', 'Past', 'Maps', 'Environment', 'Disasters'],
-    route: 'browser',
+    route: 'worker',
     key: 'none',
     limit: 'Under 10,000 calls a day, 5,000 an hour and 600 a minute, per IP, for non-commercial use.',
     perDay: 10000,
@@ -97,7 +97,7 @@ export const API_SOURCES: ApiSource[] = [
       'pollen',
     ],
     checked: CHECKED,
-    note: 'Limits are per IP, so calls from your browser count against your own allowance. The map grids and station records go through the Worker, which shares one IP, so it holds itself to 5,000 grid calls a day and keeps the rest for records.',
+    note: 'Every request goes through our Worker, which caches each answer in the Cloudflare data center that served it, so readers there asking about the same place share one call. The Worker counts what it spends against the free 10,000 a day and stops map grids at 5,000, so forecasts always have room. A paid key switches it to Open-Meteo’s commercial servers with no app change.',
   },
   {
     id: 'acis',

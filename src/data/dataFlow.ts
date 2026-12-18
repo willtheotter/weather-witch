@@ -39,12 +39,12 @@ function drawn(sources: ApiSource[], layout: 'wide' | 'tall'): string {
 ${HEAD}
 ${box(10, 10, 340, 64, 'Your browser', ['page cache · merged requests'], 'var(--ember)')}
 ${line(30, 74, 30, 516)}
-${box(60, 92, 290, 62, `Open APIs (${count('browser')})`, ['asked directly: Open-Meteo, USGS…'], 'var(--frost)')}
+${box(60, 92, 290, 62, `Open APIs (${count('browser')})`, ['asked directly: USGS, NASA, NOAA…'], 'var(--frost)')}
 ${arrow(30, 123, 56, 123)}
 ${box(60, 176, 290, 62, 'Our Worker', ['keys · User-Agent · budgets · cache'], 'var(--amber)')}
 ${arrow(30, 207, 56, 207)}
 ${line(84, 238, 84, 368)}
-${box(110, 256, 240, 62, `Keyed, server-side (${count('worker')})`, ['NWS, FIRMS, AirNow, ACIS…'], 'var(--frost)')}
+${box(110, 256, 240, 62, `Through the Worker (${count('worker')})`, ['Open-Meteo, NWS, FIRMS, AirNow…'], 'var(--frost)')}
 ${arrow(84, 287, 106, 287)}
 ${box(110, 338, 240, 58, 'Worker database', ['storm and hurricane archives'], 'var(--amber)')}
 ${arrow(84, 367, 106, 367)}
@@ -59,8 +59,8 @@ ${HEAD}
 ${box(16, 16, 170, 308, 'Your browser', ['Weather Witch', 'page cache per source', 'merges repeat requests', '“Couldn’t load …”', 'notices'], 'var(--ember)')}
 ${box(280, 112, 200, 92, 'Our Worker', ['api.weatherwitch.app', 'keys · User-Agent', 'edge cache · budgets'], 'var(--amber)')}
 ${box(280, 226, 200, 58, 'Worker database', ['storm and hurricane archives'], 'var(--amber)')}
-${box(560, 16, 184, 72, `Open APIs (${count('browser')})`, ['Open-Meteo, USGS, NASA…'], 'var(--frost)')}
-${box(560, 112, 184, 92, `Server-side (${count('worker')})`, ['keyed or reshaped:', 'NWS, FIRMS, AirNow,', 'ACIS, USGS water…'], 'var(--frost)')}
+${box(560, 16, 184, 72, `Open APIs (${count('browser')})`, ['USGS, NASA, NIFC, NOAA…'], 'var(--frost)')}
+${box(560, 112, 184, 92, `Server-side (${count('worker')})`, ['Open-Meteo, NWS, FIRMS,', 'AirNow, ACIS, USGS', 'water…'], 'var(--frost)')}
 ${box(560, 226, 184, 58, `Archives (${count('database')})`, ['loaded ahead from NOAA'], 'var(--frost)')}
 ${box(560, 296, 184, 40, `Map tiles (${count('tiles')})`, [], 'var(--frost)')}
 ${arrow(186, 52, 556, 52, 'direct, cached in the page')}

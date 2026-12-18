@@ -6,26 +6,35 @@
 
 Weather Witch is built entirely on free, public data: government science agencies, universities and a few open projects. Its APIs & Data page lists every outside API it reads, what each one is for, how often we ask, and the terms we use it under.
 
-Most requests go straight from your browser to the source. The ones that need a secret key, an identifying User-Agent or heavy reshaping go through a small Cloudflare Worker of ours, which also caches answers so many readers share one request.
+Some requests go straight from your browser to the source. The rest, including every forecast, go through a small Cloudflare Worker of ours: it holds the secret keys, sends the identifying User-Agent some services ask for, and caches answers so many readers share one request.
 
 - **25** sources from 23 organizations
-- **6** called straight from the browser, **12** through a Cloudflare Worker, **6** as map tiles, **1** preloaded into the Worker’s database
+- **5** called straight from the browser, **13** through a Cloudflare Worker, **6** as map tiles, **1** preloaded into the Worker’s database
 - **2** need keys, which live only in the Worker’s secrets
 
+## Results
+
+- **100** Lighthouse accessibility score on all five main pages (mobile profile)
+- **96.6 kB** gzipped JavaScript and CSS for the first page, under a 101 kB budget
+- **102.6 → 21.2 kB** gzipped chart code after replacing Recharts with uPlot, with a table view for every chart
+- **395** automated tests, with a recorded-response test for every data adapter
+- **0** API keys in the browser: both keyed sources run through the Worker
+
+*Measured December 17, 2026.*
 
 ## Stack
 
-- React 18 and Vite
-- MapLibre GL for maps
-- uPlot for charts
-- TypeScript adapters for every data source
-- Cloudflare Workers, Cache API and D1
+- React 18 and Vite 8, with self-hosted fonts
+- MapLibre GL with OpenFreeMap vector tiles
+- uPlot for charts, each with an accessible table
+- TypeScript adapters for every data source, with timeouts, retries, TTL caches and in-flight dedupe
+- Cloudflare Workers, Cache API and D1 for the proxy, budgets and archives
 
 ## How the data flows
 
-1. Your browser asks open APIs directly (Open-Meteo, USGS earthquakes, NASA EONET, NIFC fires, NOAA tides and river points). Each answer is cached in the page for a set time and identical requests in flight are merged.
-2. For anything that needs a key (NASA FIRMS, AirNow), a User-Agent (National Weather Service) or a lot of shaping (station records, water, wind), the browser asks our Worker at api.weatherwitch.app. Keys live only in the Worker’s secrets.
-3. The Worker caches each answer at the edge and keeps daily budgets for shared limits, such as Open-Meteo calls made from its one IP.
+1. Your browser asks open APIs directly when they allow it and caching them centrally wouldn’t help much (USGS earthquakes, NASA EONET, NIFC fires, NOAA tides and river points). Each answer is cached in the page for a set time, and identical requests in flight are merged.
+2. Everything else goes to our Worker at api.weatherwitch.app: forecasts (Open-Meteo), anything that needs a key (NASA FIRMS, AirNow) or a User-Agent (National Weather Service), and anything that needs a lot of shaping (station records, water, wind). Keys live only in the Worker’s secrets.
+3. The Worker caches each answer at the edge, so readers served by the same Cloudflare data center share one upstream call per place, and it keeps a daily budget against Open-Meteo’s free limit.
 4. Large archives (NOAA storm events since 1950, hurricane tracks) are loaded into the Worker’s database ahead of time, so looking them up costs no outside call.
 5. Map tiles (base maps, radar, terrain) are loaded by the map itself, straight from each tile server.
 
@@ -35,7 +44,7 @@ Every provider has one adapter with shared timeouts, retries, a cache lifetime s
 
 | Source | Used for | Route | Free limit | License |
 |---|---|---|---|---|
-| [Open-Meteo](https://open-meteo.com/) | The forecast, model comparisons and ensembles, the daily record since 1940, air quality and pollen, marine and river-flow forecasts, climate projections, place search and elevation. | From your browser | Under 10,000 calls a day, 5,000 an hour and 600 a minute, per IP, for non-commercial use. | CC BY 4.0 |
+| [Open-Meteo](https://open-meteo.com/) | The forecast, model comparisons and ensembles, the daily record since 1940, air quality and pollen, marine and river-flow forecasts, climate projections, place search and elevation. | Through our Worker | Under 10,000 calls a day, 5,000 an hour and 600 a minute, per IP, for non-commercial use. | CC BY 4.0 |
 | [Applied Climate Information System (ACIS)](https://www.rcc-acis.org/) | Weather-station records for this day in history and the climate normals, back to the 1800s where a station has them. | Through our Worker | No published limit that we could confirm. | US government data |
 | [National Weather Service API](https://www.weather.gov/) | Active watches, warnings and advisories for your place, and the alert areas on the map. | Through our Worker | Not public. Requests must carry a User-Agent that identifies the app and a contact. | Public domain (US government) |
 | [Climate Prediction Center outlooks](https://www.cpc.ncep.noaa.gov/) | Seasonal temperature and precipitation outlooks, and the El Niño index. | Through our Worker | No published limit that we could confirm. | Public domain (US government) |
@@ -73,13 +82,13 @@ The Drought Monitor’s county history switched its field names from D1 to d1. N
 
 The nearest long-record station to Denver had data for 1949–65 and from 2025, with a 60-year hole. The Worker now checks that a station’s record is at least 80% complete before using it, tries the next one if not, and remembers its choice for a week.
 
-### Free limits are per IP, so where you call from matters
+### A shared cache beats a per-reader allowance
 
-Open-Meteo allows 10,000 calls a day per IP. Calls from readers’ browsers each use their own allowance; calls from our Worker share one. So the Worker holds itself to a daily budget, split between map grids and station records, and everything else stays in the browser.
+Open-Meteo allows 10,000 calls a day per IP. Sending forecasts through our Worker puts every reader on one allowance, but the edge cache means a thousand readers in one city cost about one call per Cloudflare data center every ten minutes, not a thousand. The Worker meters what it spends in its database and stops the expensive map grids (one call per grid point) at half the day’s allowance, so single forecasts keep room.
 
 ### Some APIs need a server, but only a thin one
 
-FIRMS and AirNow need keys, and the Weather Service asks for a User-Agent that browsers won’t let a page set. A small Worker with keys in its secrets covers all three; it doesn’t try to proxy what the browser can reach itself.
+FIRMS and AirNow need keys, and the Weather Service asks for a User-Agent that browsers won’t let a page set. A small Worker with keys in its secrets covers all three. Sources it can’t improve on, like the earthquake feeds (static files on a CDN), stay in the browser.
 
 ### Free terms change, so plan for a second source
 
