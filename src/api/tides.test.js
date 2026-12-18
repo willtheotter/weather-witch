@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fixtureJSON, freshImport, stubFetch } from '../data/providers/__fixtures__/stub';
-import { nextTides } from './tides.js';
+import { nextTides, readCurve } from './tides.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -24,5 +24,9 @@ describe('tides', () => {
 
   it('copes with no tides ahead', () => {
     expect(nextTides([{ t: '2026-12-18 06:07', v: '5.6', type: 'H' }], Date.parse('2026-12-19T00:00:00Z'))).toMatchObject({ last: { high: true }, next: [] });
+  });
+
+  it('reads an hourly tide curve in GMT', () => {
+    expect(readCurve([{ t: '2026-12-18 06:00', v: '5.5' }, { t: 'bad', v: '1' }])).toEqual([{ t: Date.parse('2026-12-18T06:00:00Z'), height: 5.5 }]);
   });
 });

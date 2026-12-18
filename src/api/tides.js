@@ -42,10 +42,32 @@ export async function getNextTides(stationId, units, now = Date.now()) {
   return nextTides(data?.predictions ?? [], now);
 }
 
+/** "2026-12-18 06:07" in GMT to ms; NaN for anything else (Date.parse is too forgiving). */
+const gmt = (s) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(String(s ?? ''));
+  return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : Number.NaN;
+};
+
+/** Hourly predicted tide for the next 48 hours, as [{ t (ms), height }] in feet or meters. */
+export async function getTideCurve(stationId, units, now = Date.now()) {
+  const d = new Date(now);
+  const ymd = `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')} ${String(d.getUTCHours()).padStart(2, '0')}:00`;
+  const data = await noaaTides.get(
+    TIDE_DATA,
+    { product: 'predictions', application: 'WeatherWitch', begin_date: ymd, range: 48, datum: 'MLLW', station: stationId, time_zone: 'gmt', units: units === 'metric' ? 'metric' : 'english', interval: 'h', format: 'json' },
+    { ttl: 6 * 60 * 60 * 1000, retries: 1 }
+  );
+  return readCurve(data?.predictions ?? []);
+}
+
+/** CO-OPS predictions (GMT "YYYY-MM-DD HH:MM") to [{ t, height }]. */
+export const readCurve = (predictions) =>
+  predictions.map((p) => ({ t: gmt(p.t), height: Number(p.v) })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.height));
+
 /** From hi/lo predictions in GMT: the tides after `now`, and the last one before it. */
 export function nextTides(predictions, now = Date.now()) {
   const tides = predictions
-    .map((p) => ({ time: Date.parse(`${p.t.replace(' ', 'T')}:00Z`), height: Number(p.v), high: p.type === 'H' }))
+    .map((p) => ({ time: gmt(p.t), height: Number(p.v), high: p.type === 'H' }))
     .filter((t) => Number.isFinite(t.time) && Number.isFinite(t.height));
   const i = tides.findIndex((t) => t.time > now);
   if (i < 0) return { last: tides.at(-1) ?? null, next: [] };

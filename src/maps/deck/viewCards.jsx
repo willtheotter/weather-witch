@@ -95,7 +95,7 @@ export function ProfileChart({ focus, label, bounds, imperial, colors }) {
  * map) with a bar for its value. HTML rather than canvas, so it reads and
  * tabs like any list.
  */
-function Bars({ title, lead, summary, note, rows, unit, onSelect, kind, max }) {
+export function Bars({ title, lead, summary, note, rows, unit, onSelect, kind, max }) {
   if (!rows.length)
     return (
       <Frame title={title} cards={lead ? [lead] : undefined}>

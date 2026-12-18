@@ -377,10 +377,15 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   // ----- chart ↔ map time -----
   const mapTime = timeFrames[play.index] ? timeFrames[play.index].time * 1000 : null;
   // The tapped point and the slider's time go in the link too (not while playing).
-  const frameNow = timeFrames[play.index]?.kind === 'now';
+  // Only a time someone moved to: the frame the slider starts on ("now", or a stepped layer's first) isn't written.
+  const startFrame = Math.max(
+    timeFrames.findIndex((f) => f.kind === 'now'),
+    0
+  );
+  const movedTime = timeFrames.length > 1 && play.index !== startFrame;
   useEffect(() => {
-    if (!play.playing) writeMapMoment({ pt: probe, t: mapTime && !frameNow ? mapTime / 1000 : null });
-  }, [probe, mapTime, frameNow, play.playing]);
+    if (!play.playing) writeMapMoment({ pt: probe, t: mapTime && movedTime ? mapTime / 1000 : null });
+  }, [probe, mapTime, movedTime, play.playing]);
   // A shared link's time: go to its nearest frame once the frames arrive.
   const restoredTime = useRef(!link?.t);
   useEffect(() => {

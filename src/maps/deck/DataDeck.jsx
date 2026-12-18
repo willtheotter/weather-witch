@@ -2,10 +2,11 @@
 // that are on, in the panel's order, all for the same point (the place, or
 // wherever the map was tapped) and in step with the time slider. On phones
 // the cards sit in a row you swipe through.
-import { CardId } from './Card.jsx';
-import { deckCards } from './deckCards.js';
+import { CardId, Empty, Frame } from './Card.jsx';
+import { cardLayers, deckCards } from './deckCards.js';
+import { COVERAGE, uncovered } from '../coverage.js';
 import { CloudsCard, FireDangerCard, HumidityCard, PrecipCard, PressureCard, SnowCard, TemperatureCard, UvCard, WindCard } from './weatherCards.jsx';
-import { OceanChart, SmokeChart } from './seaAirCards.jsx';
+import { AqiCard, MarineCard, PollenCard, RiverCard } from './envCards.jsx';
 import { DroughtChart, MarkerChart, ProfileChart, QuakeChart, ReportsChart } from './viewCards.jsx';
 
 const CARDS = {
@@ -18,8 +19,10 @@ const CARDS = {
   uv: UvCard,
   snow: SnowCard,
   fireDanger: FireDangerCard,
-  aqi: SmokeChart,
-  marine: OceanChart,
+  aqi: AqiCard,
+  pollen: PollenCard,
+  marine: MarineCard,
+  river: RiverCard,
   drought: DroughtChart,
   profile: ProfileChart,
   quakes: QuakeChart,
@@ -31,8 +34,19 @@ const CARDS = {
   alerts: (p) => <MarkerChart {...p} layer="alerts" />,
 };
 
+// Cards whose own data is regional (the rest chart global forecasts, whatever layer brought them).
+const TITLES = { alerts: 'Alerts', reports: 'Storm reports', fires: 'Fires', reservoirs: 'Reservoirs', snowpack: 'Snowpack', drought: 'Drought' };
+
 export default function DataDeck({ layers, label, ...props }) {
   const ids = deckCards(layers).filter((id) => CARDS[id]);
+  // A card whose every layer has nothing at the map's center says so, rather than "nothing in view".
+  const b = props.bounds;
+  const away = new Set(b ? uncovered(layers, { lat: (b.south + b.north) / 2, lon: (b.west + b.east) / 2 }).map((u) => u.id) : []);
+  const offMap = (id) => {
+    if (!TITLES[id]) return null;
+    const from = cardLayers(id, layers);
+    return from.length > 0 && from.every((l) => away.has(l)) ? COVERAGE[from[0]].where : null;
+  };
   return (
     <section className="data-deck" aria-labelledby="data-deck-title">
       <div className="data-deck-head">
@@ -44,10 +58,17 @@ export default function DataDeck({ layers, label, ...props }) {
       <div className="deck-cards" role="list" tabIndex={0} aria-label={`${ids.length} charts; scroll sideways on small screens`}>
         {ids.map((id) => {
           const Card = CARDS[id];
+          const where = offMap(id);
           return (
             <div key={id} role="listitem" className="deck-slot">
               <CardId.Provider value={id}>
-                <Card label={label} {...props} />
+                {where ? (
+                  <Frame title={TITLES[id] ?? id}>
+                    <Empty>This covers {where} only, so there’s nothing to chart here.</Empty>
+                  </Frame>
+                ) : (
+                  <Card label={label} {...props} />
+                )}
               </CardId.Provider>
             </div>
           );

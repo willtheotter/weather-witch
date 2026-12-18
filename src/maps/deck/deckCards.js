@@ -63,3 +63,6 @@ export function deckCards(layers) {
   const ids = [...new Set(on.flatMap((id) => LAYER_CARDS[id] ?? []))];
   return ids.length || on.length ? ids : ['profile'];
 }
+
+/** The layers that are on and bring this card. */
+export const cardLayers = (id, layers) => layers.filter((l) => LAYER_CARDS[l]?.includes(id));
