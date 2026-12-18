@@ -264,23 +264,6 @@
   background: #ffffff;
 }
 
-/* Chart under the map. */
-.layer-chart {
-  margin-top: 1.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid rgba(127, 127, 127, 0.25);
-}
-
-.layer-chart h3 {
-  margin: 0 0 0.25rem;
-  font-size: 1.05rem;
-}
-
-.layer-chart-summary {
-  margin: 0 0 0.75rem;
-  max-width: 70ch;
-}
-
 /* Inline buttons that read like links (nearest reservoir in the inspector). */
 .link-button {
   padding: 0;
@@ -470,41 +453,6 @@
   white-space: pre-wrap;
 }
 
-/* ---------- Chart: stat cards ---------- */
-.stat-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  gap: 0.6rem;
-  margin: 0.5rem 0 0.75rem;
-}
-
-.stat-card {
-  padding: 0.6rem 0.8rem;
-  border-radius: 0.7rem;
-  background: color-mix(in srgb, currentColor 6%, transparent);
-}
-
-.stat-card dt {
-  font-size: 0.78rem;
-  opacity: 0.75;
-}
-
-.stat-card dd {
-  margin: 0.15rem 0 0;
-  display: grid;
-}
-
-.stat-card strong {
-  font-size: 1.45rem;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-
-.stat-card span {
-  font-size: 0.78rem;
-  opacity: 0.75;
-}
-
 /* ---------- Keyboard shortcut list ---------- */
 .shortcut-help {
   display: grid;
@@ -548,10 +496,6 @@
     display: block;
     font-size: 0.7rem;
     opacity: 0.6;
-  }
-
-  .stat-card strong {
-    font-size: 1.2rem;
   }
 }
 
@@ -1146,4 +1090,185 @@ button.rank-row:focus-visible {
   font-size: 0.6rem;
   font-weight: 800;
   line-height: 1;
+}
+
+/* ---------- Data Deck: chart cards under the map ---------- */
+.data-deck {
+  margin-top: 1.5rem;
+}
+.data-deck-head h2 {
+  margin: 0;
+  font-family: var(--display);
+}
+.data-deck-head .aside {
+  margin: 0.2rem 0 0.9rem;
+}
+.deck-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+}
+.deck-cards:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 4px;
+}
+.deck-slot {
+  display: flex;
+  min-width: 0;
+}
+.deck-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* Reserved, so cards don't jump as they load. */
+  min-height: 25rem;
+  padding: 0.9rem 1rem 0.75rem;
+  border: 1px solid var(--ink-rule);
+  border-radius: var(--radius-leaf);
+  background: var(--leaf);
+}
+.deck-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.deck-head h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.1rem;
+}
+.deck-value {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.deck-value strong {
+  font-family: var(--body);
+  font-size: 1.6rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.deck-value span {
+  font-size: 0.8rem;
+  color: var(--mist);
+}
+.deck-note {
+  margin: 0.4rem 0 0.5rem;
+  font-style: italic;
+  line-height: 1.4;
+}
+.deck-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.82rem;
+}
+.deck-stats div {
+  display: flex;
+  gap: 0.35rem;
+  align-items: baseline;
+}
+.deck-stats dt {
+  color: var(--mist);
+}
+.deck-stats dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.deck-stats dd span {
+  margin-left: 0.3rem;
+  font-weight: 400;
+  color: var(--mist);
+}
+.deck-body {
+  flex: 1;
+  min-width: 0;
+}
+.deck-skeleton {
+  border-radius: 0.4rem;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--moonlight) 6%, transparent), color-mix(in srgb, var(--moonlight) 12%, transparent), color-mix(in srgb, var(--moonlight) 6%, transparent));
+  background-size: 200% 100%;
+  animation: deck-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes deck-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck-skeleton {
+    animation: none;
+  }
+}
+.deck-empty {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--mist);
+}
+.deck-foot {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+}
+.deck-source {
+  margin: 0.5rem 0 0;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--ink-rule);
+  font-size: 0.75rem;
+  color: var(--mist);
+}
+
+.wind-arrows {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.3rem 0 0;
+  padding: 0 0 0 2.2rem;
+  list-style: none;
+}
+.wind-arrows li {
+  display: grid;
+  justify-items: center;
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+.wind-arrow {
+  display: inline-block;
+  font-size: 1rem;
+  color: #4fa7c9;
+}
+.wind-arrow-label {
+  display: grid;
+  justify-items: center;
+}
+.wind-arrow-label small {
+  color: var(--mist);
+  font-size: 0.65rem;
+}
+
+/* Phones: one card at a time, in a row you swipe through. */
+@media (max-width: 700px) {
+  .deck-cards {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    gap: 0.75rem;
+    padding-bottom: 0.5rem;
+    margin-inline: -0.25rem;
+    padding-inline: 0.25rem;
+  }
+  .deck-slot {
+    flex: 0 0 88%;
+    scroll-snap-align: start;
+  }
+  .wind-arrows li:nth-child(even) {
+    display: none;
+  }
 }

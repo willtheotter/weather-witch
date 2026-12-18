@@ -51,3 +51,20 @@ export function getEnsembleWind(place) {
     { ttl: 3 * HOUR, timeout: 45000 }
   );
 }
+
+/** Hourly temperature from every member for the next 3 days, in the user's units (for the Data Deck's range band). */
+export function getEnsembleHourly(lat, lon, unitSystem) {
+  return om.ensemble.get(
+    OM_URL.ensemble,
+    {
+      latitude: coord(lat),
+      longitude: coord(lon),
+      timezone: 'auto',
+      models: ENSEMBLE_MODEL.id,
+      forecast_days: 3,
+      hourly: ['temperature_2m'],
+      ...UNIT_SYSTEMS[unitSystem].params,
+    },
+    { ttl: 3 * HOUR, timeout: 30000 }
+  );
+}

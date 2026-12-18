@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readMapLink, writeMapLink } from './useMapLink.js';
+import { readMapLink, writeMapLink, writeMapMoment } from './useMapLink.js';
 
 // Just enough of window.location and history for the link helpers.
 function fakeWindow() {
@@ -49,5 +49,22 @@ describe('map link', () => {
     expect(params.get('preset')).toBe(null);
     expect(params.get('layers')).toBe(null);
     expect(params.get('tab')).toBe('maps');
+  });
+
+  it('reads and writes the charted point and the slider time', () => {
+    at('?map=rain~standard~41~-96~6&pt=41.257~-95.935&t=1797606000');
+    expect(readMapLink()).toMatchObject({ layer: 'rain', pt: { lat: 41.257, lon: -95.935 }, t: 1797606000 });
+    writeMapMoment({ pt: { lat: 40.1234, lon: -100.5 }, t: null });
+    const params = new URLSearchParams(window.location.search);
+    expect(params.get('pt')).toBe('40.123~-100.500');
+    expect(params.has('t')).toBe(false);
+    expect(params.get('map')).toBe('rain~standard~41~-96~6');
+  });
+
+  it('ignores a malformed point', () => {
+    at('?map=rain~standard~41~-96~6&pt=abc&t=-5');
+    const link = readMapLink();
+    expect(link.pt).toBeUndefined();
+    expect(link.t).toBeUndefined();
   });
 });

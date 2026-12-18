@@ -25,7 +25,7 @@ import MapLegend from '../MapLegend.jsx';
 import { SwipeHandle } from '../SwipeHandle.jsx';
 import { useShortcuts } from '../useShortcuts.js';
 import { useMapSetting } from '../useMapSetting.js';
-import { readMapLink, writeMapLink } from '../useMapLink.js';
+import { readMapLink, writeMapLink, writeMapMoment } from '../useMapLink.js';
 import { useFullscreen } from '../useFullscreen.js';
 import { ALERTS_EVERY, RADAR_EVERY, agoText, refreshMap, useAutoRefresh, useLastRefresh, useRefreshKey } from '../refresh.js';
 import { useTick } from '../../hooks/useTick.js';
@@ -37,7 +37,7 @@ import { presetById, presetIsOn, presetLayers, presetSaid } from '../presets.js'
 import { CheckIcon, CompareIcon, LinkIcon, OrbitIcon, RecenterIcon } from '../icons.jsx';
 import MapControls from './MapControls.jsx';
 
-const LayerChart = lazy(() => import('../LayerChart.jsx'));
+const DataDeck = lazy(() => import('../deck/DataDeck.jsx'));
 const PointInspector = lazy(() => import('../PointInspector.jsx'));
 const MapDetails = lazy(() => import('../MapDetails.jsx'));
 
@@ -109,7 +109,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
 
   const [map, setMap] = useState(null);
   const [view, setView] = useState(null);
-  const [probe, setProbe] = useState(null);
+  const [probe, setProbe] = useState(() => link?.pt ?? null);
   const [selection, setSelection] = useState(null);
   // The panel: a column beside the map on wide screens (which can be hidden), a bottom sheet on phones.
   const panelId = useId();
@@ -196,7 +196,11 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const usesDrought = uses('drought');
   const usesFires = uses('fires');
 
+  // A new place clears the tapped point (but not on first load, so a shared link's point stays).
+  const shownPlace = useRef(placeKey);
   useEffect(() => {
+    if (shownPlace.current === placeKey) return;
+    shownPlace.current = placeKey;
     setProbe(null);
     setSelection(null);
   }, [placeKey]);
@@ -288,7 +292,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const driver = timeDriver(layers, layer);
   const stepped = STEPPED_LAYERS.has(driver);
   const stepPlay = usePlayback(stepped ? stepFrames[driver].length : 0);
-  const timeFrames = driver === 'rain' ? frames : stepped ? stepFrames[driver] : driver ? hours : [];
+  const timeFrames = useMemo(() => (driver === 'rain' ? frames : stepped ? stepFrames[driver] : driver ? hours : []), [driver, frames, stepped, stepFrames, hours]);
   const play = driver === 'rain' ? radarPlay : stepped ? stepPlay : hourPlay;
   const sliderTime = timeFrames[play.index]?.time;
   // "Now" on the slider means each layer's own latest (the fronts analysis is a few hours older than radar).
@@ -372,6 +376,22 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
 
   // ----- chart ↔ map time -----
   const mapTime = timeFrames[play.index] ? timeFrames[play.index].time * 1000 : null;
+  // The tapped point and the slider's time go in the link too (not while playing).
+  const frameNow = timeFrames[play.index]?.kind === 'now';
+  useEffect(() => {
+    if (!play.playing) writeMapMoment({ pt: probe, t: mapTime && !frameNow ? mapTime / 1000 : null });
+  }, [probe, mapTime, frameNow, play.playing]);
+  // A shared link's time: go to its nearest frame once the frames arrive.
+  const restoredTime = useRef(!link?.t);
+  useEffect(() => {
+    if (restoredTime.current || timeFrames.length < 2) return;
+    restoredTime.current = true;
+    const i = nearestIndex(
+      timeFrames.map((f) => f.time),
+      link.t
+    );
+    if (i >= 0) play.setIndex(i);
+  }, [timeFrames, link, play]);
   const onHoverTime = (ms) => {
     if (ms === null || !timeFrames.length) return;
     const i = nearestIndex(
@@ -693,10 +713,11 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
       </div>
 
       <Suspense fallback={<Loading />}>
-        <LayerChart
-          layer={layer}
+        <DataDeck
+          layers={layers}
+          reports={ctx.reports}
           focus={focus}
-          label={probe ? 'the marked point' : place.name}
+          label={probe ? latLonText(probe) : place.name}
           units={units}
           imperial={imperial}
           colors={colors}
@@ -713,6 +734,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   );
 }
 
+const latLonText = ({ lat, lon }) => `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
 const whenText = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
 /**
