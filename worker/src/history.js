@@ -1,5 +1,5 @@
 // County drought timeline (US Drought Monitor) and nearby hurricane tracks.
-import { cacheKey, httpError, json, numberParam } from './http.js';
+import { cachedJSON, cacheKey, httpError, json, numberParam } from './http.js';
 
 const toNum = (v) => (v === null || v === undefined || v === '' ? 0 : Number(v));
 
@@ -19,37 +19,74 @@ export function usdmWeek(r) {
   return { date: usdmDate(r.MapDate ?? r.mapDate ?? r.ValidStart ?? r.validStart), d1: pick('d1'), d2: pick('d2'), d3: pick('d3'), d4: pick('d4') };
 }
 
-/** "Denver County, CO". The FCC name already carries its suffix (County, Parish, Borough…). */
+/** "Denver County, CO". The Census name already carries its suffix (County, Parish, Borough…). */
 export const countyLabel = (county) => {
   const name = String(county.county_name ?? '').trim();
   return `${/\b(County|Parish|Borough|Census Area|Municipality|city|City)$/.test(name) ? name : `${name} County`}, ${county.state_code}`;
 };
 
+const DAY = 86400;
+
+export const censusCountyURL = (lat, lon) =>
+  `https://geocoding.geo.census.gov/geocoder/geographies/coordinates?x=${lon}&y=${lat}&benchmark=Public_AR_Current&vintage=Current_Current&layers=States,Counties&format=json`;
+
+/** The county from a Census geocoder answer, or null outside US counties (the ocean, other countries). */
+export function censusCounty(answer) {
+  const g = answer?.result?.geographies ?? {};
+  const county = g.Counties?.[0];
+  const state = g.States?.[0];
+  if (!county?.GEOID || !state?.STUSAB) return null;
+  return { county_fips: county.GEOID, county_name: county.NAME, state_code: state.STUSAB };
+}
+const USDM_COUNTY = 'https://usdmdataservices.unl.edu/api/CountyStatistics/GetDroughtSeverityStatisticsByAreaPercent';
+
+/**
+ * The years to ask USDM for, as separate requests: finished years in blocks
+ * of six (they never change, so they cache for a month and are shared by every
+ * place in the county), then this year alone, which changes weekly. Asked in
+ * parallel, a cold county takes about as long as one block instead of 26 years.
+ */
+export function usdmSpans(today = new Date(), first = 2000, block = 6) {
+  const year = today.getFullYear();
+  const spans = [];
+  for (let y = first; y < year; y += block) {
+    spans.push({ start: `1/1/${y}`, end: `12/31/${Math.min(y + block - 1, year - 1)}`, ttl: 30 * DAY });
+  }
+  spans.push({ start: `1/1/${year}`, end: `${today.getMonth() + 1}/${today.getDate()}/${year}`, ttl: DAY });
+  return spans;
+}
+
 export async function handleDroughtHistory(request, env, ctx) {
   const url = new URL(request.url);
   const lat = numberParam(url, 'lat', { min: -90, max: 90 }).toFixed(3);
   const lon = numberParam(url, 'lon', { min: -180, max: 180 }).toFixed(3);
-  const key = cacheKey(request, `drought-history/v2/${lat},${lon}`);
+  const key = cacheKey(request, `drought-history/v3/${lat},${lon}`);
   const hit = await caches.default.match(key);
   if (hit) return hit;
 
-  const area = await fetch(`https://geo.fcc.gov/api/census/area?lat=${lat}&lon=${lon}&censusYear=2020&format=json`);
-  if (!area.ok) throw httpError(502, 'County lookup is unavailable');
-  const county = (await area.json())?.results?.[0];
-  if (!county?.county_fips) throw httpError(404, 'This place is not in a US county');
+  // County boundaries don't move: the lookup caches for a month. (The
+  // Census geocoder answers in about half a second; the FCC Area API we used
+  // before took eight.)
+  const area = await cachedJSON(request, ctx, censusCountyURL(lat, lon), 30 * DAY).catch(() => {
+    throw httpError(502, 'County lookup is unavailable');
+  });
+  const county = censusCounty(area);
+  if (!county) throw httpError(404, 'This place is not in a US county');
 
-  const end = new Date();
-  const endDate = `${end.getMonth() + 1}/${end.getDate()}/${end.getFullYear()}`;
-  const res = await fetch(
-    `https://usdmdataservices.unl.edu/api/CountyStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi=${county.county_fips}&startdate=1/1/2000&enddate=${endDate}&statisticsType=1`,
-    { headers: { Accept: 'application/json' } }
-  );
-  if (!res.ok) throw httpError(502, 'The Drought Monitor is unavailable');
-  const rows = await res.json();
-  const weeks = (Array.isArray(rows) ? rows : [])
-    .map(usdmWeek)
-    .filter((w) => w.date)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const parts = await Promise.all(
+    usdmSpans().map(({ start, end, ttl }) =>
+      cachedJSON(request, ctx, `${USDM_COUNTY}?aoi=${county.county_fips}&startdate=${start}&enddate=${end}&statisticsType=1`, ttl, {
+        headers: { Accept: 'application/json' },
+      })
+    )
+  ).catch(() => {
+    throw httpError(502, 'The Drought Monitor is unavailable');
+  });
+  const byDate = new Map();
+  for (const rows of parts) {
+    for (const w of (Array.isArray(rows) ? rows : []).map(usdmWeek)) if (w.date) byDate.set(w.date, w);
+  }
+  const weeks = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 
   const response = json(
     { county: countyLabel(county), fips: county.county_fips, weeks },

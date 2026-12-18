@@ -94,7 +94,7 @@ function LocalWater({ place, units, region, onOpenMap }) {
 function DroughtPast({ place, region, colors }) {
   const us = region?.coverage.droughtMonitor;
   const now = useAsync(() => (us ? droughtAt(place.latitude, place.longitude).catch(() => null) : Promise.resolve(null)), [place.latitude, place.longitude, us]);
-  const history = useAsync(() => (us ? getDroughtHistory(place).catch(() => null) : Promise.resolve(null)), [place.latitude, place.longitude, us]);
+  const history = useAsync(() => (us ? getDroughtHistory(place) : Promise.resolve(null)), [place.latitude, place.longitude, us]);
   if (!us) return <p className="aside">The drought archive covers the United States.</p>;
   const weeks = history.data?.weeks ?? [];
   return (
@@ -106,6 +106,10 @@ function DroughtPast({ place, region, colors }) {
       )}
       <DroughtScale level={now.data} />
       {history.loading && <p className="status">Loading weekly drought maps since 2000…</p>}
+      {/* 404: the place isn't in a US county (offshore), so there's no county history to miss. */}
+      {history.error && history.error.status !== 404 && (
+        <p className="aside">The weekly drought history since 2000 couldn’t load just now. This week’s level above is unaffected.</p>
+      )}
       {weeks.length > 0 && (
         <>
           <p className="aside">Share of {history.data.county} in drought each week since {weeks[0].date.slice(0, 4)}.</p>

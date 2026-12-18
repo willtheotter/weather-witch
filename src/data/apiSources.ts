@@ -318,7 +318,7 @@ export const API_SOURCES: ApiSource[] = [
     cache: '12 hours (map), 1 day (county history)',
     providers: ['usdm'],
     checked: CHECKED,
-    note: 'The county history uses the FCC Area API to find your county’s FIPS code.',
+    note: 'The county history uses the Census Bureau geocoder to find your county’s FIPS code. Past years are fetched in parallel blocks and cached for a month, so most places load from the cache.',
   },
   {
     id: 'ncei',

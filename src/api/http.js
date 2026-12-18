@@ -47,7 +47,7 @@ async function fetchWithRetry(url, { retries, timeout, headers, method, body, ca
     try {
       const res = await fetch(url, { headers, method, body, signal: controller.signal });
       if (res.ok) return await res.json();
-      lastError = new Error(`${url.hostname} responded with ${res.status}`);
+      lastError = Object.assign(new Error(`${url.hostname} responded with ${res.status}`), { status: res.status });
       retryable = res.status >= 500 || res.status === 429;
     } catch (err) {
       if (cancel?.aborted) throw abortError();
