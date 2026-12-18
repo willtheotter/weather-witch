@@ -157,7 +157,9 @@ export async function getJSONEntry(base, params = {}, options = {}) {
         }
         throw err;
       })
-      .finally(() => inflight.delete(key));
+      .finally(() => {
+        if (inflight.get(key) === entry) inflight.delete(key);
+      });
     entry = { promise, controller, waiters: 0 };
     inflight.set(key, entry);
   }
@@ -167,7 +169,11 @@ export async function getJSONEntry(base, params = {}, options = {}) {
   // Callers without a signal never give up, so they keep the request alive.
   const release = () => {
     current.waiters -= 1;
-    if (current.waiters <= 0) current.controller.abort();
+    if (current.waiters > 0) return;
+    current.controller.abort();
+    // Forget it now, so a caller arriving before it settles (React's second
+    // effect run, a quick re-render) starts afresh instead of joining an abort.
+    if (inflight.get(key) === current) inflight.delete(key);
   };
   return forCaller(current.promise, signal, release);
 }
