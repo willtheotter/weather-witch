@@ -36,6 +36,15 @@ export const LAYER_GROUPS = [
     ],
   },
   {
+    id: 'outlooks',
+    label: 'Outlooks (US)',
+    layers: [
+      { id: 'severe', label: 'Severe storms' },
+      { id: 'fireOutlook', label: 'Fire weather' },
+      { id: 'floodOutlook', label: 'Flash floods' },
+    ],
+  },
+  {
     id: 'environment',
     label: 'Environment',
     layers: [

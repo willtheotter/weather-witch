@@ -1111,3 +1111,18 @@ button.rank-row:focus-visible {
   font-size: 0.8rem;
   opacity: 0.85;
 }
+.outlook-legend li {
+  align-items: flex-start;
+}
+.outlook-legend .key-swatch {
+  flex: none;
+  margin-top: 0.2rem;
+}
+
+/* Phones: the control stack is taller than the space above the time slider,
+   so the slider keeps a lane free on the right instead of running under it. */
+@media (max-width: 700px) {
+  .maps-gl .glmap .map-overlay-bottom {
+    right: calc(0.6rem + 44px + 0.5rem);
+  }
+}

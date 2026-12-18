@@ -3,6 +3,7 @@ import { WIND_BANDS } from './gl/WindLayer.jsx';
 import { RADAR_LEGEND } from './gl/RadarLayer.jsx';
 import { layerLabel } from './layers.js';
 import { CENTER_TYPES, FRONT_TYPES } from './frontTypes.js';
+import { isOutlookLayer, outlookRows } from './outlookStyles.js';
 import { DROUGHT_LEVELS } from '../api/drought.js';
 import { SNOW_LEVELS, SNOW_OFF_SEASON, STORAGE_LEVELS } from '../api/water.js';
 import { AQI_LEVELS } from '../api/air.js';
@@ -16,6 +17,7 @@ import { round } from '../utils/format.js';
 function rowsFor(layer, { units, imperial, oceanVar, statuses, palette }) {
   const unit = UNIT_SYSTEMS[units];
   const scale = (name, format) => legendStops(name).map((s) => ({ color: s.css, label: format(s.value) }));
+  if (isOutlookLayer(layer)) return outlookRows(layer).map((r) => ({ color: r.color, label: r.label }));
   switch (layer) {
     case 'rain':
       return RADAR_LEGEND;

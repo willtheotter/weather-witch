@@ -10,6 +10,7 @@ import GridOverlay from './GridOverlay.jsx';
 import { FireIncidents, QuakeLayer, SnowpackLayer, WaterLayer } from './PointLayers.jsx';
 import { CityTemps, CloudsLayer } from './Overlays.jsx';
 import FrontsLayer from './FrontsLayer.jsx';
+import OutlookLayer from './OutlookLayer.jsx';
 import { basemapById } from '../basemaps.js';
 import { useSourceLayers } from './hooks.js';
 import { hasBackend } from '../../api/backend.js';
@@ -52,6 +53,10 @@ export default function GLLayer({ id, ctx }) {
       );
     case 'fronts':
       return ctx.fronts ? <FrontsLayer step={ctx.fronts} onLearn={ctx.onLearn} /> : null;
+    case 'severe':
+    case 'fireOutlook':
+    case 'floodOutlook':
+      return ctx.steps?.[id] ? <OutlookLayer id={id} day={ctx.steps[id]} opacity={ctx.opacity} /> : null;
     case 'clouds':
       return <CloudsLayer satellite={ctx.satellite} opacity={ctx.opacity} />;
     case 'alerts':

@@ -8,34 +8,15 @@
 // so its x axis follows the line's direction, which puts the top of the image
 // on the left of travel; WPC draws every front with its symbols on the left of
 // travel, so each icon is drawn pointing up from its middle.
-import { useEffect, useMemo, useRef, useState } from 'react';
-import * as maplibregl from 'maplibre-gl';
+import { useMemo } from 'react';
 import { getFrontSteps } from '../../data/providers/fronts';
 import { CENTER_TYPES, FRONTS_CREDIT, FRONTS_LESSON, FRONT_TYPES, stepLabel } from '../frontTypes.js';
-import { useGLMap } from './GLMap.jsx';
 import { useLayerClick, useMapImage, useSourceLayers } from './hooks.js';
-import { useRefreshKey } from '../refresh.js';
-import { MAP_KEYS } from '../../lib/urlState.js';
+import { useSteps } from './useSteps.js';
+import { useInfoPopup } from './infoPopup.js';
 
-/**
- * Now plus forecast days 1-3, loaded while `enabled`. Keeps the old steps on
- * screen while a refresh loads. Returns { steps, loading, error }.
- */
-export function useFrontSteps(enabled) {
-  const refreshKey = useRefreshKey();
-  const [state, setState] = useState({ steps: null, loading: false, error: null });
-  useEffect(() => {
-    if (!enabled) return undefined;
-    const controller = new AbortController();
-    setState((s) => ({ ...s, loading: true, error: null }));
-    getFrontSteps({ signal: controller.signal }).then(
-      (steps) => setState({ steps, loading: false, error: null }),
-      (error) => error?.name !== 'AbortError' && setState((s) => ({ ...s, loading: false, error }))
-    );
-    return () => controller.abort();
-  }, [enabled, refreshKey]);
-  return state;
-}
+/** Now plus forecast days 1-3, loaded while `enabled`. Returns { steps, loading, error }. */
+export const useFrontSteps = (enabled) => useSteps(getFrontSteps, enabled);
 
 /** Time-slider frames for the steps: "now" for the analysis, forecast for the days. */
 export const frontFrames = (steps) =>
@@ -159,44 +140,11 @@ export function frontsGeoJSON(step) {
   };
 }
 
-/** The popup's content: what it is, what it means, and where to learn more. */
-function popupContent({ title, explainer, extra }, onLearn) {
-  const root = document.createElement('div');
-  root.className = 'front-popup-body';
-  const h = document.createElement('strong');
-  h.textContent = title;
-  const p = document.createElement('p');
-  p.textContent = explainer;
-  root.append(h, p);
-  if (extra) {
-    const e = document.createElement('p');
-    e.className = 'front-popup-extra';
-    e.textContent = extra;
-    root.append(e);
-  }
-  const a = document.createElement('a');
-  // The same place and units, on Learn (the map's own parameters stay behind).
-  const url = new URL(window.location.href);
-  for (const k of MAP_KEYS) url.searchParams.delete(k);
-  url.searchParams.set('tab', 'learn');
-  url.searchParams.set('lesson', FRONTS_LESSON);
-  a.href = url.toString();
-  a.textContent = 'Learn how fronts work';
-  a.addEventListener('click', (e) => {
-    if (!onLearn || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab: follow the link
-    e.preventDefault();
-    onLearn(FRONTS_LESSON);
-  });
-  root.append(a);
-  return root;
-}
-
 /**
  *   step:    the FrontMap to show (now or a forecast day)
  *   onLearn(lessonId): open the Learn lesson in the app
  */
 export default function FrontsLayer({ step, onLearn }) {
-  const { map } = useGLMap();
   const { lines, centers } = useMemo(() => frontsGeoJSON(step), [step]);
   useMapImage('front-cold', ICON, DRAW['front-cold']);
   useMapImage('front-warm', ICON, DRAW['front-warm']);
@@ -207,28 +155,18 @@ export default function FrontsLayer({ step, onLearn }) {
   useSourceLayers('fronts', { type: 'geojson', data: lines, attribution: FRONTS_CREDIT }, LINE_LAYERS, 'marker');
   useSourceLayers('fronts-pressure', { type: 'geojson', data: centers }, CENTER_LAYERS, 'marker');
 
-  // One popup at a time; it closes when the step changes or the layer goes.
-  const popup = useRef(null);
-  const learn = useRef(onLearn);
-  learn.current = onLearn;
-  const show = (lngLat, content) => {
-    popup.current?.remove();
-    popup.current = new maplibregl.Popup({ closeButton: true, maxWidth: '280px', className: 'front-popup', focusAfterOpen: true })
-      .setLngLat(lngLat)
-      .setDOMContent(popupContent(content, (id) => learn.current?.(id)))
-      .addTo(map);
-  };
-  useEffect(() => () => popup.current?.remove(), [step, map]);
+  const show = useInfoPopup({ onLearn, resetOn: step });
+  const link = { text: 'Learn how fronts work', lesson: FRONTS_LESSON };
 
   useLayerClick('fronts-hit', (feature, e) => {
     const t = FRONT_TYPES[feature.properties.type];
-    if (t) show(e.lngLat, { title: t.label, explainer: t.explainer, extra: stepLabel(step) });
+    if (t) show(e.lngLat, { title: t.label, explainer: t.explainer, extra: stepLabel(step), link });
   });
   useLayerClick('fronts-centers', (feature, e) => {
     const c = CENTER_TYPES[feature.properties.kind];
     if (!c) return;
     const p = feature.properties.pressure;
-    show(e.lngLat, { title: `${c.label}${p ? `, ${p} hPa` : ''}`, explainer: c.explainer, extra: stepLabel(step) });
+    show(e.lngLat, { title: `${c.label}${p ? `, ${p} hPa` : ''}`, explainer: c.explainer, extra: stepLabel(step), link });
   });
 
   return null;

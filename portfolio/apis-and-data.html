@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>APIs &amp; Data — Weather Witch</title>
-<meta name="description" content="How Weather Witch is built on 26 free public APIs: the data flow, every source’s limits and terms, and lessons learned. A Light Me Up Studios case study.">
+<meta name="description" content="How Weather Witch is built on 28 free public APIs: the data flow, every source’s limits and terms, and lessons learned. A Light Me Up Studios case study.">
 <style>
 :root{--night:#0c1430;--surface:#17214a;--moonlight:#f1ece0;--mist:#b9bdd6;--ember:#c7adf5;--amber:#f5b544;--frost:#9ec5e8;--line:rgba(241,236,224,.16);--body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--display:"Iowan Old Style",Georgia,serif;color-scheme:dark}
 @media (prefers-color-scheme:light){:root{--night:#f4f2fa;--surface:#fff;--moonlight:#1c1838;--mist:#4d4970;--ember:#5b2c83;--amber:#8a5a00;--frost:#2f6fa8;--line:rgba(28,24,56,.16);color-scheme:light}}
@@ -68,8 +68,8 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 </header>
 <main id="main">
 <ul class="stats" aria-label="At a glance">
-<li><strong>26</strong> sources from 24 organizations</li>
-<li><strong>5</strong> straight from the browser</li>
+<li><strong>28</strong> sources from 25 organizations</li>
+<li><strong>7</strong> straight from the browser</li>
 <li><strong>14</strong> through a Cloudflare Worker</li>
 <li><strong>6</strong> map tile services, <strong>1</strong> preloaded archive</li>
 <li><strong>2</strong> keyed, with the keys only in the Worker</li>
@@ -81,7 +81,7 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 <rect x="16" y="16" width="170" height="308" rx="10" class="df-box" style="stroke:var(--ember)"/><text x="30" y="40" class="df-title">Your browser</text><text x="30" y="60" class="df-line">Weather Witch</text><text x="30" y="78" class="df-line">page cache per source</text><text x="30" y="96" class="df-line">merges repeat requests</text><text x="30" y="114" class="df-line">“Couldn’t load …”</text><text x="30" y="132" class="df-line">notices</text>
 <rect x="280" y="112" width="200" height="92" rx="10" class="df-box" style="stroke:var(--amber)"/><text x="294" y="136" class="df-title">Our Worker</text><text x="294" y="156" class="df-line">api.weatherwitch.app</text><text x="294" y="174" class="df-line">keys · User-Agent</text><text x="294" y="192" class="df-line">edge cache · budgets</text>
 <rect x="280" y="226" width="200" height="58" rx="10" class="df-box" style="stroke:var(--amber)"/><text x="294" y="250" class="df-title">Worker database</text><text x="294" y="270" class="df-line">storm and hurricane archives</text>
-<rect x="560" y="16" width="184" height="72" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="574" y="40" class="df-title">Open APIs (5)</text><text x="574" y="60" class="df-line">USGS, NASA, NIFC, NOAA…</text>
+<rect x="560" y="16" width="184" height="72" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="574" y="40" class="df-title">Open APIs (7)</text><text x="574" y="60" class="df-line">USGS, NASA, NIFC, NOAA…</text>
 <rect x="560" y="112" width="184" height="92" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="574" y="136" class="df-title">Server-side (14)</text><text x="574" y="156" class="df-line">Open-Meteo, NWS, FIRMS,</text><text x="574" y="174" class="df-line">AirNow, ACIS, USGS</text><text x="574" y="192" class="df-line">water…</text>
 <rect x="560" y="226" width="184" height="58" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="574" y="250" class="df-title">Archives (1)</text><text x="574" y="270" class="df-line">loaded ahead from NOAA</text>
 <rect x="560" y="296" width="184" height="40" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="574" y="320" class="df-title">Map tiles (6)</text>
@@ -95,7 +95,7 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 <defs><marker id="df-head-tall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="df-head-tall" style="fill:var(--mist)"/></marker></defs>
 <rect x="10" y="10" width="340" height="64" rx="10" class="df-box" style="stroke:var(--ember)"/><text x="24" y="34" class="df-title">Your browser</text><text x="24" y="54" class="df-line">page cache · merged requests</text>
 <line x1="30" y1="74" x2="30" y2="516" class="df-arrow"/>
-<rect x="60" y="92" width="290" height="62" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="74" y="116" class="df-title">Open APIs (5)</text><text x="74" y="136" class="df-line">asked directly: USGS, NASA, NOAA…</text>
+<rect x="60" y="92" width="290" height="62" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="74" y="116" class="df-title">Open APIs (7)</text><text x="74" y="136" class="df-line">asked directly: USGS, NASA, NOAA…</text>
 <line x1="30" y1="123" x2="56" y2="123" class="df-arrow" marker-end="url(#df-head-tall)"/>
 <rect x="60" y="176" width="290" height="62" rx="10" class="df-box" style="stroke:var(--amber)"/><text x="74" y="200" class="df-title">Our Worker</text><text x="74" y="220" class="df-line">keys · User-Agent · budgets · cache</text>
 <line x1="30" y1="207" x2="56" y2="207" class="df-arrow" marker-end="url(#df-head-tall)"/>
@@ -226,6 +226,34 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 </dl>
 <p class="note">Browsers won’t let a page set User-Agent, so your alerts go through the Worker, which sends one. The alert shapes on the map come from NOAA’s map service, which needs none.</p>
 <p class="terms"><a href="https://www.weather.gov/documentation/services-web-api">Terms and limits<span class="sr"> for National Weather Service API</span></a> · checked December 17, 2026</p>
+</article></li><li><article class="card" aria-labelledby="api-spc">
+<h4 id="api-spc"><a href="https://www.spc.noaa.gov/">Storm Prediction Center outlooks</a></h4>
+<p class="org">NOAA Storm Prediction Center</p>
+<p>The severe thunderstorm outlook (thunderstorms to high risk) and the fire weather outlook (elevated to extremely critical, and dry thunderstorms) on the map, for the next three and two days.</p>
+<dl>
+<div><dt>How it’s reached</dt><dd>From your browser</dd></div>
+<div><dt>Key</dt><dd>None</dd></div>
+<div><dt>Free limit</dt><dd>No published limit.</dd></div>
+<div><dt>Cached for</dt><dd>30 minutes (severe), 1 hour (fire); kept for offline use</dd></div>
+<div><dt>License</dt><dd>Public domain (US government)</dd></div>
+<div><dt>Credit</dt><dd>Outlooks: NOAA Storm Prediction Center</dd></div>
+</dl>
+<p class="note">Read as GeoJSON from the NWS map services (mapservices.weather.noaa.gov), which mirror SPC’s outlooks soon after each issue. SPC updates the day 1 severe outlook five times a day. US only.</p>
+<p class="terms"><a href="https://www.weather.gov/disclaimer">Terms and limits<span class="sr"> for Storm Prediction Center outlooks</span></a> · checked December 18, 2026</p>
+</article></li><li><article class="card" aria-labelledby="api-wpc-ero">
+<h4 id="api-wpc-ero"><a href="https://www.wpc.ncep.noaa.gov/qpf/excessive_rainfall_outlook_ero.php">WPC excessive rainfall outlook</a></h4>
+<p class="org">NOAA Weather Prediction Center</p>
+<p>The chance of rain heavy enough to cause flash flooding, marginal to high risk, for the next three days on the map.</p>
+<dl>
+<div><dt>How it’s reached</dt><dd>From your browser</dd></div>
+<div><dt>Key</dt><dd>None</dd></div>
+<div><dt>Free limit</dt><dd>No published limit.</dd></div>
+<div><dt>Cached for</dt><dd>1 hour; kept for offline use</dd></div>
+<div><dt>License</dt><dd>Public domain (US government)</dd></div>
+<div><dt>Credit</dt><dd>Flash flood outlook: NOAA Weather Prediction Center</dd></div>
+</dl>
+<p class="note">Read as GeoJSON from the NWS map services. Updated about four times a day. US only.</p>
+<p class="terms"><a href="https://www.weather.gov/disclaimer">Terms and limits<span class="sr"> for WPC excessive rainfall outlook</span></a> · checked December 18, 2026</p>
 </article></li><li><article class="card" aria-labelledby="api-firms">
 <h4 id="api-firms"><a href="https://firms.modaps.eosdis.nasa.gov/">FIRMS</a></h4>
 <p class="org">NASA</p>

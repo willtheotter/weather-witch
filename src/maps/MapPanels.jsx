@@ -16,6 +16,7 @@ import { cToUser, metersToUserSnow, msToUser } from '../lib/units.js';
 import { round } from '../utils/format.js';
 import { CENTER_TYPES, FRONTS_LESSON, FRONT_TYPES, stepLabel } from './frontTypes.js';
 import { FrontSwatch } from './MapLegend.jsx';
+import { OUTLOOK_LAYERS, outlookDayLabel, outlookPeriod, outlookRows } from './outlookStyles.js';
 
 const NEEDS_BACKEND = 'needs the Weather Witch backend (see the README).';
 
@@ -272,6 +273,38 @@ function FrontsPanel({ status, step, onLearn }) {
   );
 }
 
+function OutlookPanel({ id, status, day }) {
+  const style = OUTLOOK_LAYERS[id];
+  const days = status?.steps ?? [];
+  const when = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  return (
+    <>
+      <p className="aside">{style.about}</p>
+      <ul className="legend outlook-legend">
+        {outlookRows(id).map((r) => (
+          <li key={r.code}>
+            <span className="key-swatch" style={{ background: r.color }} />
+            <span>
+              <strong>{r.label}:</strong> {r.meaning}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="aside">
+        {status?.loading && !days.length && 'Loading the outlook… '}
+        {status?.error && !days.length && `The outlook is unavailable: ${friendlyError(status.error)}. `}
+        {day && `Showing ${outlookDayLabel(day)}, ${outlookPeriod(day)}. `}
+        {day && !day.areas.length && 'No risk areas that day. '}
+        {day?.issued && `Issued ${when(day.issued)}. `}
+        Use the time slider for the other days. From the {style.center}; US only.{' '}
+        <a href={style.link(day?.day ?? 1).href} target="_blank" rel="noopener">
+          {style.link(day?.day ?? 1).text}
+        </a>
+      </p>
+    </>
+  );
+}
+
 function AlertsPanel({ status }) {
   const types = status?.types ?? [];
   return (
@@ -383,6 +416,10 @@ export default function LayerPanel(props) {
       return <RainPanel rain={rain} />;
     case 'wind':
       return <WindPanel status={st.wind} units={units} />;
+    case 'severe':
+    case 'fireOutlook':
+    case 'floodOutlook':
+      return <OutlookPanel id={layer} status={st[layer]} day={props.steps?.[layer]} />;
     case 'fronts':
       return <FrontsPanel status={st.fronts} step={props.frontStep} onLearn={props.onLearn} />;
     case 'temperature':
