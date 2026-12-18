@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { clickableLayers, styleReady, useGLMap } from './GLMap.jsx';
 import { MARKER_ANCHOR, POLYGON_ANCHOR, WEATHER_ANCHOR } from './witchStyle.js';
+import { useRefreshKey } from '../refresh.js';
 
 const BEFORE = { weather: WEATHER_ANCHOR, polygon: POLYGON_ANCHOR, marker: MARKER_ANCHOR };
 
@@ -110,11 +111,13 @@ export const pointsOf = (items, props = (item) => item) => ({
 
 /**
  * Loads data for the map's view a moment after panning stops, cancelling the
- * request for the view before. Skips loading below minZoom.
+ * request for the view before. Skips loading below minZoom, and loads again
+ * when the map is refreshed (`refresh`: which kind counts, see refresh.js).
  *   load({ south, west, north, east, zoom }, { signal })
  * Returns { data, loading, error, needsZoom }.
  */
-export function useViewLoad(load, view, { minZoom = 0, enabled = true, key = '', delay = 350 } = {}) {
+export function useViewLoad(load, view, { minZoom = 0, enabled = true, key = '', delay = 350, refresh = 'all' } = {}) {
+  const refreshKey = useRefreshKey(refresh);
   const want = Boolean(enabled && view && view.zoom >= minZoom);
   const [settled, setSettled] = useState(view);
   const [state, setState] = useState({ data: null, loading: false, error: null });
@@ -140,7 +143,7 @@ export function useViewLoad(load, view, { minZoom = 0, enabled = true, key = '',
       live = false;
       controller.abort();
     };
-  }, [want, want ? settled : null, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [want, want ? settled : null, key, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return { ...state, needsZoom: Boolean(enabled && view && view.zoom < minZoom) };
 }

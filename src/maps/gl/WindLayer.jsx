@@ -3,6 +3,7 @@ import { getGfsWind } from '../../data/providers/gfs';
 import { sampleField } from '../../data/providers/grib2';
 import { prefersReducedMotion, useGLMap } from './GLMap.jsx';
 import { useSourceLayers } from './hooks.js';
+import { useRefreshKey } from '../refresh.js';
 
 export const GFS_CREDIT = 'Wind: <a href="https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast" target="_blank" rel="noopener">NOAA GFS</a> via AWS Open Data';
 
@@ -33,6 +34,7 @@ export default function WindLayer({ onStatus, opacity = 1 }) {
   // The credit rides on an empty source so the attribution lists it.
   useSourceLayers('wind-credit', { type: 'geojson', data: EMPTY, attribution: GFS_CREDIT }, [{ id: 'wind-credit', type: 'circle' }], 'marker');
 
+  const refreshKey = useRefreshKey();
   useEffect(() => {
     if (!map) return undefined;
     const canvas = canvasRef.current;
@@ -142,7 +144,7 @@ export default function WindLayer({ onStatus, opacity = 1 }) {
       map.off('moveend', onMoveEnd);
       map.off('resize', onMoveEnd);
     };
-  }, [map]);
+  }, [map, refreshKey]);
 
   return <canvas ref={canvasRef} className="wind-particles" style={{ opacity }} aria-hidden="true" />;
 }

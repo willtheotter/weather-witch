@@ -35,7 +35,7 @@ const rankIs = (n) => ['==', ['get', 'rank'], n];
 
 /** NWS watches, warnings and advisories in view (US), in red by severity. */
 export default function AlertLayer({ view, onStatus }) {
-  const { data, loading, error, needsZoom } = useViewLoad(getAlertsInView, view, { minZoom: 3 });
+  const { data, loading, error, needsZoom } = useViewLoad(getAlertsInView, view, { minZoom: 3, refresh: 'alerts' });
   useMapImage('alert-stripes', 16, drawStripes);
 
   const features = useMemo(

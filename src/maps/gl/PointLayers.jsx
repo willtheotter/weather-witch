@@ -13,6 +13,7 @@ import { compass } from '../../utils/format.js';
 import HoverTip from './HoverTip.jsx';
 import { prefersReducedMotion, styleReady, useGLMap } from './GLMap.jsx';
 import { pointsOf, useLayerClick, useSourceLayers, useViewLoad } from './hooks.js';
+import { useRefreshKey } from '../refresh.js';
 
 export const USGS_QUAKE_CREDIT = 'Earthquakes: <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a>';
 export const SNOTEL_CREDIT = 'Snowpack: <a href="https://www.nrcs.usda.gov/wps/portal/wcc/home/" target="_blank" rel="noopener">USDA NRCS SNOTEL</a>';
@@ -72,7 +73,8 @@ function useRipple(layerId, on) {
 
 /** USGS earthquakes: size by magnitude, color by age; the last hour gets a ring. */
 export function QuakeLayer({ imperial, onStatus, onSelect, selectedId }) {
-  const quakes = useAsync(() => getQuakes(), []);
+  const refreshKey = useRefreshKey();
+  const quakes = useAsync(() => getQuakes(), [refreshKey], 'quakes');
   const list = quakes.data;
   useEffect(() => {
     const day = (list ?? []).filter((q) => Date.now() - q.time < 864e5);
@@ -118,7 +120,8 @@ export function QuakeLayer({ imperial, onStatus, onSelect, selectedId }) {
 /** SNOTEL sites by snowpack against normal for the date; clustered when zoomed out. */
 export function SnowpackLayer({ imperial, onStatus, onSelect, selectedId }) {
   const { map } = useGLMap();
-  const snow = useAsync(() => getSnowpack(), []);
+  const refreshKey = useRefreshKey();
+  const snow = useAsync(() => getSnowpack(), [refreshKey], 'snowpack');
   const stations = snow.data?.stations;
   useEffect(() => {
     onStatus?.({ loading: snow.loading, error: snow.error, count: stations?.length, items: stations });
@@ -205,7 +208,8 @@ export function WaterLayer({ view, show, imperial, onStatus, onSelect, selectedI
     [{ id: 'hydro', type: 'raster', paint: { 'raster-opacity': 0.9, 'raster-fade-duration': 0 } }],
     'weather'
   );
-  const reservoirs = useAsync(() => (show.reservoirs ? getReservoirs() : Promise.resolve(null)), [show.reservoirs]);
+  const refreshKey = useRefreshKey();
+  const reservoirs = useAsync(() => (show.reservoirs ? getReservoirs() : Promise.resolve(null)), [show.reservoirs, refreshKey], show.reservoirs);
   const rivers = useViewLoad(getRiverGauges, view, { minZoom: RIVER_MIN_ZOOM, enabled: Boolean(show.rivers) });
   const floods = useViewLoad(getFloodGauges, view, { minZoom: FLOOD_MIN_ZOOM, enabled: Boolean(show.floods) });
   const res = reservoirs.data?.reservoirs;

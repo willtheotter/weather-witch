@@ -3,6 +3,7 @@ import { getRainViewerFrames, getUSRadarFrames } from '../../data/providers/rada
 import { freshTiles, RequestBudget, tilesCovering, tileZoom } from '../../data/providers/tileBudget';
 import { styleReady, useGLMap } from './GLMap.jsx';
 import { WEATHER_ANCHOR } from './witchStyle.js';
+import { useRefreshKey } from '../refresh.js';
 
 export const RADAR_CREDIT = {
   'iem-radar': 'Radar: NOAA NEXRAD via <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>, Iowa State University',
@@ -17,22 +18,25 @@ export const inConus = (lat, lon) => lat >= 24 && lat <= 50 && lon >= -125.5 && 
 /**
  * Radar frames for where the map is looking: NEXRAD's last 55 minutes plus
  * HRRR's next 3 hours over the US, RainViewer's last 2 hours elsewhere.
- * Returns { frames, region, error }.
+ * Asks again when radar (or the whole map) is refreshed, keeping the old
+ * frames on screen meanwhile. Returns { frames, region, error, loading }.
  */
 export function useRadarFrames(view, enabled = true) {
   const region = view && inConus(view.lat, view.lon) ? 'us' : 'world';
-  const [state, setState] = useState({ frames: null, region, error: null });
+  const refreshKey = useRefreshKey('radar');
+  const [state, setState] = useState({ frames: null, region, error: null, loading: false });
   useEffect(() => {
     if (!enabled || !view) return undefined;
     let live = true;
+    setState((s) => ({ ...s, loading: true }));
     (region === 'us' ? getUSRadarFrames() : getRainViewerFrames())
-      .then((frames) => live && setState({ frames, region, error: null }))
-      .catch((error) => live && setState({ frames: null, region, error }));
+      .then((frames) => live && setState({ frames, region, error: null, loading: false }))
+      .catch((error) => live && setState({ frames: null, region, error, loading: false }));
     return () => {
       live = false;
     };
-  }, [region, enabled, Boolean(view)]); // eslint-disable-line react-hooks/exhaustive-deps
-  return state.region === region ? state : { frames: null, region, error: null };
+  }, [region, enabled, Boolean(view), refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  return state.region === region ? state : { frames: null, region, error: null, loading: Boolean(enabled && view) };
 }
 
 const PRELOAD = 2; // frames after the current one that load tiles ahead of time

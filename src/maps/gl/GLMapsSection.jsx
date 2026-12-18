@@ -23,6 +23,8 @@ import { useShortcuts } from '../useShortcuts.js';
 import { useMapSetting } from '../useMapSetting.js';
 import { readMapLink, writeMapLink } from '../useMapLink.js';
 import { useFullscreen } from '../useFullscreen.js';
+import { ALERTS_EVERY, RADAR_EVERY, agoText, refreshMap, useAutoRefresh, useLastRefresh, useRefreshKey } from '../refresh.js';
+import { useTick } from '../../hooks/useTick.js';
 import { BASEMAPS, basemapById } from '../basemaps.js';
 import { ALL_LAYERS, COMPARE_CHOICES, NONE, isLayer, layerLabel } from '../layers.js';
 import { GRID_LAYERS, focusOf, onlyLayer, timeDriver, toggleLayer } from '../layerSet.js';
@@ -171,8 +173,9 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   // RainViewer frames load within a request budget: playback waits for each.
   const radarReady = useCallback((i) => frames[0]?.source !== 'rainviewer' || radarFrameReady(frames[i]?.url), [frames]);
   const radarPlay = usePlayback(frames.length, { startAt: nowFrame, ready: radarReady });
-  const drought = useAsync(() => (usesDrought ? getDroughtMap() : Promise.resolve(null)), [usesDrought]);
-  const perimeters = useAsync(() => (usesFires ? getFirePerimeters() : Promise.resolve(null)), [usesFires]);
+  const refreshKey = useRefreshKey();
+  const drought = useAsync(() => (usesDrought ? getDroughtMap() : Promise.resolve(null)), [usesDrought, refreshKey], usesDrought);
+  const perimeters = useAsync(() => (usesFires ? getFirePerimeters() : Promise.resolve(null)), [usesFires, refreshKey], usesFires);
 
   const gridLayer = layers.find((l) => GRID_LAYERS.has(l)) ?? null;
   const gridKind = gridLayer ? (gridLayer === 'ocean' ? oceanVar : gridLayer) : null;
@@ -185,6 +188,29 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   useEffect(() => {
     if (gridKind) statusFor(gridLayer)({ loading: grid.loading, error: grid.error, times: grid.data?.times ?? [], grid: grid.data ? { times: grid.data.times } : null });
   }, [gridKind, gridLayer, grid, statusFor]);
+
+  // ----- refresh: the button refetches everything on the map, skipping the
+  // cache; radar and alerts also refresh themselves while the tab is visible -----
+  useAutoRefresh('radar', RADAR_EVERY, layers.includes('rain'));
+  useAutoRefresh('alerts', ALERTS_EVERY, layers.includes('alerts'));
+  const lastRefresh = useLastRefresh();
+  useTick(30 * 1000); // keeps "Updated 2 min ago" current
+  const busy = Boolean((usesRain && radar.loading) || grid.loading || drought.loading || perimeters.loading || layers.some((id) => statuses[id]?.loading));
+  const [refreshing, setRefreshing] = useState(false);
+  useEffect(() => {
+    if (!refreshing || busy) return undefined;
+    // Done: hold the spinner a moment so a fast refresh still reads as one.
+    const id = setTimeout(() => {
+      setRefreshing(false);
+      say('Map data updated.');
+    }, 500);
+    return () => clearTimeout(id);
+  }, [refreshing, busy, say]);
+  const refreshAll = () => {
+    setRefreshing(true);
+    say('Refreshing the map’s data…');
+    refreshMap('all');
+  };
 
   const select = useCallback((value) => {
     if (!value?.item) return;
@@ -439,6 +465,15 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
           handle={{ label: sheetOpen ? 'Hide panel' : `Layers and details · ${layers.length ? layers.map(layerLabel).join(', ') : 'no layers on'}`, onClick: () => setSheetOpen((o) => !o), ...swipeHandlers }}
           layersTab={
             <>
+              <div className="panel-refresh">
+                <button type="button" className="tool-button" onClick={refreshAll} disabled={refreshing} aria-busy={refreshing}>
+                  <span className={`refresh-icon${refreshing ? ' is-spinning' : ''}`} aria-hidden="true">
+                    ↻
+                  </span>
+                  {refreshing ? 'Refreshing…' : 'Refresh'}
+                </button>
+                <span className="panel-updated">{refreshing ? 'Asking each source again' : `Updated ${agoText(lastRefresh)}`}</span>
+              </div>
               <LayerToggles layers={layers} onToggle={toggle} onNone={() => setLayer(NONE.id)} fades={FADES} opacityOf={opacityOf} onOpacity={setLayerOpacity} />
               {timeFrames.length > 1 && (
                 <PanelSection title="Time">

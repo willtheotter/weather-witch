@@ -4,6 +4,25 @@
 const memory = new Map(); // url -> { time, data }
 const inflight = new Map(); // url -> { promise, controller, waiters }
 const STORAGE_PREFIX = 'ww-cache:';
+// Refresh floors: cached answers for matching URLs that are older than a
+// floor's time don't count as fresh. name -> { test(url), time }
+const floors = new Map();
+
+/**
+ * Makes cached answers for URLs matching `test` stale as of now, so the next
+ * request goes to the network (a Refresh button). Saved copies stay on hand as
+ * the offline fallback. Calling again with the same `name` moves its floor.
+ */
+export function invalidateCache(name, test = () => true) {
+  floors.set(name, { test, time: Date.now() });
+  for (const key of memory.keys()) if (test(key)) memory.delete(key);
+}
+
+const floorFor = (key) => {
+  let floor = 0;
+  for (const f of floors.values()) if (f.time > floor && f.test(key)) floor = f.time;
+  return floor;
+};
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const abortError = () => new DOMException('The request was cancelled', 'AbortError');
@@ -116,7 +135,7 @@ export async function getJSONEntry(base, params = {}, options = {}) {
 
   if (ttl) {
     const hit = memory.get(key) ?? (persist ? readStored(key) : null);
-    if (hit && now - hit.time < ttl) return { data: hit.data, time: hit.time, stale: false };
+    if (hit && now - hit.time < ttl && hit.time >= floorFor(key)) return { data: hit.data, time: hit.time, stale: false };
   }
 
   let entry = inflight.get(key);

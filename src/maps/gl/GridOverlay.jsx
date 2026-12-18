@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { gridColor, gridDef } from '../../api/sampled.js';
 import { latticeFor } from '../lattice.js';
 import { useSourceLayers } from './hooks.js';
+import { useRefreshKey } from '../refresh.js';
 
 export const OPEN_METEO_CREDIT = 'Forecast grid: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)';
 const EMPTY = { type: 'FeatureCollection', features: [] };
@@ -19,7 +20,8 @@ export function useGridData(kind, view, enabled = true) {
     return (last.current = latticeFor({ zoom: view.zoom, ...view.bounds }, last.current, 512));
   }, [enabled, view]);
   const [state, setState] = useState({ grid: null, data: null, loading: false, error: null });
-  const key = grid ? `${kind}:${grid.key}` : '';
+  const refreshKey = useRefreshKey();
+  const key = grid ? `${kind}:${grid.key}:${refreshKey}` : '';
 
   useEffect(() => {
     if (!grid) {

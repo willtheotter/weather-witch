@@ -958,3 +958,36 @@ button.rank-row:focus-visible {
     top: 2.75rem; /* below the sheet's sticky handle */
   }
 }
+
+/* Refresh row at the top of the Layers tab. */
+.panel-refresh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin-bottom: 0.9rem;
+}
+.panel-updated {
+  font-size: 0.8rem;
+  color: var(--mist);
+  font-variant-numeric: tabular-nums;
+}
+.refresh-icon {
+  display: inline-block;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+.refresh-icon.is-spinning {
+  animation: refresh-spin 0.9s linear infinite;
+}
+@keyframes refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The words "Refreshing…" carry it; no spinning. */
+  .refresh-icon.is-spinning {
+    animation: none;
+  }
+}
