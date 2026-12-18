@@ -31,6 +31,7 @@ import { ALERTS_EVERY, RADAR_EVERY, agoText, refreshMap, useAutoRefresh, useLast
 import { useTick } from '../../hooks/useTick.js';
 import { BASEMAPS, basemapById } from '../basemaps.js';
 import { ALL_LAYERS, COMPARE_CHOICES, NONE, isLayer, layerLabel } from '../layers.js';
+import { uncovered } from '../coverage.js';
 import { GRID_LAYERS, STEPPED_LAYERS, focusOf, onlyLayer, timeDriver, toggleLayer } from '../layerSet.js';
 import { presetById, presetIsOn, presetLayers, presetSaid } from '../presets.js';
 import { CheckIcon, CompareIcon, LinkIcon, OrbitIcon, RecenterIcon } from '../icons.jsx';
@@ -136,6 +137,24 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
       say(next.said);
     },
     [layers, say]
+  );
+  // Regional layers looking at a place they don't cover: say so, and offer a global one.
+  const notes = useMemo(
+    () =>
+      Object.fromEntries(
+        uncovered(layers, view).map(({ id, where, instead }) => [
+          id,
+          <>
+            Covers {where} only, so there’s nothing here.{' '}
+            {instead && !layers.includes(instead) && (
+              <button type="button" className="link-button" onClick={() => toggle(instead)}>
+                Show {layerLabel(instead).toLowerCase()} instead
+              </button>
+            )}
+          </>,
+        ])
+      ),
+    [layers, view, toggle]
   );
   const choosePreset = useCallback(
     (p) => {
@@ -531,7 +550,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
                 <span className="panel-updated">{refreshing ? 'Asking each source again' : `Updated ${agoText(lastRefresh)}`}</span>
               </div>
               <PresetPicker preset={preset} onPick={choosePreset} />
-              <LayerToggles layers={layers} onToggle={toggle} onNone={() => setLayer(NONE.id)} fades={FADES} opacityOf={opacityOf} onOpacity={setLayerOpacity} />
+              <LayerToggles layers={layers} onToggle={toggle} onNone={() => setLayer(NONE.id)} fades={FADES} opacityOf={opacityOf} onOpacity={setLayerOpacity} notes={notes} />
               {timeFrames.length > 1 && (
                 <PanelSection title="Time">
                   <p className="panel-readout">
