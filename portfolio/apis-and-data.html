@@ -109,7 +109,7 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 <rect x="60" y="490" width="290" height="58" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="74" y="514" class="df-title">Map tiles (6)</text><text x="74" y="534" class="df-line">loaded by the map itself</text>
 <line x1="30" y1="516" x2="56" y2="516" class="df-arrow" marker-end="url(#df-head-tall)"/>
 </svg><figcaption class="sr">The steps below describe the diagram.</figcaption></figure>
-<ol><li>Your browser asks open APIs directly when they allow it and caching them centrally wouldn’t help much (USGS earthquakes, NASA EONET, NIFC fires, NOAA tides and river points). Each answer is cached in the page for a set time, and identical requests in flight are merged.</li><li>Everything else goes to our Worker at api.weatherwitch.app: forecasts (Open-Meteo), anything that needs a key (NASA FIRMS, AirNow) or a User-Agent (National Weather Service), and anything that needs a lot of shaping (station records, water, wind). Keys live only in the Worker’s secrets.</li><li>The Worker caches each answer at the edge, so readers served by the same Cloudflare data center share one upstream call per place, and it keeps a daily budget against Open-Meteo’s free limit.</li><li>Large archives (NOAA storm events since 1950, hurricane tracks) are loaded into the Worker’s database ahead of time, so looking them up costs no outside call.</li><li>Map tiles (base maps, radar, terrain) are loaded by the map itself, straight from each tile server.</li></ol>
+<ol><li>Your browser asks open APIs directly when they allow it and caching them centrally wouldn’t help much (USGS earthquakes, NASA EONET, NIFC fires, NOAA tides and river points). Each answer is cached in the page for a set time, and identical requests in flight are merged.</li><li>Everything else goes to our Worker at api.weatherwitch.app: forecasts (Open-Meteo), anything that needs a key (NASA FIRMS, AirNow) or a User-Agent (National Weather Service), and anything that needs a lot of shaping (station records, water, wind). Keys live only in the Worker’s secrets.</li><li>The Worker caches each answer at the edge, so readers served by the same Cloudflare data center share one upstream call per place, and it keeps a daily budget against Open-Meteo’s free limit.</li><li>Large archives (NOAA storm events since 2011, hurricane tracks since 1950) are loaded into the Worker’s database ahead of time, so looking them up costs no outside call.</li><li>Map tiles (base maps, radar, terrain) are loaded by the map itself, straight from each tile server.</li></ol>
 </section>
 <section aria-labelledby="sources"><h2 id="sources">Every source</h2>
 <section aria-labelledby="g-forecast"><h3 id="g-forecast">Forecasts and the record</h3><ul class="cards"><li><article class="card" aria-labelledby="api-open-meteo">
@@ -285,7 +285,7 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 </article></li><li><article class="card" aria-labelledby="api-ncei">
 <h4 id="api-ncei"><a href="https://www.ncei.noaa.gov/">Storm Events Database and IBTrACS</a></h4>
 <p class="org">NOAA National Centers for Environmental Information</p>
-<p>Past storms near you since 1950, and historical hurricane tracks.</p>
+<p>Significant storms near you since 2011 (any deaths, injuries or $1M+ damage), and Atlantic and East Pacific hurricane tracks since 1950.</p>
 <dl>
 <div><dt>How it’s reached</dt><dd>Preloaded archive</dd></div>
 <div><dt>Key</dt><dd>None</dd></div>

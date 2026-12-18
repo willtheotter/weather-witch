@@ -16,7 +16,7 @@ export const FLOW_STEPS = [
   'Your browser asks open APIs directly when they allow it and caching them centrally wouldn’t help much (USGS earthquakes, NASA EONET, NIFC fires, NOAA tides and river points). Each answer is cached in the page for a set time, and identical requests in flight are merged.',
   'Everything else goes to our Worker at api.weatherwitch.app: forecasts (Open-Meteo), anything that needs a key (NASA FIRMS, AirNow) or a User-Agent (National Weather Service), and anything that needs a lot of shaping (station records, water, wind). Keys live only in the Worker’s secrets.',
   'The Worker caches each answer at the edge, so readers served by the same Cloudflare data center share one upstream call per place, and it keeps a daily budget against Open-Meteo’s free limit.',
-  'Large archives (NOAA storm events since 1950, hurricane tracks) are loaded into the Worker’s database ahead of time, so looking them up costs no outside call.',
+  'Large archives (NOAA storm events since 2011, hurricane tracks since 1950) are loaded into the Worker’s database ahead of time, so looking them up costs no outside call.',
   'Map tiles (base maps, radar, terrain) are loaded by the map itself, straight from each tile server.',
 ];
 

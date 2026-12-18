@@ -327,7 +327,7 @@ export const API_SOURCES: ApiSource[] = [
     category: 'hazards',
     homepage: 'https://www.ncei.noaa.gov/',
     terms: 'https://www.ncdc.noaa.gov/stormevents/',
-    uses: 'Past storms near you since 1950, and historical hurricane tracks.',
+    uses: 'Significant storms near you since 2011 (any deaths, injuries or $1M+ damage), and Atlantic and East Pacific hurricane tracks since 1950.',
     pages: ['Past', 'Disasters'],
     route: 'database',
     key: 'none',
