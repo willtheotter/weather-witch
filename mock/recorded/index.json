@@ -21,6 +21,13 @@
   "recordedAt": "2026-12-19T06:06:54.354Z"
  },
  {
+  "signature": "air-quality-api.open-meteo.com/v1/air-quality?forecast_days=2&hourly=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&timezone=auto",
+  "url": "https://api.weatherwitch.app/om/air-quality-api/v1/air-quality?latitude=48.86&longitude=2.35&timezone=auto&forecast_days=2&start_date=2026-04-09&hourly=alder_pollen%2Cbirch_pollen%2Cgrass_pollen%2Cmugwort_pollen%2Colive_pollen%2Cragweed_pollen",
+  "status": 200,
+  "file": "47fc671ebb59.json",
+  "recordedAt": "2026-12-19T07:09:05.764Z"
+ },
+ {
   "signature": "air-quality-api.open-meteo.com/v1/air-quality?forecast_days=2&hourly=pm2_5&timeformat=unixtime&timezone=GMT",
   "url": "https://api.weatherwitch.app/om/air-quality-api/v1/air-quality?latitude=40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70&longitude=-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75&hourly=pm2_5&forecast_days=2&timezone=GMT&timeformat=unixtime",
   "status": 200,
@@ -341,6 +348,13 @@
   "status": 200,
   "file": "ca5c39bcbcef.json",
   "recordedAt": "2026-12-19T06:06:43.873Z"
+ },
+ {
+  "signature": "weather-witch-api/drought/history",
+  "url": "https://api.weatherwitch.app/drought/history?lat=34.052&lon=-118.244",
+  "status": 200,
+  "file": "a1a46274dfdb.json",
+  "recordedAt": "2026-12-19T07:07:19.994Z"
  },
  {
   "signature": "weather-witch-api/enso",

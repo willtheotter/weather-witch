@@ -31,7 +31,7 @@ export function DroughtChart({ focus, label, colors }) {
       source={history.data?.county ? `US Drought Monitor, ${history.data.county}` : undefined}
       summary={
         latest
-          ? `Now ${Math.round(latest.d1 ?? 0)}% of the county is in drought.${worst?.d3 > 0 ? ` Extreme drought peaked at ${Math.round(worst.d3)}% in ${longDay(worst.t)}, ${year(worst.t)}.` : ''}`
+          ? `Now ${Math.round(latest.d1 ?? 0)}% of the county is in drought.${worst?.d3 > 0 ? ` Extreme drought peaked at ${Math.round(worst.d3)}% on ${longDay(worst.t)}, ${year(worst.t)}.` : ''}`
           : null
       }
       state={history}

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { getAirDetail, getAirHistory } from '../../api/environment.js';
-import { getPollen } from '../../data/providers/pollen';
+import { getPollen, grainsLabel, pollenName } from '../../data/providers/pollen';
 import { aqiLevel, getAirSensors } from '../../api/air.js';
 import { useAsync } from '../../hooks/useAsync.js';
 import { AQI_BANDS, aqiBand, aqiSummary, dailyMaxAqi, pollutantToday, uvWindow } from '../../lib/environment.js';
@@ -185,7 +185,7 @@ function PollenToday({ place, date }) {
     <ul className="legend">
       {p.types.map((t) => (
         <li key={t.id}>
-          {t.name}: {t.level} ({round(t.peak)} grains/m³)
+          {pollenName(t.name)}: {t.level} ({grainsLabel(t.peak)})
         </li>
       ))}
     </ul>

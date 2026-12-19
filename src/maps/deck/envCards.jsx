@@ -7,7 +7,7 @@ import { getOceanSeries } from '../../api/series.js';
 import { getTideCurve, nearestTideStation } from '../../api/tides.js';
 import { FLOOD_BY_STATUS, getFloodDetail, getFloodGauges } from '../../api/water.js';
 import { AQI_LEVELS, aqiLevel } from '../../api/air.js';
-import { getPollen } from '../../data/providers/pollen';
+import { getPollen, grainsLabel, pollenName } from '../../data/providers/pollen';
 import { hasBackend } from '../../api/backend.js';
 import { haversineKm } from '../../lib/geo.js';
 import { useAsync } from '../../hooks/useAsync.js';
@@ -78,9 +78,9 @@ export function PollenCard({ focus }) {
     return (
       <Bars
         title="Pollen"
-        lead={{ value: top.level, label: `${top.name}, the worst today` }}
-        summary={top.level === 'Low' ? 'Light pollen today.' : `${top.name[0].toUpperCase()}${top.name.slice(1)} pollen is ${top.level.toLowerCase()}: allergy sufferers, keep windows shut.`}
-        rows={p.types.map((t) => ({ key: t.id, name: t.name, value: Math.round(t.peak), color: POLLEN_COLOR[t.level], detail: `${t.level}, ${Math.round(t.peak)} grains/m³` }))}
+        lead={{ value: top.level, label: `${pollenName(top.name)}, the worst today` }}
+        summary={top.level === 'Low' ? 'Light pollen today.' : `${pollenName(top.name)} pollen is ${top.level.toLowerCase()}: allergy sufferers, keep windows shut.`}
+        rows={p.types.map((t) => ({ key: t.id, name: pollenName(t.name), value: Math.round(t.peak * 10) / 10, color: POLLEN_COLOR[t.level], detail: `${t.level}, ${grainsLabel(t.peak)}` }))}
         unit=""
       />
     );

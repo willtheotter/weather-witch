@@ -42,6 +42,16 @@ export function pollenLevel(grains: number): PollenType['level'] {
   return 'Low';
 }
 
+/** "154 grains/m³", "1 grain/m³", "under 1 grain/m³" (a trace still counts as pollen). */
+export function grainsLabel(peak: number): string {
+  if (peak < 0.5) return 'under 1 grain/m³';
+  const n = Math.round(peak);
+  return `${n} ${n === 1 ? 'grain' : 'grains'}/m³`;
+}
+
+/** "birch" → "Birch". */
+export const pollenName = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+
 // CAMS European domain, roughly: 30°N–72°N, 25°W–45°E.
 const inCamsEurope = ({ latitude: lat, longitude: lon }: LatLon) => lat >= 30 && lat <= 72 && lon >= -25 && lon <= 45;
 
