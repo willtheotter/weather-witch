@@ -54,7 +54,7 @@ routes = []
 
 [env.preview.vars]
 ENVIRONMENT = "preview"
-ALLOWED_ORIGINS = "https://weather-witch-preview.lightmeup.workers.dev,http://localhost:5173,http://localhost:4173"
+ALLOWED_ORIGINS = "https://weather-witch-preview.lightmeupwill.workers.dev,http://localhost:5173,http://localhost:4173"
 VAPID_SUBJECT = "https://weatherwitch.app"
 
 [[env.preview.d1_databases]]
