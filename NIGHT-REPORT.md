@@ -10,6 +10,9 @@ Branch: `overnight-batch` (from `main` at 89e33b7).
 - Task 4: shared temperature grids done (aed69ae). Cron `0 */2 * * *` → KV `GRIDS`; route `/grids` and `/grids/temperature?set=…`; client falls back to live only outside the sets. Unit tests (Worker and client) plus an e2e test showing the Temperature preset over LA makes no lattice request of its own, desktop and mobile. KV namespaces created from the CLI: `weather-witch-grids` (99f0bd85…) and `weather-witch-grids-preview` (6955aea3…).
 - Task 5: monitoring done (26a00c2). `/api/health` live on the preview API; budget warning logged once a day past 80%; dev banner (e2e-tested); Web Analytics behind `VITE_CF_ANALYTICS_TOKEN`.
 - Task 6: Playwright e2e done (1ee679c, lint fix after it). `npm run test:e2e`: 29 passed, 3 skipped by design (desktop-only/phone-only cases), desktop 1280×860 and Pixel 7.
+- Task 7: PWA and offline done (542c38c). Service worker v5 keeps the last forecast per region (up to 20) and serves API answers from cache only while fresh; Now and Future show "You're offline — showing the forecast from …"; install card after the browser offers it (dismissed for 30 days). Offline e2e on a mock-mode production build: 2/2.
+- Task 8: push alerts done (305c996). Alerts cron every 5 minutes; titles like "Red Flag Warning for Los Angeles until 8 PM"; sent once per alert per device; quiet hours (More → About → Alerts on this device) hold all but Extreme alerts. Mock Red Flag Warning test in `worker/src/alertWatch.test.js`. VAPID keys generated into `worker/.dev.vars` (git-ignored).
+- Task 9: Storm replay done (ab7f49b). Past → Storm replay: Palisades & Eaton fires (Jan 2025), February 2024 atmospheric river, Tropical Storm Hilary (Aug 2023). Archived IEM radar, WPC fronts (IEM text archive), FIRMS VIIRS detections, ERA5 charts whose marker follows the map; play/pause and slider (slower and no looping with reduced motion); plain-language story and source credits. Checks: lint, types, 501 tests, Worker 84 tests, build, 99.67 kB first page, replay e2e desktop + mobile. Preview API redeployed; `/fronts/archive` answers from IEM, `/fires/archive` returns 503 until `FIRMS_MAP_KEY` is set on preview.
 
 ## Decisions made on your behalf
 - `main` was 13 commits ahead of `origin/main`, not 14; the branch was cut at the current main as asked.
@@ -27,5 +30,10 @@ Branch: `overnight-batch` (from `main` at 89e33b7).
 - `/api/health` is also served at `/health`. "Last success" times are written to KV at most once an hour per source per isolate, to stay well inside KV's free 1,000 writes a day.
 - The budget alert is a `console.warn` from the crons (visible in Workers Logs / `wrangler tail`), once per UTC day, at 8,000 of the free tier's 10,000 daily calls.
 - Production's Open-Meteo counter read 5,045 for 2026-12-18 and 4,065 by 06:20 UTC on 12-19, so the 80% alert may well fire on production days. The records backfill (up to 6,000/day) looks like the main spender; see "Needs Willis".
+
+- Push subscriptions stay in D1 (where production subscribers already are) rather than moving to KV; only the new quiet-hours preferences live in KV (`PREFS`). Moving them would have orphaned existing subscribers.
+- Quiet hours are a choice of four windows (off, 10 PM–7 AM, 11 PM–6 AM, 9 PM–8 AM) in the device's time zone; Extreme-severity alerts break through. Held alerts are sent when quiet hours end if still active.
+- Storm replay events: the 2025 Palisades/Eaton fires, the February 2024 atmospheric river and Hilary. Fire detections need `FIRMS_MAP_KEY` on the Worker; without it the replay says detections are unavailable and everything else works. Radar uses IEM's NEXRAD WMS-T archive directly from the browser (keyless, CORS-open, not a quota service).
+- In mock mode the three replay events share one synthetic hourly series (the recordings can't tell events apart by place and date), so the rain charts look like the fire event's; live mode reads the real ERA5 archive.
 
 ## Needs Willis
