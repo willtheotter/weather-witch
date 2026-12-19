@@ -2146,3 +2146,11 @@ html[data-sky] .credits {
   stroke: var(--ink, color-mix(in srgb, var(--moonlight) 55%, transparent));
   stroke-width: 0.8;
 }
+
+/* Phones: the header keeps one row of controls. The language switch is on
+   More → About → Language (and ?lang=es) there. */
+@media (max-width: 600px) {
+  .masthead-controls .lang-switch {
+    display: none;
+  }
+}
