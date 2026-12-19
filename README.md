@@ -33,6 +33,12 @@ adds one from a file without going online. Unit tests can't reach the network at
 fails any request a test didn't stub. `npm run check` runs lint, types, tests, build and the size
 budget.
 
+`npm run test:e2e` runs the Playwright tests (`e2e/`) on a desktop and a phone viewport against a
+mock-mode dev server: full screen and its iPhone overlay fallback, every preset, layer toggles,
+opacity and Refresh, shared links (preset, layers, point, time, full screen), the phone bottom bar,
+the skip link, the shared temperature grid and the dev budget banner. First run:
+`npx playwright install chromium`. `npm run screenshots` saves the preset screenshots.
+
 ## What's in it
 
 **Now**: current conditions, NWS alerts, the witch's reading (a plain-language summary; AI-written when
