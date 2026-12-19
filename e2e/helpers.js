@@ -6,7 +6,7 @@ export const LA = 'name=Los+Angeles&admin1=California&country=United+States&cc=U
 /** Opens `query` (e.g. `tab=maps`) for Los Angeles, with mock data, and waits for the app. */
 export async function open(page, query = 'tab=now') {
   await page.goto(`/?${LA}&${query}`);
-  await expect(page.getByText('MOCK DATA')).toBeVisible();
+  await expect(page.locator('.mock-badge')).toBeVisible();
   await expect(page.locator('#root')).not.toBeEmpty();
 }
 

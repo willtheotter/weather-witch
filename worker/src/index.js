@@ -21,6 +21,23 @@ import { handleRecords, runRecordsBackfill } from './records.js';
 import { handleDrought } from './drought.js';
 import { handleGfsWind } from './gfs.js';
 import { handleGrids, REFRESH_CRON, runGridRefresh } from './grids.js';
+import { checkBudget, handleHealth, noteSuccess } from './health.js';
+
+// Every upstream answer that comes back OK is noted for /api/health (when it
+// last worked, per source). Installed once per isolate, around the runtime's fetch.
+let current = null;
+let observing = false;
+function observeUpstreams(env, ctx) {
+  current = { env, ctx };
+  if (observing || !env.GRIDS) return;
+  observing = true;
+  const base = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const res = await base(input, init);
+    if (res.ok && current) noteSuccess(current.env, current.ctx, typeof input === 'string' ? input : input?.url ?? String(input));
+    return res;
+  };
+}
 
 const ROUTES = {
   '/co2': handleCo2,
@@ -45,6 +62,8 @@ const ROUTES = {
 
 async function route(request, env, ctx) {
   const { pathname } = new URL(request.url);
+
+  if (pathname === '/api/health' || pathname === '/health') return handleHealth(request, env);
 
   if (pathname === '/') {
     // Health check: which features are configured (never the values).
@@ -84,6 +103,7 @@ export default {
   async fetch(request, env, ctx) {
     const cors = corsHeaders(request, env);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    observeUpstreams(env, ctx);
 
     try {
       return withHeaders(await route(request, env, ctx), cors);
@@ -103,7 +123,10 @@ export default {
   //                   notifications (and, on the hour, alert history for
   //                   every tracked place)
   async scheduled(event, env, ctx) {
-    if (event.cron === REFRESH_CRON) {
+    observeUpstreams(env, ctx);
+    // Budget alert: a warning in the logs once a day past 80% of the free tier.
+    ctx.waitUntil(checkBudget(env).catch((err) => console.error('budget check', err)));
+    if (event.cron === REFRESH_CRON || (env.ENVIRONMENT === 'preview' && event.cron === '0 */6 * * *')) {
       ctx.waitUntil(runGridRefresh(env).then((s) => console.log('grid refresh', JSON.stringify(s))));
       return;
     }

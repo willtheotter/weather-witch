@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import mockData from './mock/vitePlugin.mjs';
 
@@ -13,8 +13,22 @@ const VENDOR_CHUNKS = [
   { name: 'uplot', test: /[\\/]node_modules[\\/]uplot[\\/]/, priority: 25 },
 ];
 
-export default defineConfig({
-  plugins: [react(), mockData()],
+// Cloudflare Web Analytics: only when VITE_CF_ANALYTICS_TOKEN is set at build
+// time (the token is public, it only names the site). No cookies, no
+// fingerprinting; the beacon loads after the page.
+function webAnalytics(token) {
+  return {
+    name: 'weather-witch-web-analytics',
+    apply: 'build',
+    transformIndexHtml() {
+      if (!token) return [];
+      return [{ tag: 'script', attrs: { defer: true, src: 'https://static.cloudflareinsights.com/beacon.min.js', 'data-cf-beacon': JSON.stringify({ token }) }, injectTo: 'body' }];
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), mockData(), webAnalytics(loadEnv(mode, process.cwd(), 'VITE_').VITE_CF_ANALYTICS_TOKEN)],
   test: {
     // Unit tests never reach a live API: any fetch a test didn't stub fails it.
     setupFiles: ['./test/setup.js'],
@@ -40,4 +54,4 @@ export default defineConfig({
     // them when developer tools are open, so readers never download them.
     sourcemap: true,
   },
-});
+}));

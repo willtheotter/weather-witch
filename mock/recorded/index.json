@@ -308,6 +308,13 @@
   "recordedAt": "2026-12-19T06:05:09.105Z"
  },
  {
+  "signature": "weather-witch-api/api/health",
+  "url": "https://api.weatherwitch.app/api/health",
+  "status": 200,
+  "file": "6cf21f19dfd7.json",
+  "recordedAt": "2026-12-19T06:21:09.982Z"
+ },
+ {
   "signature": "weather-witch-api/co2",
   "url": "https://api.weatherwitch.app/co2",
   "status": 200,
