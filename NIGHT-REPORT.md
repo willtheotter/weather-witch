@@ -109,7 +109,7 @@ Branch: `overnight-batch` (from `main` at 89e33b7).
 - Share card example: https://weather-witch-preview.lightmeupwill.workers.dev/og/card.png?name=Los+Angeles&region=California&tab=now&lat=34.05&lon=-118.24
 - Compare example: https://weather-witch-preview.lightmeupwill.workers.dev/compare?a=34.05,-118.24,Los+Angeles&b=40.71,-74.01,New+York
 - PR #1 (phase-1-5): https://github.com/willtheotter/weather-witch/pull/1
-- PR (overnight-batch): {{PR}}
+- PR #2 (overnight-batch): https://github.com/willtheotter/weather-witch/pull/2
 
 ## Lighthouse (preview, Los Angeles, median of 3)
 | Page | Device | Performance (3 runs) | Accessibility | Best practices | SEO | FCP | LCP | TBT | CLS |
