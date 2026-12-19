@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { placeKey } from '../places/useSavedPlaces.js';
 import { placeLabel } from '../utils/format.js';
 import Icon from './icons/Icon.jsx';
+import { t } from '../i18n/i18n.js';
 
 export default function PlaceBar({ place, saved, onPlace }) {
   const [shareNote, setShareNote] = useState(null);
@@ -15,9 +16,9 @@ export default function PlaceBar({ place, saved, onPlace }) {
         return;
       }
       await navigator.clipboard.writeText(url);
-      setShareNote('Link copied');
+      setShareNote(t('Link copied'));
     } catch {
-      setShareNote('Copy the address bar to share');
+      setShareNote(t('Copy the address bar to share'));
     }
     setTimeout(() => setShareNote(null), 2500);
   };
@@ -27,16 +28,16 @@ export default function PlaceBar({ place, saved, onPlace }) {
       <div className="place-current">
         <span className="place-name">{placeLabel(place)}</span>
         <button type="button" className="link-button" aria-pressed={isSaved} onClick={() => saved.toggle(place)}>
-          <Icon name="star" filled={isSaved} /> {isSaved ? 'Saved' : 'Save place'}
+          <Icon name="star" filled={isSaved} /> {isSaved ? t('Saved') : t('Save place')}
         </button>
         <button type="button" className="link-button" onClick={share}>
-          Share
+          {t('Share')}
         </button>
         {shareNote && <span className="place-note" role="status">{shareNote}</span>}
       </div>
       {saved.places.length > 0 && (
         <div className="saved-places">
-          <ul aria-label="Saved places">
+          <ul aria-label={t('Saved places')}>
             {saved.places.map((p) => (
               <li key={placeKey(p)}>
                 <button
@@ -50,7 +51,7 @@ export default function PlaceBar({ place, saved, onPlace }) {
               </li>
             ))}
           </ul>
-          <span className="place-note">Saved on this device</span>
+          <span className="place-note">{t('Saved on this device')}</span>
         </div>
       )}
     </div>

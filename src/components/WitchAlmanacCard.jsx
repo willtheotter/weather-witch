@@ -6,6 +6,7 @@ import { moonPhase } from '../utils/moon.js';
 import { dayLengthLabel } from '../lib/daylight.js';
 import { changeLabel, sunDay } from '../lib/sunTimes.js';
 import './witchAlmanac.css';
+import { t } from '../i18n/i18n.js';
 
 export default function WitchAlmanacCard({ place, forecast }) {
   const date = forecast?.daily?.time?.[0];
@@ -22,33 +23,33 @@ export default function WitchAlmanacCard({ place, forecast }) {
   return (
     <section className="witch-almanac" aria-labelledby="witch-almanac-title">
       <h2 id="witch-almanac-title">
-        <span aria-hidden="true">☾</span> The Witch’s Almanac
+        <span aria-hidden="true">☾</span> {t('The Witch’s Almanac')}
       </h2>
       <dl>
         <div>
-          <dt>Moon</dt>
+          <dt>{t('Moon')}</dt>
           <dd>
-            <span aria-hidden="true">{moon.glyph}</span> {moon.label}, {moon.illumination}% lit
+            <span aria-hidden="true">{moon.glyph}</span> {t('{phase}, {n}% lit', { phase: t(moon.label), n: moon.illumination })}
           </dd>
         </div>
         <div>
-          <dt>Sunrise · sunset</dt>
+          <dt>{t('Sunrise · sunset')}</dt>
           <dd>
             {formatClock(sunrise)} · {formatClock(sunset)}
           </dd>
         </div>
         {sun.golden && (
           <div>
-            <dt>Golden hour</dt>
+            <dt>{t('Golden hour')}</dt>
             <dd>
-              {clock(sun.golden.morning[0])}–{clock(sun.golden.morning[1])} and {clock(sun.golden.evening[0])}–{clock(sun.golden.evening[1])}
+              {t('{morning} and {evening}', { morning: `${clock(sun.golden.morning[0])}–${clock(sun.golden.morning[1])}`, evening: `${clock(sun.golden.evening[0])}–${clock(sun.golden.evening[1])}` })}
             </dd>
           </div>
         )}
         <div>
-          <dt>Day length</dt>
+          <dt>{t('Day length')}</dt>
           <dd>
-            {sun.minutes === null ? 'No sunrise or sunset today' : dayLengthLabel(sun.minutes)}
+            {sun.minutes === null ? t('No sunrise or sunset today') : dayLengthLabel(sun.minutes)}
             {sun.changeSeconds !== null && <span className="witch-almanac-change">{changeLabel(sun.changeSeconds)}</span>}
           </dd>
         </div>

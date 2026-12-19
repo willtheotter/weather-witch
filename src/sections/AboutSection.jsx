@@ -2,6 +2,7 @@ import { API_SOURCES } from '../data/apiSources';
 import FeedbackForm from '../components/FeedbackForm.jsx';
 import NotificationToggle from '../components/NotificationToggle.jsx';
 import QuietHours from '../components/QuietHours.jsx';
+import { LANGUAGES, language, switchLanguage, t } from '../i18n/i18n.js';
 
 const ANALYTICS = Boolean(import.meta.env.VITE_CF_ANALYTICS_TOKEN);
 
@@ -38,6 +39,21 @@ export default function AboutSection({ onNavigate, notifications = false, onNoti
         </p>
         <NotificationToggle enabled={notifications} onChange={onNotifications} place={place} savedPlaces={savedPlaces} />
         <QuietHours enabled={notifications} />
+      </section>
+
+      <section aria-labelledby="about-language">
+        <h2 id="about-language">{t('Language')}</h2>
+        <div className="segmented" role="group" aria-label={t('Language')}>
+          {LANGUAGES.map((l) => (
+            <button key={l.id} type="button" lang={l.id} aria-pressed={language() === l.id} onClick={() => language() !== l.id && switchLanguage(l.id)}>
+              {l.label}
+            </button>
+          ))}
+        </div>
+        <p className="aside">
+          {t('Spanish is a first translation and needs review by a native speaker.')} Official alerts stay in English, as the National Weather Service issues
+          them. Saved on this device and in the link (<code>?lang=es</code>).
+        </p>
       </section>
 
       <section aria-labelledby="about-privacy">

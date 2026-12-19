@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { searchPlaces } from '../api/openMeteo.js';
+import { t } from '../i18n/i18n.js';
 
 export default function LocationSearch({ onSelect, recent = [], autoFocus = false }) {
   const [query, setQuery] = useState('');
@@ -42,7 +43,7 @@ export default function LocationSearch({ onSelect, recent = [], autoFocus = fals
 
   const useMyLocation = () => {
     if (!navigator.geolocation) {
-      setMessage('This browser can’t share its location. Search for a city instead.');
+      setMessage(t('This browser can’t share its location. Search for a city instead.'));
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -52,7 +53,7 @@ export default function LocationSearch({ onSelect, recent = [], autoFocus = fals
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
         }),
-      () => setMessage('Location access was blocked. Search for a city instead.')
+      () => setMessage(t('Location access was blocked. Search for a city instead.'))
     );
   };
 
@@ -62,8 +63,8 @@ export default function LocationSearch({ onSelect, recent = [], autoFocus = fals
         <input
           type="search"
           value={query}
-          placeholder="Search any city"
-          aria-label="Search for a city"
+          placeholder={t('Search any city')}
+          aria-label={t('Search for a city')}
           onChange={(e) => setQuery(e.target.value)}
           autoFocus={autoFocus}
           aria-controls={(open && results.length > 0) || recentShown ? 'search-results' : undefined}
@@ -86,13 +87,13 @@ export default function LocationSearch({ onSelect, recent = [], autoFocus = fals
           }}
         />
         <button type="button" className="link-button" onClick={useMyLocation}>
-          Use my location
+          {t('Use my location')}
         </button>
       </div>
       {recentShown && (
-        <ul className="search-results" id="search-results" aria-label="Recent places">
+        <ul className="search-results" id="search-results" aria-label={t('Recent places')}>
           <li className="search-results-heading" aria-hidden="true">
-            Recent
+            {t('Recent')}
           </li>
           {recent.map((r) => (
             <li key={`${r.latitude},${r.longitude}`}>

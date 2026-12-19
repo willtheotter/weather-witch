@@ -2,6 +2,7 @@
 // other pages behind "More". Shown only on narrow screens (see pages.css).
 import { useEffect, useRef, useState } from 'react';
 import { MORE_TABS, TIME_TABS } from '../lib/tabs.js';
+import { t } from '../i18n/i18n.js';
 
 const MAIN = [...TIME_TABS, { id: 'maps', label: 'Maps', glyph: '◈' }];
 const REST = MORE_TABS.filter((t) => t.id !== 'maps');
@@ -33,15 +34,15 @@ export default function BottomBar({ tab, onTab }) {
   };
 
   return (
-    <nav className="bottom-bar" aria-label="Pages">
+    <nav className="bottom-bar" aria-label={t('Pages')}>
       <ul>
-        {MAIN.map((t) => (
-          <li key={t.id}>
-            <button type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
+        {MAIN.map((tb) => (
+          <li key={tb.id}>
+            <button type="button" aria-current={tab === tb.id ? 'page' : undefined} onClick={() => go(tb.id)}>
               <span className="bottom-glyph" aria-hidden="true">
-                {t.glyph}
+                {tb.glyph}
               </span>
-              {t.label}
+              {t(tb.label)}
             </button>
           </li>
         ))}
@@ -50,14 +51,14 @@ export default function BottomBar({ tab, onTab }) {
             <span className="bottom-glyph" aria-hidden="true">
               ⋯
             </span>
-            More
+            {t('More')}
           </button>
           {open && (
             <ul id="bottom-more-list" className="bottom-menu">
-              {REST.map((t) => (
-                <li key={t.id}>
-                  <button type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
-                    {t.label}
+              {REST.map((tb) => (
+                <li key={tb.id}>
+                  <button type="button" aria-current={tab === tb.id ? 'page' : undefined} onClick={() => go(tb.id)}>
+                    {t(tb.label)}
                   </button>
                 </li>
               ))}

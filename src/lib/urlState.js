@@ -1,4 +1,5 @@
-// Shareable links: place, tab and units live in the query string.
+// Shareable links: place, tab, units and language live in the query string.
+import { language } from '../i18n/i18n.js';
 
 const UNITS = ['imperial', 'metric'];
 /** Query parameters the Maps page owns. */
@@ -42,6 +43,7 @@ export function writeUrlState({ place, tab, units, keep }) {
   p.set('lon', place.longitude.toFixed(4));
   p.set('tab', tab);
   p.set('units', units);
+  if (language() !== 'en') p.set('lang', language());
   // The map's state (view, preset, layers, point, time, full screen) belongs to the Maps page; keep it there.
   if (tab === 'maps') {
     const old = new URLSearchParams(window.location.search);

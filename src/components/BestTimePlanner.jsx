@@ -9,6 +9,7 @@ import {
 import { usePersistentState } from "../hooks/usePersistentState.js";
 import { moonPhase } from "../utils/moon.js";
 import { dayName, formatClock } from "../utils/format.js";
+import { t } from '../i18n/i18n.js';
 
 // The window runs to the end of its last hour. Local ISO in, local ISO out.
 function hourAfter(iso) {
@@ -38,12 +39,12 @@ export default function BestTimePlanner({ forecast, units, week = false }) {
   const current = ACTIVITIES.find((a) => a.id === activity) ?? ACTIVITIES[0];
 
   return (
-    <section className="planner" aria-label="Best time to">
-      <h2>Best time to…</h2>
+    <section className="planner" aria-label={t('Best time to')}>
+      <h2>{t('Best time to…')}</h2>
       <div
         className="segmented segmented-wrap"
         role="group"
-        aria-label="Activity"
+        aria-label={t('Activity')}
       >
         {ACTIVITIES.map((a) => (
           <button
@@ -52,7 +53,7 @@ export default function BestTimePlanner({ forecast, units, week = false }) {
             aria-pressed={a.id === activity}
             onClick={() => setActivity(a.id)}
           >
-            {a.label}
+            {t(a.label)}
           </button>
         ))}
       </div>
@@ -68,7 +69,7 @@ export default function BestTimePlanner({ forecast, units, week = false }) {
                 </>
               ) : (
                 <>
-                  <strong>No good window</strong>
+                  <strong>{t('No good window')}</strong>
                   <span className="planner-why">{d.why}</span>
                 </>
               )}
@@ -78,17 +79,16 @@ export default function BestTimePlanner({ forecast, units, week = false }) {
       </dl>
       {!week ? null : windows.length === 0 ? (
         <p className="history-lead">
-          No great window for that in the next week. Check back as the forecast
-          updates.
+          {t("No great window for that in the next week. Check back as the forecast updates.")}
         </p>
       ) : (
         <>
-          <h3 className="planner-week">Best days this week</h3>
+          <h3 className="planner-week">{t('Best days this week')}</h3>
           <ol className="planner-list">
             {windows.map((w, i) => (
               <li key={w.start} className={i === 0 ? "is-best" : undefined}>
                 <span className="planner-when">
-                  {i === 0 && <span className="planner-badge">Best</span>}
+                  {i === 0 && <span className="planner-badge">{t('Best')}</span>}
                   {dayName(w.start.slice(0, 10), { long: true })}, {span(w)}
                 </span>
                 <span className="planner-bar" aria-hidden="true">
@@ -102,15 +102,19 @@ export default function BestTimePlanner({ forecast, units, week = false }) {
       )}
       {current.id === "stargaze" && (
         <p className="aside">
-          The moon is {moon.illumination}% lit tonight (
-          {moon.label.toLowerCase()}); a darker moon shows more stars. Cloud
-          scores use low clouds, so high thin clouds can still dim the view.
+          {t("The moon is {n}% lit tonight ({phase}); a darker moon shows more stars. Cloud scores use low clouds, so high thin clouds can still dim the view.", {
+            n: moon.illumination,
+            phase: t(moon.label).toLowerCase(),
+          })}
         </p>
       )}
       <p className="aside">
-        Scored hour by hour from the forecast for comfort, rain, wind and sky.
-        Windows need at least {current.minHours} good{" "}
-        {current.minHours === 1 ? "hour" : "hours"} in a row.
+        {t(
+          current.minHours === 1
+            ? "Scored hour by hour from the forecast for comfort, rain, wind and sky. Windows need at least 1 good hour in a row."
+            : "Scored hour by hour from the forecast for comfort, rain, wind and sky. Windows need at least {n} good hours in a row.",
+          { n: current.minHours },
+        )}
       </p>
     </section>
   );

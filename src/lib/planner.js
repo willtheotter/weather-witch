@@ -3,6 +3,7 @@
 
 import { toF, toMph } from './units.js';
 import { currentHourIndex } from './time.js';
+import { t } from '../i18n/i18n.js';
 
 const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 // Penalty for being outside an ideal band.
@@ -123,10 +124,10 @@ export function windowReason(w, units) {
   const s = w.sample;
   const temp = units === 'metric' ? Math.round(((s.feelsF - 32) * 5) / 9) : Math.round(s.feelsF);
   const wind = units === 'metric' ? Math.round(s.gust * 1.609) : Math.round(s.gust);
-  const parts = [`feels like ${temp}°`];
-  parts.push(s.pop <= 10 ? 'dry' : `${s.pop}% chance of rain`);
-  parts.push(s.code <= 1 ? 'clear skies' : s.code === 2 ? 'some clouds' : 'cloudy');
-  parts.push(`gusts to ${wind} ${units === 'metric' ? 'km/h' : 'mph'}`);
+  const parts = [t('feels like {n}°', { n: temp })];
+  parts.push(s.pop <= 10 ? t('dry') : t('{n}% chance of rain', { n: s.pop }));
+  parts.push(s.code <= 1 ? t('clear skies') : s.code === 2 ? t('some clouds') : t('cloudy'));
+  parts.push(t('gusts to {n} {unit}', { n: wind, unit: units === 'metric' ? 'km/h' : 'mph' }));
   return parts.join(', ');
 }
 
@@ -152,7 +153,7 @@ export function blocker(hours, activity) {
     else if (activity.id !== 'stargaze' && h.feelsF < (activity.id === 'beach' ? 72 : 38)) note('too cold');
     else note(activity.id === 'stargaze' ? 'too cloudy' : 'not quite right');
   }
-  return [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'no forecast';
+  return t([...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'no forecast');
 }
 
 /**
@@ -174,13 +175,14 @@ export function todayAndTomorrow(forecast, units, activityId, { threshold = 60 }
     const best = windows
       .filter((w) => dayKey(w.start, activity) === date)
       .sort((a, b) => b.score - a.score)[0];
-    if (best) return { date, label: i === 0 ? (activity.when === 'night' ? 'Tonight' : 'Today') : activity.when === 'night' ? 'Tomorrow night' : 'Tomorrow', window: best, why: windowReason(best, units) };
+    const label = t(i === 0 ? (activity.when === 'night' ? 'Tonight' : 'Today') : activity.when === 'night' ? 'Tomorrow night' : 'Tomorrow');
+    if (best) return { date, label, window: best, why: windowReason(best, units) };
     const inDay = all.filter((h) => dayKey(h.time, activity) === date && (activity.when === 'day' ? h.day === true : h.day === false));
     return {
       date,
-      label: i === 0 ? (activity.when === 'night' ? 'Tonight' : 'Today') : activity.when === 'night' ? 'Tomorrow night' : 'Tomorrow',
+      label,
       window: null,
-      why: inDay.length ? blocker(inDay, activity) : i === 0 ? 'no daylight left today' : 'no forecast',
+      why: inDay.length ? blocker(inDay, activity) : t(i === 0 ? 'no daylight left today' : 'no forecast'),
     };
   });
 }

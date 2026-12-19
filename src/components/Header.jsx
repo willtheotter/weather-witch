@@ -1,4 +1,5 @@
 import LocationSearch from './LocationSearch.jsx';
+import { language, switchLanguage, t } from '../i18n/i18n.js';
 
 const THEMES = [
   { id: 'sky', label: 'Live sky' },
@@ -17,7 +18,7 @@ export default function Header({ onPlace, recent, units, onUnits, onPrefetchUnit
       </h1>
       <LocationSearch onSelect={onPlace} recent={recent} />
       <div className="masthead-controls">
-        <div className="unit-toggle" role="group" aria-label="Units" onPointerEnter={warm} onFocus={warm}>
+        <div className="unit-toggle" role="group" aria-label={t('Units')} onPointerEnter={warm} onFocus={warm}>
           <button type="button" aria-pressed={units === 'imperial'} onClick={() => onUnits('imperial')}>
             °F
           </button>
@@ -25,12 +26,15 @@ export default function Header({ onPlace, recent, units, onUnits, onPrefetchUnit
             °C
           </button>
         </div>
+        <button type="button" className="link-button lang-switch" lang={language() === 'es' ? 'en' : 'es'} onClick={() => switchLanguage(language() === 'es' ? 'en' : 'es')}>
+          {language() === 'es' ? 'English' : 'Español'}
+        </button>
         <label className="theme-select">
-          <span className="visually-hidden">Theme</span>
+          <span className="visually-hidden">{t('Theme')}</span>
           <select value={theme} onChange={(e) => onTheme(e.target.value)}>
-            {THEMES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
+            {THEMES.map((th) => (
+              <option key={th.id} value={th.id}>
+                {t(th.label)}
               </option>
             ))}
           </select>

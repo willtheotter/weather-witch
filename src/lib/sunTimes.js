@@ -2,6 +2,8 @@
 // about a minute away from the poles). Small on purpose: the Witch's Almanac
 // card on Now uses it without loading astronomy-engine.
 
+import { t } from '../i18n/i18n.js';
+
 const RAD = Math.PI / 180;
 const J2000 = 2451545;
 const DAY = 86400000;
@@ -59,9 +61,9 @@ export function sunDay(latitude, longitude, date) {
 /** "2 min 14 s longer than yesterday" */
 export function changeLabel(seconds) {
   if (seconds === null) return null;
-  if (Math.abs(seconds) < 5) return 'about the same as yesterday';
+  if (Math.abs(seconds) < 5) return t('about the same as yesterday');
   const s = Math.abs(seconds);
   const m = Math.floor(s / 60);
   const parts = m ? `${m} min${s % 60 ? ` ${s % 60} s` : ''}` : `${s} s`;
-  return `${parts} ${seconds > 0 ? 'longer' : 'shorter'} than yesterday`;
+  return t(seconds > 0 ? '{span} longer than yesterday' : '{span} shorter than yesterday', { span: parts });
 }

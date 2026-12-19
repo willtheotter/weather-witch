@@ -1,3 +1,7 @@
+import { language } from '../i18n/i18n.js';
+
+// Dates follow the chosen language; clock times stay 12-hour in both.
+const dateLocale = () => (language() === 'es' ? 'es-US' : 'en-US');
 // Open-Meteo returns local times like "2026-10-27T06:58" (no offset) when
 // timezone=auto. Parse them as plain text so the browser's own timezone
 // never shifts the value.
@@ -18,17 +22,17 @@ export function formatHour(isoLocal) {
 
 export function dayName(dateStr, { long = false } = {}) {
   const d = new Date(`${dateStr}T12:00:00`);
-  return d.toLocaleDateString('en-US', { weekday: long ? 'long' : 'short' });
+  return d.toLocaleDateString(dateLocale(), { weekday: long ? 'long' : 'short' });
 }
 
 export function shortDate(dateStr) {
   const d = new Date(`${dateStr}T12:00:00`);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return d.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' });
 }
 
 export function longDate(dateStr) {
   const d = new Date(`${dateStr}T12:00:00`);
-  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  return d.toLocaleDateString(dateLocale(), { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
 export function isoDate(date) {

@@ -1,5 +1,6 @@
 import { UNIT_SYSTEMS } from '../config.js';
 import { compass, formatClock, round } from '../utils/format.js';
+import { t } from '../i18n/i18n.js';
 
 /**
  * Air quality as a chip: a color dot plus the category in words (the color is
@@ -47,22 +48,22 @@ export default function SkyHero({ forecast, scene, units, previewing, onEndPrevi
   }
   const { current: c, daily: d } = forecast.data;
   const nextSunrise = c.time < d.sunrise[0] ? d.sunrise[0] : d.sunrise[1] ?? d.sunrise[0];
-  const sunEvent = scene?.isNight ? `Sunrise ${formatClock(nextSunrise)}` : `Sunset ${formatClock(d.sunset[0])}`;
+  const sunEvent = scene?.isNight ? t('Sunrise {time}', { time: formatClock(nextSunrise) }) : t('Sunset {time}', { time: formatClock(d.sunset[0]) });
 
   return (
-    <section className="sky-hero" aria-label="Current conditions">
-      <h2 className="sky-phrase">{scene?.phrase ?? 'Current conditions'}</h2>
+    <section className="sky-hero" aria-label={t('Current conditions')}>
+      <h2 className="sky-phrase">{scene?.phrase ?? t('Current conditions')}</h2>
       <p className="sky-temps">
         <span className="sky-now">
           {round(c.temperature_2m)}
           {u.temp}
         </span>
         <span>
-          Feels like {round(c.apparent_temperature)}°. High {round(d.temperature_2m_max[0])}°, low {round(d.temperature_2m_min[0])}°.
+          {t('Feels like {feels}°. High {high}°, low {low}°.', { feels: round(c.apparent_temperature), high: round(d.temperature_2m_max[0]), low: round(d.temperature_2m_min[0]) })}
         </span>
       </p>
       <p className="sky-details">
-        Wind {compass(c.wind_direction_10m)} {round(c.wind_speed_10m)} {u.wind}. {sunEvent}.
+        {t('Wind {dir} {n} {unit}.', { dir: compass(c.wind_direction_10m), n: round(c.wind_speed_10m), unit: u.wind })} {sunEvent}.
       </p>
       <AqiChip air={air} onOpen={onOpenAir} />
       {previewing && (

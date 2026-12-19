@@ -4,6 +4,7 @@ import './styles.css';
 import './scene.css';
 import App from './App.jsx';
 import { BACKEND, DATA_MODE } from './config.js';
+import { loadLanguage } from './i18n/i18n.js';
 
 // /compare is its own small page, loaded only there.
 const page = window.location.pathname.replace(/\/+$/, '') === '/compare' ? import('./compare/ComparePage.jsx').then((m) => m.default) : Promise.resolve(App);
@@ -18,13 +19,16 @@ const render = () =>
   );
 
 // Mock and record modes swap in their fetch before the first request goes out.
-const ready =
+// Spanish loads its dictionary first; English needs none.
+const ready = Promise.all([
   DATA_MODE === 'live'
-    ? Promise.resolve()
+    ? null
     : import('./mock/install.js').then(({ installMockFetch, showMockBadge }) => {
         installMockFetch(DATA_MODE);
         showMockBadge(DATA_MODE);
-      });
+      }),
+  loadLanguage(),
+]);
 ready.then(render);
 
 // The install card loads only when the browser offers to install the app.

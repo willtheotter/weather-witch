@@ -34,6 +34,7 @@ import SkyHero from './components/SkyHero.jsx';
 import SourceNotices from './components/SourceNotices.jsx';
 import './pages.css';
 import './theme.css';
+import { t } from './i18n/i18n.js';
 
 const REFRESH_MS = 10 * 60 * 1000;
 const fromUrl = readUrlState();
@@ -174,7 +175,7 @@ function WeatherApp({ initialPlace, recent, remember }) {
           main?.scrollIntoView();
         }}
       >
-        Skip to content
+        {t('Skip to content')}
       </a>
       <div className="app" data-time={timeOf(tab)}>
         <Header
@@ -264,14 +265,14 @@ function WeatherApp({ initialPlace, recent, remember }) {
         </main>
 
         <footer className="credits">
-          Weather data by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), alerts from the{' '}
-          <a href="https://www.weather.gov/">National Weather Service</a>, and more from NOAA, USGS, NASA and others.{' '}
+          {t('Weather data by')} <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), {t('alerts from the')}{' '}
+          <a href="https://www.weather.gov/">{t('National Weather Service')}</a>, {t('and more from NOAA, USGS, NASA and others.')}{' '}
           <button type="button" className="link-button" onClick={() => navigate('data')}>
-            Every source and its terms
+            {t('Every source and its terms')}
           </button>{' '}
           ·{' '}
           <button type="button" className="link-button" onClick={() => navigate('about')}>
-            Privacy and accessibility
+            {t('Privacy and accessibility')}
           </button>
         </footer>
         <BottomBar tab={tab} onTab={navigate} />

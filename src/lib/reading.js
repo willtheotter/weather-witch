@@ -7,12 +7,13 @@ import { describeWeather } from '../utils/weatherCodes.js';
 import { dayName, placeLabel, round } from '../utils/format.js';
 import { currentHourIndex, whenLabel } from './time.js';
 import { tempDeltaToF } from './units.js';
+import { language, t } from '../i18n/i18n.js';
 
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function monthDayLabel(monthDay) {
   const d = new Date(`2001-${monthDay}T12:00:00`);
-  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  return d.toLocaleDateString(language() === 'es' ? 'es-US' : 'en-US', { month: 'long', day: 'numeric' });
 }
 
 // Each rule returns a sentence or null. They're shared by the full reading
@@ -23,13 +24,13 @@ function rainSoon(forecast) {
   const k = h.time.slice(start, start + 12).findIndex((_, j) => (h.precipitation_probability[start + j] ?? 0) >= 40);
   if (k === -1) return null;
   const i = start + k;
-  return `Rain chances reach ${h.precipitation_probability[i]}% by ${whenLabel(h.time[i])}.`;
+  return t('Rain chances reach {n}% by {when}.', { n: h.precipitation_probability[i], when: whenLabel(h.time[i]) });
 }
 
 function rainThisWeek(d) {
   for (let i = 1; i < Math.min(7, d.time.length); i++) {
     if ((d.precipitation_probability_max[i] ?? 0) >= 50) {
-      return `Rain is likely ${dayName(d.time[i], { long: true })} (${d.precipitation_probability_max[i]}% chance).`;
+      return t('Rain is likely {day} ({n}% chance).', { day: dayName(d.time[i], { long: true }), n: d.precipitation_probability_max[i] });
     }
   }
   return null;
@@ -40,9 +41,12 @@ function bigSwing(d, units, from = 1, to = 7) {
   for (let i = from; i < Math.min(to, d.time.length); i++) {
     const diff = d.temperature_2m_max[i] - d.temperature_2m_max[i - 1];
     if (Math.abs(tempDeltaToF(diff, units)) >= 10) {
-      return `${dayName(d.time[i], { long: true })} turns much ${diff < 0 ? 'cooler' : 'warmer'}, about ${round(Math.abs(diff))}° ${
-        diff < 0 ? 'below' : 'above'
-      } the day before.`;
+      return capitalize(
+        t(diff < 0 ? '{day} turns much cooler, about {n}° below the day before.' : '{day} turns much warmer, about {n}° above the day before.', {
+          day: dayName(d.time[i], { long: true }),
+          n: round(Math.abs(diff)),
+        })
+      );
     }
   }
   return null;
@@ -52,10 +56,10 @@ export function buildReading({ place, forecast, signals = [], confidence = [], c
   const d = forecast.daily;
   const lines = [];
 
-  const sky = describeWeather(d.weather_code[0]).label.toLowerCase();
-  const headline = `${capitalize(sky)} in ${place.name} today, with a high of ${round(d.temperature_2m_max[0])}° and a low of ${round(
-    d.temperature_2m_min[0]
-  )}°.`;
+  const sky = t(describeWeather(d.weather_code[0]).label).toLowerCase();
+  const headline = capitalize(
+    t('{sky} in {place} today, with a high of {high}° and a low of {low}°.', { sky, place: place.name, high: round(d.temperature_2m_max[0]), low: round(d.temperature_2m_min[0]) })
+  );
 
   const soon = rainSoon(forecast);
   if (soon) lines.push(soon);
@@ -73,22 +77,20 @@ export function buildReading({ place, forecast, signals = [], confidence = [], c
 
   const tomorrow = ensembleDays[1]?.high;
   if (tomorrow && tempDeltaToF(tomorrow.p90 - tomorrow.p10, units) >= 8) {
-    lines.push(
-      `Tomorrow’s high could land anywhere from ${round(tomorrow.p10)}° to ${round(tomorrow.p90)}°, most likely near ${round(tomorrow.p50)}°.`
-    );
+    lines.push(t('Tomorrow’s high could land anywhere from {low}° to {high}°, most likely near {mid}°.', { low: round(tomorrow.p10), high: round(tomorrow.p90), mid: round(tomorrow.p50) }));
   }
 
   const unsure = confidence.slice(2, 7).find((c) => c.level === 'low');
   if (unsure) {
-    lines.push(`The models disagree about ${dayName(unsure.date, { long: true })}, so treat that day as a rough sketch.`);
+    lines.push(t('The models disagree about {day}, so treat that day as a rough sketch.', { day: dayName(unsure.date, { long: true }) }));
   }
 
   if (context?.percentile !== null && context?.percentile !== undefined) {
     const label = monthDayLabel(d.time[0].slice(5, 10));
     if (context.percentile >= 90) {
-      lines.push(`Today’s high would be warmer than ${round(context.percentile)}% of days around ${label} since ${context.firstYear}.`);
+      lines.push(t('Today’s high would be warmer than {n}% of days around {date} since {year}.', { n: round(context.percentile), date: label, year: context.firstYear }));
     } else if (context.percentile <= 10) {
-      lines.push(`Today’s high would be cooler than ${round(100 - context.percentile)}% of days around ${label} since ${context.firstYear}.`);
+      lines.push(t('Today’s high would be cooler than {n}% of days around {date} since {year}.', { n: round(100 - context.percentile), date: label, year: context.firstYear }));
     }
   }
 
@@ -109,7 +111,7 @@ export function readingLine({ forecast, signals = [], units }) {
     bigSwing(d, units, 1, 2) ??
     rainThisWeek(d) ??
     bigSwing(d, units) ??
-    'A settled week: no rain or big temperature swings in sight.'
+    t('A settled week: no rain or big temperature swings in sight.')
   );
 }
 
