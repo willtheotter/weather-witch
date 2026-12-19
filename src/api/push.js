@@ -54,3 +54,14 @@ export async function pushActive() {
   const reg = await navigator.serviceWorker.getRegistration();
   return Boolean(await reg?.pushManager.getSubscription());
 }
+
+/** Quiet hours for this device's alerts: { start, end } (hours 0–23, local) or null for none. */
+export async function setQuietHours(quiet) {
+  if (!pushSupported()) return false;
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
+  if (!sub) return false;
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  await sendJSON(`${BACKEND}/push/prefs`, { body: { endpoint: sub.endpoint, quiet: quiet ? { ...quiet, tz } : null } });
+  return true;
+}

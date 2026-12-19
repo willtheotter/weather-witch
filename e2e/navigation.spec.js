@@ -57,3 +57,16 @@ test('install card appears when the browser offers it, and Not now keeps it away
   await page.waitForTimeout(500);
   await expect(card).toHaveCount(0);
 });
+
+test('alerts settings live under More → About, with quiet hours', async ({ page, context }) => {
+  await context.grantPermissions(['notifications']);
+  await open(page, 'tab=about');
+  await expect(page.getByRole('heading', { name: 'Alerts on this device' })).toBeVisible();
+  const quiet = page.getByRole('combobox', { name: /Quiet hours/ });
+  await expect(quiet).toBeDisabled();
+  await page.getByRole('button', { name: /Notify me about alerts/ }).click();
+  await expect(quiet).toBeEnabled();
+  await quiet.selectOption({ label: '10 PM to 7 AM' });
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: /Quiet hours/ })).toHaveValue('22-7');
+});

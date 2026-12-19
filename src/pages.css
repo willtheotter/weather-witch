@@ -1619,3 +1619,8 @@ main:focus {
   }
 }
 
+
+.quiet-hours select {
+  min-height: 44px;
+  margin-left: 0.25rem;
+}

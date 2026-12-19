@@ -119,7 +119,8 @@ export default {
   // Scheduled jobs (see [triggers] in wrangler.toml):
   //   "0 */2 * * *"   every 2 hours: shared map grids (grids.js)
   //   "0 14 * * *"    daily: scores past forecasts against what happened
-  //   "*/15 * * * *"  every 15 minutes: alerts and air quality for push
+  //   "*/5 * * * *"   every 5 minutes: alerts for push (air quality and the
+  //                   records backfill every 15 minutes)
   //                   notifications (and, on the hour, alert history for
   //                   every tracked place)
   async scheduled(event, env, ctx) {
@@ -137,9 +138,11 @@ export default {
       ctx.waitUntil(runDailyTracking(env));
       return;
     }
-    const onTheHour = new Date(event.scheduledTime).getUTCMinutes() === 0;
-    ctx.waitUntil(runAlertWatch(env, { includeTracked: onTheHour }));
+    // Every 5 minutes: alerts. Every 15: air quality and the records backfill. On the hour: tracked places.
+    const minute = new Date(event.scheduledTime).getUTCMinutes();
+    const quarter = minute % 15 === 0;
+    ctx.waitUntil(runAlertWatch(env, { includeTracked: minute === 0, includeAir: quarter }));
     // Fill in older decades of climate records while the Open-Meteo budget allows.
-    ctx.waitUntil(runRecordsBackfill(env).catch((err) => console.error('records backfill', err)));
+    if (quarter) ctx.waitUntil(runRecordsBackfill(env).catch((err) => console.error('records backfill', err)));
   },
 };

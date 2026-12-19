@@ -254,7 +254,9 @@ function WeatherApp({ initialPlace, recent, remember }) {
               onOpenMap={openMap}
             />
           )}
-          {tab === 'about' && <AboutSection onNavigate={navigate} />}
+          {tab === 'about' && (
+            <AboutSection onNavigate={navigate} notifications={notifications} onNotifications={setNotifications} place={place} savedPlaces={saved?.places ?? []} />
+          )}
           {tab === 'data' && <DataSection place={place} units={units} />}
           {tab === 'past' && <PastSection place={place} units={units} weather={weather} colors={timeColors} theme={theme} region={region} />}
           </Suspense>

@@ -13,3 +13,5 @@ worker/*.sql
 test-results
 playwright-report
 dist-e2e
+.dev.vars
+worker/.dev.vars

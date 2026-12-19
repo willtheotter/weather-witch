@@ -29,13 +29,18 @@ migrations_table = "weather_witch_migrations"
 binding = "GRIDS"
 id = "99f0bd858f7e4b579e4e4a72cd0b8767"
 
+# Push preferences (quiet hours) per device, in the same namespace.
+[[kv_namespaces]]
+binding = "PREFS"
+id = "99f0bd858f7e4b579e4e4a72cd0b8767"
+
 # Scheduled jobs (handled in src/index.js → scheduled):
 #   "0 */2 * * *"   shared temperature grids for the maps
 #   "0 14 * * *"    daily forecast tracking
-#   "*/15 * * * *"  alerts and air quality for push notifications, plus
-#                   hourly alert history for tracked places
+#   "*/5 * * * *"   alerts for push notifications (air quality and the records
+#                   backfill every 15 minutes, tracked places' history hourly)
 [triggers]
-crons = ["0 */2 * * *", "0 14 * * *", "*/15 * * * *"]
+crons = ["0 */2 * * *", "0 14 * * *", "*/5 * * * *"]
 
 # Secrets are set with Wrangler, never written here:
 #   FIRMS_MAP_KEY, AIRNOW_API_KEY, USGS_API_KEY (optional),
@@ -66,6 +71,10 @@ migrations_table = "weather_witch_migrations"
 
 [[env.preview.kv_namespaces]]
 binding = "GRIDS"
+id = "6955aea3cd0b4ae5a3f76717ec52c754"
+
+[[env.preview.kv_namespaces]]
+binding = "PREFS"
 id = "6955aea3cd0b4ae5a3f76717ec52c754"
 
 [env.preview.triggers]
