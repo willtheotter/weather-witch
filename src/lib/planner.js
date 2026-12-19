@@ -129,3 +129,58 @@ export function windowReason(w, units) {
   parts.push(`gusts to ${wind} ${units === 'metric' ? 'km/h' : 'mph'}`);
   return parts.join(', ');
 }
+
+// Night windows belong to the evening they start: 2 AM stargazing is "tonight".
+const dayKey = (time, activity) => {
+  if (activity.when !== 'night') return time.slice(0, 10);
+  const d = new Date(`${time.slice(0, 10)}T12:00:00Z`);
+  if (Number(time.slice(11, 13)) < 12) d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+};
+
+/** What spoiled a day's hours for an activity, in plain words (the most common problem). */
+export function blocker(hours, activity) {
+  const tally = new Map();
+  const note = (why) => tally.set(why, (tally.get(why) ?? 0) + 1);
+  for (const h of hours) {
+    if (h.code >= 95) note('thunderstorms');
+    else if (h.pop > 40 || h.code >= 51) note('rain likely');
+    else if (activity.id === 'stargaze' && (h.code >= 2 || h.lowCloud > 40)) note('too cloudy');
+    else if (activity.id === 'laundry' && h.rh > 60) note('too humid to dry');
+    else if (h.gust > 30) note('too windy');
+    else if (activity.id !== 'stargaze' && activity.id !== 'laundry' && h.feelsF > (activity.id === 'beach' ? 98 : 85)) note('too hot');
+    else if (activity.id !== 'stargaze' && h.feelsF < (activity.id === 'beach' ? 72 : 38)) note('too cold');
+    else note(activity.id === 'stargaze' ? 'too cloudy' : 'not quite right');
+  }
+  return [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'no forecast';
+}
+
+/**
+ * The best window today and tomorrow (tonight and tomorrow night for
+ * stargazing). Each day is { date, window, why }: a window with its reason, or
+ * null and what got in the way.
+ */
+export function todayAndTomorrow(forecast, units, activityId, { threshold = 60 } = {}) {
+  const activity = ACTIVITIES.find((a) => a.id === activityId);
+  if (!activity || !forecast?.hourly?.time?.length) return [];
+  const all = hoursAhead(forecast, units, 60);
+  if (!all.length) return [];
+  const first = dayKey(all[0].time, activity);
+  const next = new Date(`${first}T12:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  const days = [first, next.toISOString().slice(0, 10)];
+  const windows = bestWindows(forecast, units, activityId, { limit: 10, threshold });
+  return days.map((date, i) => {
+    const best = windows
+      .filter((w) => dayKey(w.start, activity) === date)
+      .sort((a, b) => b.score - a.score)[0];
+    if (best) return { date, label: i === 0 ? (activity.when === 'night' ? 'Tonight' : 'Today') : activity.when === 'night' ? 'Tomorrow night' : 'Tomorrow', window: best, why: windowReason(best, units) };
+    const inDay = all.filter((h) => dayKey(h.time, activity) === date && (activity.when === 'day' ? h.day === true : h.day === false));
+    return {
+      date,
+      label: i === 0 ? (activity.when === 'night' ? 'Tonight' : 'Today') : activity.when === 'night' ? 'Tomorrow night' : 'Tomorrow',
+      window: null,
+      why: inDay.length ? blocker(inDay, activity) : i === 0 ? 'no daylight left today' : 'no forecast',
+    };
+  });
+}

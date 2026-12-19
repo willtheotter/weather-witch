@@ -134,7 +134,7 @@ export default function ForecastSection({ place, units, weather, colors, onOpenT
       </p>
       </section>
 
-      <BestTimePlanner forecast={forecast.data} units={units} />
+      <BestTimePlanner forecast={forecast.data} units={units} week />
       </>
       )}
 

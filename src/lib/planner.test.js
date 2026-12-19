@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestWindows, windowReason } from './planner.js';
+import { ACTIVITIES, blocker, bestWindows, todayAndTomorrow, windowReason } from './planner.js';
 import { localeOf } from './locale.js';
 import { localizeLesson } from '../data/curriculumLocal.js';
 import { LESSONS } from '../data/curriculum.js';
@@ -88,5 +88,50 @@ describe('regional lessons and explainers', () => {
   it('shows regional explainers first', () => {
     const { local } = explainersFor(localeOf(place(34.05, -118.24), { us: true, hazards: [] }));
     expect(local.map((e) => e.id)).toEqual(expect.arrayContaining(['santa-ana', 'marine-layer']));
+  });
+});
+
+describe('today and tomorrow', () => {
+  const forecast = sampleForecast();
+
+  it('finds a better hike tomorrow than today, each with a reason', () => {
+    const [today, tomorrow] = todayAndTomorrow(forecast, 'imperial', 'hike');
+    expect(today.label).toBe('Today');
+    expect(today.window.score).toBeLessThan(tomorrow.window.score);
+    expect(tomorrow.label).toBe('Tomorrow');
+    expect(tomorrow.window.start.startsWith('2026-11-09')).toBe(true);
+    expect(tomorrow.why).toMatch(/feels like/);
+  });
+
+  it('says why there is no window, and counts small hours as the night before', () => {
+    const [tonight, tomorrow] = todayAndTomorrow(forecast, 'imperial', 'stargaze');
+    expect(tonight.label).toBe('Tonight');
+    // The forecast opens at midnight on the 8th: those hours belong to the night of the 7th.
+    expect(tonight.date).toBe('2026-11-07');
+    expect(tonight.window).toBeNull();
+    expect(tonight.why).toBe('too cloudy');
+    expect(tomorrow.label).toBe('Tomorrow night');
+    expect(tomorrow.window).not.toBeNull();
+  });
+
+  it('works in metric', () => {
+    const metric = sampleForecast();
+    metric.hourly.temperature_2m = metric.hourly.temperature_2m.map((f) => ((f - 32) * 5) / 9);
+    metric.hourly.apparent_temperature = metric.hourly.temperature_2m.slice();
+    const [, tomorrow] = todayAndTomorrow(metric, 'metric', 'run');
+    expect(tomorrow.why).toMatch(/km\/h/);
+  });
+
+  it('names the most common problem', () => {
+    const hike = ACTIVITIES.find((a) => a.id === 'hike');
+    const wet = { feelsF: 60, pop: 80, code: 61, gust: 5, rh: 60, lowCloud: 0 };
+    const windy = { ...wet, pop: 0, code: 0, gust: 45 };
+    expect(blocker([wet, wet, windy], hike)).toBe('rain likely');
+    expect(blocker([windy, windy, wet], hike)).toBe('too windy');
+    expect(blocker([], hike)).toBe('no forecast');
+  });
+
+  it('returns nothing without a forecast', () => {
+    expect(todayAndTomorrow(null, 'imperial', 'run')).toEqual([]);
   });
 });

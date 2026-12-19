@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import OfflineNote from '../components/OfflineNote.jsx';
 import { UNIT_SYSTEMS } from '../config.js';
 import { compass, formatClock, round } from '../utils/format.js';
@@ -12,6 +12,9 @@ import { localClock } from '../lib/time.js';
 import { readingLine } from '../lib/reading.js';
 import SinceLastVisit from '../components/SinceLastVisit.jsx';
 import NotificationToggle from '../components/NotificationToggle.jsx';
+
+// Below the fold, and its own chunk: keeps the first page under budget.
+const BestTimePlanner = lazy(() => import('../components/BestTimePlanner.jsx'));
 
 // The astronomy library loads only when this section appears.
 
@@ -137,6 +140,10 @@ export default function PresentSection({ place, units, weather, saved, onNavigat
           </p>
         )}
       </section>
+
+      <Suspense fallback={null}>
+        <BestTimePlanner forecast={forecast.data} units={units} />
+      </Suspense>
 
       <TimeLinks forecast={forecast.data} weather={weather} units={units} onNavigate={onNavigate} />
 

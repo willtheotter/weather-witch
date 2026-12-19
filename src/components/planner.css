@@ -1,0 +1,43 @@
+/* "Best time to…": today and tomorrow, side by side on wide screens. */
+.planner-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+}
+
+.planner-days > div {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.planner-days .has-window {
+  border-color: var(--time);
+}
+
+.planner-days dt {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mist);
+}
+
+.planner-days dd {
+  margin: 0.2rem 0 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.planner-days strong {
+  font-size: 1.1rem;
+}
+
+.planner-days .planner-why::first-letter {
+  text-transform: uppercase;
+}
+
+.planner-week {
+  margin: 1.5rem 0 0;
+  font-size: 1rem;
+}
