@@ -1,7 +1,8 @@
 // The weatherwitch.app site: static files from dist/, plus link previews.
-// Only the page itself (`/`) passes through here (see run_worker_first in
+// Only the page itself (`/`, `/compare`) and share cards (`/og/card.png`) pass through here (see run_worker_first in
 // wrangler.site.toml); scripts, styles and images go straight to the assets.
 import { previewFor } from './meta.js';
+import { handleCard } from './og.js';
 
 // HTMLRewriter escapes the text it writes, so a link can't inject markup.
 const content = (value) => ({
@@ -11,7 +12,8 @@ const content = (value) => ({
 });
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
+    if (new URL(request.url).pathname === '/og/card.png') return handleCard(request, env, ctx);
     const response = await env.ASSETS.fetch(request);
     if (!(response.headers.get('content-type') ?? '').includes('text/html')) return response;
 
@@ -24,6 +26,12 @@ export default {
       .on('meta[property="og:title"]', content(meta.title))
       .on('meta[property="og:description"]', content(meta.description))
       .on('meta[property="og:url"]', content(meta.url))
+      .on('meta[property="og:image"]', content(meta.image))
+      .on('meta[property="og:image:alt"]', content(meta.imageAlt))
+      .on('meta[name="twitter:title"]', content(meta.title))
+      .on('meta[name="twitter:description"]', content(meta.description))
+      .on('meta[name="twitter:image"]', content(meta.image))
+      .on('meta[name="twitter:image:alt"]', content(meta.imageAlt))
       .transform(response);
 
     // The page now differs per link, so the file's ETag no longer describes it.

@@ -2,6 +2,7 @@
 // it should feel, and whether the page needs light or dark text.
 
 import { toF, toMph } from './units.js';
+import { t } from '../i18n/i18n.js';
 
 const CONDITIONS = [
   { codes: [0], id: 'clear', label: 'Clear' },
@@ -111,7 +112,7 @@ export function buildScene({ condition, temp, period, windy = false, cloudCover 
     tone,
     haze,
     marine,
-    phrase: marine ? `Marine layer and ${band.word}` : `${label} and ${band.word}${isNight ? ' tonight' : ''}`,
+    phrase: t(isNight && !marine ? '{sky} and {temp} tonight' : '{sky} and {temp}', { sky: t(label), temp: t(band.word) }),
   };
 }
 

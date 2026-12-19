@@ -13,6 +13,13 @@ export type ProviderId =
   | 'open-meteo-climate'
   | 'nws-alerts'
   | 'nws-wwa'
+  | 'wpc-codsus'
+  | 'wpc-fronts'
+  | 'spc-outlooks'
+  | 'spc-fire'
+  | 'wpc-ero'
+  | 'nws-obs'
+  | 'nws-lsr'
   | 'iem-radar'
   | 'iem-hrrr'
   | 'iem-satellite'
@@ -60,6 +67,8 @@ export interface ProviderPolicy {
 export interface FetchOptions extends Partial<ProviderPolicy> {
   signal?: AbortSignal;
   headers?: Record<string, string>;
+  /** An extra the page can do without: a failure isn't reported as the source being down. */
+  optional?: boolean;
 }
 
 export type Params = Record<string, string | number | boolean | Array<string | number> | null | undefined>;

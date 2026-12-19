@@ -1,12 +1,17 @@
 import { API_SOURCES } from '../data/apiSources';
 import FeedbackForm from '../components/FeedbackForm.jsx';
+import NotificationToggle from '../components/NotificationToggle.jsx';
+import QuietHours from '../components/QuietHours.jsx';
+import { LANGUAGES, language, switchLanguage, t } from '../i18n/i18n.js';
+
+const ANALYTICS = Boolean(import.meta.env.VITE_CF_ANALYTICS_TOKEN);
 
 /**
  * About & Sources: what Weather Witch is, what it keeps, how it's built to
  * be accessible, and credit to every data source (the details are on the
  * APIs & Data page).
  */
-export default function AboutSection({ onNavigate }) {
+export default function AboutSection({ onNavigate, notifications = false, onNotifications = () => {}, place = null, savedPlaces = [] }) {
   return (
     <div className="about">
       <section aria-labelledby="about-what">
@@ -26,6 +31,31 @@ export default function AboutSection({ onNavigate }) {
         </p>
       </section>
 
+      <section aria-labelledby="about-alerts">
+        <h2 id="about-alerts">Alerts on this device</h2>
+        <p>
+          Official warnings for {place?.name ?? 'your place'}
+          {savedPlaces.length ? ` and ${savedPlaces.length} saved place${savedPlaces.length === 1 ? '' : 's'}` : ''}, checked every 5 minutes. Each alert is sent once.
+        </p>
+        <NotificationToggle enabled={notifications} onChange={onNotifications} place={place} savedPlaces={savedPlaces} />
+        <QuietHours enabled={notifications} />
+      </section>
+
+      <section aria-labelledby="about-language">
+        <h2 id="about-language">{t('Language')}</h2>
+        <div className="segmented" role="group" aria-label={t('Language')}>
+          {LANGUAGES.map((l) => (
+            <button key={l.id} type="button" lang={l.id} aria-pressed={language() === l.id} onClick={() => language() !== l.id && switchLanguage(l.id)}>
+              {l.label}
+            </button>
+          ))}
+        </div>
+        <p className="aside">
+          {t('Spanish is a first translation and needs review by a native speaker.')} Official alerts stay in English, as the National Weather Service issues
+          them. Saved on this device and in the link (<code>?lang=es</code>).
+        </p>
+      </section>
+
       <section aria-labelledby="about-privacy">
         <h2 id="about-privacy">What it keeps</h2>
         <ul className="about-list">
@@ -39,7 +69,11 @@ export default function AboutSection({ onNavigate }) {
             sent. Turning them off deletes both.
           </li>
           <li>If you send feedback, the message, its topic and any reply email you add are kept so we can read them.</li>
-          <li>There are no ads, trackers or analytics.</li>
+          <li>
+            {ANALYTICS
+              ? 'There are no ads or trackers. Visits are counted with Cloudflare Web Analytics, which uses no cookies and doesn’t follow you across sites.'
+              : 'There are no ads, trackers or analytics.'}
+          </li>
         </ul>
       </section>
 

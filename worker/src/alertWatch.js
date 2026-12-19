@@ -1,7 +1,12 @@
-// Every 15 minutes: check official alerts (and air quality) at every place a
-// device subscribed to, record them in the alert history, queue new notices
-// and wake the devices. Once an hour it also records alerts at tracked places
-// so the history builds up for everyone, not just subscribers.
+// Every 5 minutes: check official alerts at every place a device subscribed
+// to, record them in the alert history, queue new notices and wake the
+// devices. Air quality is checked every 15 minutes. Once an hour it also
+// records alerts at tracked places so the history builds up for everyone.
+//
+// No spam: each alert is sent to a device once (weather_push_sent), at most
+// 5 notices a run, and during a device's quiet hours only the most dangerous
+// alerts (NWS severity Extreme) go out; the rest wait until quiet hours end,
+// and are sent then only if the alert is still in effect.
 
 import { sendTickle } from './push.js';
 import { USER_AGENT } from './nws.js';
@@ -59,9 +64,55 @@ async function aqiAt(env, locations) {
 }
 
 const aqiLabel = (aqi) => (aqi > 300 ? 'hazardous' : aqi > 200 ? 'very unhealthy' : aqi > 150 ? 'unhealthy' : 'unhealthy for sensitive groups');
+/**
+ * "Red Flag Warning for Los Angeles until 8 PM" (the end time as the alert
+ * gives it, in the place's own time zone; "until Sat 8 PM" past today).
+ */
+export function alertTitle(a, place, now = new Date()) {
+  const base = `${a.event} for ${place}`;
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(a.ends ?? '');
+  if (!m) return base;
+  const offset = /([+-]\d{2}):?(\d{2})$/.exec(a.ends);
+  const hour = Number(m[2]);
+  const clock = `${hour % 12 || 12}${m[3] === '00' ? '' : `:${m[3]}`} ${hour < 12 ? 'AM' : 'PM'}`;
+  // Today, in the alert's own offset?
+  const shift = offset ? (Number(offset[1]) * 60 + Math.sign(Number(offset[1]) || 1) * Number(offset[2])) * 60000 : 0;
+  const localToday = new Date(now.getTime() + shift).toISOString().slice(0, 10);
+  const day = m[1] === localToday ? '' : `${new Date(`${m[1]}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })} `;
+  return `${base} until ${day}${clock}`;
+}
+
+/**
+ * Is `now` inside the device's quiet hours? prefs.quiet = { start, end, tz }
+ * with hours 0–23 in the device's time zone (start 22, end 7: 10 PM to 7 AM).
+ */
+export function inQuietHours(prefs, now = new Date()) {
+  const q = prefs?.quiet;
+  if (!q || !Number.isInteger(q.start) || !Number.isInteger(q.end) || q.start === q.end) return false;
+  let hour;
+  try {
+    hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: q.tz || 'UTC' }).format(now));
+  } catch {
+    hour = now.getUTCHours();
+  }
+  return q.start < q.end ? hour >= q.start && hour < q.end : hour >= q.start || hour < q.end;
+}
+
+export const breaksQuiet = (a) => a.severity === 'Extreme';
+
+/** A device's preferences (quiet hours), kept in KV by subscription id. */
+export async function prefsFor(env, id) {
+  if (!env.PREFS) return null;
+  try {
+    return JSON.parse((await env.PREFS.get(`push:prefs:${id}`)) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
 const trim = (s, n) => (s && s.length > n ? `${s.slice(0, n - 1)}…` : s ?? '');
 
-export async function runAlertWatch(env, { includeTracked = false } = {}) {
+export async function runAlertWatch(env, { includeTracked = false, includeAir = true, now = new Date() } = {}) {
   if (!env.DB) return;
   const { results: subs = [] } = await env.DB.prepare('SELECT id, endpoint, places FROM weather_push_subscriptions LIMIT 500').all();
 
@@ -106,19 +157,22 @@ export async function runAlertWatch(env, { includeTracked = false } = {}) {
   for (let k = 0; k < history.length; k += 50) await env.DB.batch(history.slice(k, k + 50));
 
   // 3. Air quality at subscribed places (worldwide).
-  const aqi = subscribedKeys.size ? await aqiAt(env, [...subscribedKeys].map((key) => places.get(key))) : new Map();
-  const today = new Date().toISOString().slice(0, 10);
+  const aqi = includeAir && subscribedKeys.size ? await aqiAt(env, [...subscribedKeys].map((key) => places.get(key))) : new Map();
+  const today = now.toISOString().slice(0, 10);
 
   // 4. New notices per device.
   for (const s of subPlaces) {
     const notices = [];
+    const quiet = inQuietHours(await prefsFor(env, s.id), now);
     for (const p of s.list) {
       for (const a of alerts.get(p.key) ?? []) {
         if (!notifiable(a)) continue;
-        notices.push({ id: `alert:${a.id}`, title: `${a.event}: ${p.name}`, body: trim(a.headline || a.event, 180), tag: a.id, url: '/?tab=hazards' });
+        // Quiet hours: hold it (not marked sent), unless it's among the most dangerous.
+        if (quiet && !breaksQuiet(a)) continue;
+        notices.push({ id: `alert:${a.id}`, title: alertTitle(a, p.name, now), body: trim(a.headline || a.event, 180), tag: a.id, url: '/?tab=hazards' });
       }
       const value = aqi.get(p.key);
-      if (Number.isFinite(value) && value > 100) {
+      if (!quiet && Number.isFinite(value) && value > 100) {
         notices.push({
           id: `aqi:${today}:${p.key}`,
           title: `Unhealthy air: ${p.name}`,

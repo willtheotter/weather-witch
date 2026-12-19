@@ -7,7 +7,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default [
-  { ignores: ['dist/', 'worker/', '.storm-events/', '.wrangler/'] },
+  { ignores: ['dist/', 'dist-e2e/', 'test-results/', 'worker/', '.storm-events/', '.wrangler/'] },
 
   js.configs.recommended,
 
@@ -69,9 +69,15 @@ export default [
     languageOptions: { globals: globals.node },
   },
 
+  // End-to-end tests: Node, with page.evaluate() callbacks that run in the browser.
+  {
+    files: ['e2e/**/*.js'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+
   // Node scripts and config.
   {
-    files: ['scripts/**/*.mjs', '*.config.js'],
+    files: ['scripts/**/*.mjs', 'mock/**/*.mjs', 'test/**/*.js', 'e2e/**/*.{js,ts}', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
 ];

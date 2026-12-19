@@ -3,7 +3,7 @@
 .glmap {
   position: relative;
   height: clamp(420px, 62vh, 640px);
-  border-radius: 12px;
+  border-radius: var(--radius-leaf);
   overflow: hidden;
   background: var(--night);
 }
@@ -35,7 +35,7 @@
   z-index: 2;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-leaf);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(6px);
   color: var(--moonlight);
@@ -135,7 +135,7 @@
   max-width: 18rem;
   padding: 0.3rem 0.55rem;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   color: var(--moonlight);
   font-size: 0.8rem;

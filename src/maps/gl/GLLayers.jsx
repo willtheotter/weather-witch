@@ -9,6 +9,10 @@ import AirLayer from './AirLayer.jsx';
 import GridOverlay from './GridOverlay.jsx';
 import { FireIncidents, QuakeLayer, SnowpackLayer, WaterLayer } from './PointLayers.jsx';
 import { CityTemps, CloudsLayer } from './Overlays.jsx';
+import FrontsLayer from './FrontsLayer.jsx';
+import OutlookLayer from './OutlookLayer.jsx';
+import { ReportsLayer, StationsLayer } from './ObservationLayers.jsx';
+import TidesLayer from './TidesLayer.jsx';
 import { basemapById } from '../basemaps.js';
 import { useSourceLayers } from './hooks.js';
 import { hasBackend } from '../../api/backend.js';
@@ -27,7 +31,8 @@ function SatellitePhoto() {
 
 /**
  * ctx: { view, radar, frame, grid, hour, perimeters, drought, water, units,
- *        imperial, palette, opacity, satellite, status(key), onSelect, selectedId }
+ *        imperial, palette, opacity, satellite, status(key), onSelect, selectedId,
+ *        fronts (the FrontMap step to show), onLearn(lessonId) }
  */
 export default function GLLayer({ id, ctx }) {
   const s = ctx.status;
@@ -48,6 +53,18 @@ export default function GLLayer({ id, ctx }) {
           {id === 'temperature' && <CityTemps units={ctx.units} time={ctx.hourTime} />}
         </>
       );
+    case 'fronts':
+      return ctx.fronts ? <FrontsLayer step={ctx.fronts} onLearn={ctx.onLearn} /> : null;
+    case 'severe':
+    case 'fireOutlook':
+    case 'floodOutlook':
+      return ctx.steps?.[id] ? <OutlookLayer id={id} day={ctx.steps[id]} opacity={ctx.opacity} /> : null;
+    case 'tides':
+      return <TidesLayer view={ctx.view} units={ctx.units} onStatus={s('tides')} />;
+    case 'stations':
+      return <StationsLayer view={ctx.view} units={ctx.units} onStatus={s('stations')} />;
+    case 'reports':
+      return ctx.reports ? <ReportsLayer reports={ctx.reports} units={ctx.units} /> : null;
     case 'clouds':
       return <CloudsLayer satellite={ctx.satellite} opacity={ctx.opacity} />;
     case 'alerts':

@@ -813,7 +813,7 @@ html[data-sky][data-theme='dark'] :is(.wordmark, .place-name, .tab, .place-bar .
   align-content: start;
   gap: 0.2rem;
   padding: 0.2rem 0;
-  border-radius: 0.4rem;
+  border-radius: var(--radius-control);
   font-variant-numeric: tabular-nums;
 }
 

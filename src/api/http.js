@@ -66,7 +66,9 @@ async function fetchWithRetry(url, { retries, timeout, headers, method, body, ca
     try {
       const res = await fetch(url, { headers, method, body, signal: controller.signal });
       if (res.ok) return await res.json();
-      lastError = Object.assign(new Error(`${url.hostname} responded with ${res.status}`), { status: res.status });
+      // Our own Worker explains a refusal in plain words ({ error }); keep that for the page.
+      const reason = res.status >= 500 && /weatherwitch/.test(url.hostname) ? (await res.json().catch(() => null))?.error : null;
+      lastError = Object.assign(new Error(`${url.hostname} responded with ${res.status}`), { status: res.status, reason: typeof reason === 'string' ? reason : null });
       retryable = res.status >= 500 || res.status === 429;
     } catch (err) {
       if (cancel?.aborted) throw abortError();
@@ -157,7 +159,9 @@ export async function getJSONEntry(base, params = {}, options = {}) {
         }
         throw err;
       })
-      .finally(() => inflight.delete(key));
+      .finally(() => {
+        if (inflight.get(key) === entry) inflight.delete(key);
+      });
     entry = { promise, controller, waiters: 0 };
     inflight.set(key, entry);
   }
@@ -167,7 +171,11 @@ export async function getJSONEntry(base, params = {}, options = {}) {
   // Callers without a signal never give up, so they keep the request alive.
   const release = () => {
     current.waiters -= 1;
-    if (current.waiters <= 0) current.controller.abort();
+    if (current.waiters > 0) return;
+    current.controller.abort();
+    // Forget it now, so a caller arriving before it settles (React's second
+    // effect run, a quick re-render) starts afresh instead of joining an abort.
+    if (inflight.get(key) === current) inflight.delete(key);
   };
   return forCaller(current.promise, signal, release);
 }

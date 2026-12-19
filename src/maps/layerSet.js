@@ -4,8 +4,10 @@ import { ALL_LAYERS, NONE, isLayer, layerLabel } from './layers.js';
 
 /** Forecast grids share one map source and one data request, so one shows at a time. */
 export const GRID_LAYERS = new Set(['temperature', 'smoke', 'snow', 'fireDanger', 'ocean']);
+/** Layers that step by day: fronts (now, then days 1-3) and the risk outlooks (days 1-3). */
+export const STEPPED_LAYERS = new Set(['fronts', 'severe', 'fireOutlook', 'floodOutlook']);
 /** Layers with a time axis. */
-export const isAnimated = (id) => id === 'rain' || GRID_LAYERS.has(id);
+export const isAnimated = (id) => id === 'rain' || STEPPED_LAYERS.has(id) || GRID_LAYERS.has(id);
 
 const ORDER = new Map(ALL_LAYERS.map((l, i) => [l.id, i]));
 

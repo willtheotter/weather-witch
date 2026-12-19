@@ -53,3 +53,28 @@ describe('pollen adapter', () => {
     expect(r.status).toBe('available');
   });
 });
+
+describe('pollen with real spring readings (Paris, April 2026)', () => {
+  // Recorded from Open-Meteo's CAMS air-quality API: birch season in full swing.
+  const april = fixtureJSON<{ hourly: OMSeries }>('om-pollen-paris-april.json');
+
+  it('reports each pollen type above zero, worst first, with its level', () => {
+    const r = readOpenMeteoPollen(april.hourly, '2026-04-08');
+    expect(r.status).toBe('available');
+    if (r.status !== 'available') return;
+    expect(r.types[0]).toMatchObject({ id: 'birch_pollen', name: 'birch', level: 'High' });
+    expect(r.types[0].peak).toBeGreaterThanOrEqual(50);
+    expect(r.types.map((x) => x.id)).not.toContain('mugwort_pollen');
+    expect(r.types.every((x, i, a) => i === 0 || a[i - 1].peak >= x.peak)).toBe(true);
+  });
+});
+
+describe('pollen labels', () => {
+  it('says grains in plain words, with traces as "under 1"', async () => {
+    const { grainsLabel, pollenName } = await import('./pollen');
+    expect(grainsLabel(154)).toBe('154 grains/m³');
+    expect(grainsLabel(0.8)).toBe('1 grain/m³');
+    expect(grainsLabel(0.3)).toBe('under 1 grain/m³');
+    expect(pollenName('birch')).toBe('Birch');
+  });
+});

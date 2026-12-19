@@ -1,0 +1,479 @@
+[
+ {
+  "signature": "air-quality-api.open-meteo.com/v1/air-quality?current=us_aqi,pm2_5,pm10,ozone&timezone=auto",
+  "url": "https://api.weatherwitch.app/om/air-quality-api/v1/air-quality?latitude=41.26&longitude=-95.93&timezone=auto&current=us_aqi%2Cpm2_5%2Cpm10%2Cozone",
+  "status": 200,
+  "file": "8782d698e1b8.json",
+  "recordedAt": "2026-12-19T06:05:08.989Z"
+ },
+ {
+  "signature": "air-quality-api.open-meteo.com/v1/air-quality?current=us_aqi,pm2_5&timezone=auto",
+  "url": "https://api.weatherwitch.app/om/air-quality-api/v1/air-quality?latitude=34.052&longitude=-118.244&current=us_aqi%2Cpm2_5&timezone=auto",
+  "status": 200,
+  "file": "611fdfbdaff0.json",
+  "recordedAt": "2026-12-19T06:06:43.808Z"
+ },
+ {
+  "signature": "air-quality-api.open-meteo.com/v1/air-quality?forecast_days=1&hourly=us_aqi,pm2_5&past_days=90&timezone=auto",
+  "url": "https://api.weatherwitch.app/om/air-quality-api/v1/air-quality?latitude=34.05&longitude=-118.24&timezone=auto&past_days=90&forecast_days=1&hourly=us_aqi%2Cpm2_5",
+  "status": 200,
+  "file": "2eccfa74b10a.json",
+  "recordedAt": "2026-12-19T06:06:54.354Z"
+ },
+ {
+  "signature": "air-quality-api.open-meteo.com/v1/air-quality?forecast_days=2&hourly=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&timezone=auto",
+  "url": "https://api.weatherwitch.app/om/air-quality-api/v1/air-quality?latitude=48.86&longitude=2.35&timezone=auto&forecast_days=2&start_date=2026-04-09&hourly=alder_pollen%2Cbirch_pollen%2Cgrass_pollen%2Cmugwort_pollen%2Colive_pollen%2Cragweed_pollen",
+  "status": 200,
+  "file": "47fc671ebb59.json",
+  "recordedAt": "2026-12-19T07:09:05.764Z"
+ },
+ {
+  "signature": "air-quality-api.open-meteo.com/v1/air-quality?forecast_days=2&hourly=pm2_5&timeformat=unixtime&timezone=GMT",
+  "url": "https://api.weatherwitch.app/om/air-quality-api/v1/air-quality?latitude=40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70&longitude=-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75&hourly=pm2_5&forecast_days=2&timezone=GMT&timeformat=unixtime",
+  "status": 200,
+  "file": "2dd5394eeec7.json",
+  "recordedAt": "2026-12-19T06:08:14.961Z"
+ },
+ {
+  "signature": "air-quality-api.open-meteo.com/v1/air-quality?forecast_days=4&hourly=pm2_5,us_aqi&timezone=auto",
+  "url": "https://api.weatherwitch.app/om/air-quality-api/v1/air-quality?latitude=34.05&longitude=-118.24&timezone=auto&forecast_days=4&hourly=pm2_5%2Cus_aqi",
+  "status": 200,
+  "file": "a88e62ae5846.json",
+  "recordedAt": "2026-12-19T06:06:43.784Z"
+ },
+ {
+  "signature": "air-quality-api.open-meteo.com/v1/air-quality?forecast_days=5&hourly=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,sulphur_dioxide,carbon_monoxide,uv_index&timezone=auto",
+  "url": "https://api.weatherwitch.app/om/air-quality-api/v1/air-quality?latitude=34.05&longitude=-118.24&timezone=auto&forecast_days=5&hourly=us_aqi%2Cpm2_5%2Cpm10%2Cozone%2Cnitrogen_dioxide%2Csulphur_dioxide%2Ccarbon_monoxide%2Cuv_index",
+  "status": 200,
+  "file": "8697a78c68b0.json",
+  "recordedAt": "2026-12-19T06:06:53.625Z"
+ },
+ {
+  "signature": "api.open-meteo.com/v1/elevation",
+  "url": "https://api.weatherwitch.app/om/api/v1/elevation?latitude=41.257%2C41.437%2C41.384%2C41.257%2C41.13%2C41.077%2C41.13%2C41.257%2C41.384%2C41.662%2C41.543%2C41.256%2C40.97%2C40.852%2C40.97%2C41.256%2C41.543&longitude=-95.934%2C-95.934%2C-95.764%2C-95.695%2C-95.765%2C-95.934%2C-96.103%2C-96.173%2C-96.104%2C-95.934%2C-95.552%2C-95.396%2C-95.555%2C-95.934%2C-96.313%2C-96.472%2C-96.316",
+  "status": 200,
+  "file": "7e8cc0212ad5.json",
+  "recordedAt": "2026-12-19T06:05:08.831Z"
+ },
+ {
+  "signature": "api.open-meteo.com/v1/forecast?current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunrise,sunset&forecast_days=16&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,snowfall,weather_code,cloud_cover_low,wind_speed_10m,wind_direction_10m,wind_gusts_10m&precipitation_unit=inch&temperature_unit=fahrenheit&timezone=auto&wind_speed_unit=mph",
+  "url": "https://api.weatherwitch.app/om/api/v1/forecast?latitude=41.26&longitude=-95.93&timezone=auto&forecast_days=16&current=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Cweather_code%2Ccloud_cover%2Cpressure_msl%2Cwind_speed_10m%2Cwind_direction_10m%2Cwind_gusts_10m%2Cis_day&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation_probability%2Cprecipitation%2Csnowfall%2Cweather_code%2Ccloud_cover_low%2Cwind_speed_10m%2Cwind_direction_10m%2Cwind_gusts_10m&daily=weather_code%2Ctemperature_2m_max%2Ctemperature_2m_min%2Cprecipitation_sum%2Csnowfall_sum%2Cprecipitation_probability_max%2Cwind_speed_10m_max%2Cwind_gusts_10m_max%2Cwind_direction_10m_dominant%2Cuv_index_max%2Csunrise%2Csunset&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch",
+  "status": 200,
+  "file": "88f9b1432241.json",
+  "recordedAt": "2026-12-19T06:05:08.948Z"
+ },
+ {
+  "signature": "api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&precipitation_unit=inch&temperature_unit=fahrenheit&timezone=auto&wind_speed_unit=mph",
+  "url": "https://api.weatherwitch.app/om/api/v1/forecast?latitude=34.0195%2C34.0522%2C34.1683%2C33.9806%2C34.2439%2C33.8303&longitude=-118.4912%2C-118.2437%2C-118.6059%2C-117.3755%2C-116.9114%2C-116.5453&timezone=auto&forecast_days=1&current=temperature_2m%2Cweather_code%2Cis_day&daily=temperature_2m_max%2Ctemperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch",
+  "status": 200,
+  "file": "e62f4d0d76d1.json",
+  "recordedAt": "2026-12-19T06:05:53.185Z"
+ },
+ {
+  "signature": "api.open-meteo.com/v1/forecast?daily=precipitation_sum,et0_fao_evapotranspiration&forecast_days=7&hourly=soil_moisture_0_to_1cm,soil_moisture_9_to_27cm,vapour_pressure_deficit&past_days=30&precipitation_unit=inch&timezone=auto",
+  "url": "https://api.weatherwitch.app/om/api/v1/forecast?latitude=34.05&longitude=-118.24&timezone=auto&past_days=30&forecast_days=7&hourly=soil_moisture_0_to_1cm%2Csoil_moisture_9_to_27cm%2Cvapour_pressure_deficit&daily=precipitation_sum%2Cet0_fao_evapotranspiration&precipitation_unit=inch",
+  "status": 200,
+  "file": "0f9d84217437.json",
+  "recordedAt": "2026-12-19T06:06:53.602Z"
+ },
+ {
+  "signature": "api.open-meteo.com/v1/forecast?daily=precipitation_sum&forecast_days=1&past_days=14&timezone=auto",
+  "url": "https://api.weatherwitch.app/om/api/v1/forecast?latitude=41.26&longitude=-95.93&timezone=auto&past_days=14&forecast_days=1&daily=precipitation_sum",
+  "status": 200,
+  "file": "122ad29f7cd6.json",
+  "recordedAt": "2026-12-19T06:05:08.853Z"
+ },
+ {
+  "signature": "api.open-meteo.com/v1/forecast?daily=temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=16&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&precipitation_unit=inch&temperature_unit=fahrenheit&timezone=auto&wind_speed_unit=mph",
+  "url": "https://api.weatherwitch.app/om/api/v1/forecast?latitude=41.26&longitude=-95.93&timezone=auto&forecast_days=16&models=ecmwf_ifs025%2Cgfs_seamless%2Cicon_seamless%2Cgem_seamless&daily=temperature_2m_max%2Ctemperature_2m_min%2Cprecipitation_sum&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch",
+  "status": 200,
+  "file": "83b309a6631c.json",
+  "recordedAt": "2026-12-19T06:05:08.936Z"
+ },
+ {
+  "signature": "api.open-meteo.com/v1/forecast?forecast_days=2&hourly=temperature_2m&timeformat=unixtime&timezone=GMT",
+  "url": "https://api.weatherwitch.app/om/api/v1/forecast?latitude=40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C40.54%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C38.56%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C36.58%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C34.61%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C32.63%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C30.65%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C28.67%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70%2C26.70&longitude=-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75%2C-125.57%2C-123.60%2C-121.62%2C-119.64%2C-117.66%2C-115.69%2C-113.71%2C-111.73%2C-109.75&hourly=temperature_2m&forecast_days=2&timezone=GMT&timeformat=unixtime",
+  "status": 200,
+  "file": "c0663c5f5899.json",
+  "recordedAt": "2026-12-19T06:08:34.443Z"
+ },
+ {
+  "signature": "api.open-meteo.com/v1/forecast?forecast_hours=24&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&precipitation_unit=inch&temperature_unit=fahrenheit&timezone=auto&wind_speed_unit=mph",
+  "url": "https://api.weatherwitch.app/om/api/v1/forecast?latitude=33.928%2C33.945%2C33.945%2C33.931%2C33.911%2C34.213%2C33.879%2C34.390%2C34.492%2C34.569%2C34.110%2C34.675%2C34.704%2C34.719%2C33.710&longitude=-118.244%2C-118.322%2C-118.326%2C-118.177%2C-118.177%2C-118.162%2C-118.103%2C-118.086%2C-117.940%2C-118.112%2C-118.907%2C-118.158%2C-118.113%2C-118.148%2C-117.547&timezone=auto&forecast_hours=24&hourly=temperature_2m%2Crelative_humidity_2m%2Cwind_speed_10m%2Cwind_direction_10m%2Cwind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch",
+  "status": 200,
+  "file": "d2dea584059b.json",
+  "recordedAt": "2026-12-19T06:06:43.836Z"
+ },
+ {
+  "signature": "api.open-meteo.com/v1/forecast?forecast_hours=24&hourly=temperature_2m&precipitation_unit=inch&temperature_unit=fahrenheit&timeformat=unixtime&timezone=GMT&wind_speed_unit=mph",
+  "url": "https://api.weatherwitch.app/om/api/v1/forecast?latitude=34.05%2C37.77%2C32.72%2C47.61%2C45.52%2C36.17%2C33.45%2C40.76%2C39.74%2C35.08%2C32.78%2C29.76%2C44.98%2C41.88%2C39.1%2C29.95%2C33.75%2C25.76%2C38.91%2C40.71%2C42.36%2C42.33%2C61.22%2C21.31%2C49.28%2C43.65%2C25.69%2C38.58%2C36.74%2C35.37%2C34.42%2C33.83%2C39.53%2C32.22%2C35.2%2C31.76%2C43.62%2C47.66%2C32.51%2C29.07%2C29.42%2C30.27%2C35.47%2C38.63%2C36.16%2C33.77%2C34.15%2C34.02%2C34.18%2C33.95%2C33.84%2C34.69%2C34.27%2C34.03%2C34.24%2C34.2%2C34.11&longitude=-118.24%2C-122.42%2C-117.16%2C-122.33%2C-122.68%2C-115.14%2C-112.07%2C-111.89%2C-104.99%2C-106.65%2C-96.8%2C-95.37%2C-93.27%2C-87.63%2C-94.58%2C-90.07%2C-84.39%2C-80.19%2C-77.04%2C-74.01%2C-71.06%2C-83.05%2C-149.9%2C-157.86%2C-123.12%2C-79.38%2C-100.32%2C-121.49%2C-119.79%2C-119.02%2C-119.7%2C-116.55%2C-119.81%2C-110.97%2C-111.65%2C-106.49%2C-116.2%2C-117.43%2C-117.04%2C-110.96%2C-98.49%2C-97.74%2C-97.52%2C-90.2%2C-86.78%2C-118.19%2C-118.14%2C-118.49%2C-118.31%2C-117.4%2C-117.91%2C-118.15%2C-119.23%2C-118.78%2C-116.91%2C-119.18%2C-117.29&hourly=temperature_2m&forecast_hours=24&timeformat=unixtime&timezone=GMT&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch",
+  "status": 200,
+  "file": "51e2953af05d.json",
+  "recordedAt": "2026-12-19T06:08:31.908Z"
+ },
+ {
+  "signature": "api.open-meteo.com/v1/forecast?forecast_hours=48&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,relative_humidity_2m,cloud_cover,cloud_cover_low,cloud_cover_high,snowfall,dew_point_2m,pressure_msl,wind_direction_10m,uv_index&precipitation_unit=inch&temperature_unit=fahrenheit&timezone=auto&wind_speed_unit=mph",
+  "url": "https://api.weatherwitch.app/om/api/v1/forecast?latitude=34.052&longitude=-118.244&timezone=auto&forecast_hours=48&hourly=temperature_2m%2Capparent_temperature%2Cprecipitation%2Cprecipitation_probability%2Cwind_speed_10m%2Cwind_gusts_10m%2Crelative_humidity_2m%2Ccloud_cover%2Ccloud_cover_low%2Ccloud_cover_high%2Csnowfall%2Cdew_point_2m%2Cpressure_msl%2Cwind_direction_10m%2Cuv_index&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch",
+  "status": 200,
+  "file": "e2841ec7486f.json",
+  "recordedAt": "2026-12-19T06:07:36.846Z"
+ },
+ {
+  "signature": "api.open-meteo.com/v1/forecast?forecast_minutely_15=12&minutely_15=precipitation&past_minutely_15=1&precipitation_unit=inch&timezone=auto",
+  "url": "https://api.weatherwitch.app/om/api/v1/forecast?latitude=41.26&longitude=-95.93&timezone=auto&minutely_15=precipitation&forecast_minutely_15=12&past_minutely_15=1&precipitation_unit=inch",
+  "status": 200,
+  "file": "dfa7abcf6fa1.json",
+  "recordedAt": "2026-12-19T06:05:09.041Z"
+ },
+ {
+  "signature": "api.tidesandcurrents.noaa.gov/api/prod/datagetter?application=WeatherWitch&datum=MLLW&format=json&interval=h&product=predictions&range=48&time_zone=gmt&units=english",
+  "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=WeatherWitch&begin_date=20261219+06%3A00&range=48&datum=MLLW&station=9410777&time_zone=gmt&units=english&interval=h&format=json",
+  "status": 200,
+  "file": "53373c602928.json",
+  "recordedAt": "2026-12-19T06:08:22.638Z"
+ },
+ {
+  "signature": "api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions",
+  "url": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions",
+  "status": 200,
+  "file": "cd1f3bea2e0f.json",
+  "recordedAt": "2026-12-19T06:08:22.541Z"
+ },
+ {
+  "signature": "api.weather.gov/alerts/active",
+  "url": "https://api.weather.gov/alerts/active?point=34.0522%2C-118.2437",
+  "status": 200,
+  "file": "84b4eafc0277.json",
+  "recordedAt": "2026-12-19T06:02:59.215Z"
+ },
+ {
+  "signature": "archive-api.open-meteo.com/v1/archive?hourly=precipitation,wind_gusts_10m,relative_humidity_2m,temperature_2m&timeformat=unixtime&timezone=GMT&wind_speed_unit=ms",
+  "url": "https://api.weatherwitch.app/om/archive-api/v1/archive?latitude=34.05&longitude=-118.53&start_date=2025-01-07&end_date=2025-01-10&hourly=precipitation%2Cwind_gusts_10m%2Crelative_humidity_2m%2Ctemperature_2m&timezone=GMT&timeformat=unixtime&wind_speed_unit=ms",
+  "status": 200,
+  "file": "8d1406c3aeb3.json",
+  "recordedAt": "2026-12-19T06:43:41.260Z"
+ },
+ {
+  "signature": "earthquake.usgs.gov/earthquakes/feed/v1.0/summary/*",
+  "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson",
+  "status": 200,
+  "file": "249ec9af4743.json",
+  "recordedAt": "2026-12-19T06:02:50.055Z"
+ },
+ {
+  "signature": "earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson",
+  "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson",
+  "status": 200,
+  "file": "9e7b3b93d4e2.json",
+  "recordedAt": "2026-12-19T06:02:50.058Z"
+ },
+ {
+  "signature": "ensemble-api.open-meteo.com/v1/ensemble?daily=temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=15&models=ecmwf_ifs025&precipitation_unit=inch&temperature_unit=fahrenheit&timezone=auto&wind_speed_unit=mph",
+  "url": "https://api.weatherwitch.app/om/ensemble-api/v1/ensemble?latitude=41.26&longitude=-95.93&timezone=auto&models=ecmwf_ifs025&forecast_days=15&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&daily=temperature_2m_max%2Ctemperature_2m_min%2Cprecipitation_sum",
+  "status": 200,
+  "file": "01f2d9709854.json",
+  "recordedAt": "2026-12-19T06:05:09.523Z"
+ },
+ {
+  "signature": "ensemble-api.open-meteo.com/v1/ensemble?forecast_days=10&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,relative_humidity_2m&models=ecmwf_ifs025&timezone=auto&wind_speed_unit=mph",
+  "url": "https://api.weatherwitch.app/om/ensemble-api/v1/ensemble?latitude=34.05&longitude=-118.24&timezone=auto&models=ecmwf_ifs025&forecast_days=10&hourly=wind_speed_10m%2Cwind_gusts_10m%2Cwind_direction_10m%2Crelative_humidity_2m&wind_speed_unit=mph",
+  "status": 200,
+  "file": "6a0f6d0898b0.json",
+  "recordedAt": "2026-12-19T06:05:33.306Z"
+ },
+ {
+  "signature": "ensemble-api.open-meteo.com/v1/ensemble?forecast_days=3&hourly=temperature_2m&models=ecmwf_ifs025&precipitation_unit=inch&temperature_unit=fahrenheit&timezone=auto&wind_speed_unit=mph",
+  "url": "https://api.weatherwitch.app/om/ensemble-api/v1/ensemble?latitude=34.05&longitude=-118.24&timezone=auto&models=ecmwf_ifs025&forecast_days=3&hourly=temperature_2m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch",
+  "status": 200,
+  "file": "204adec32733.json",
+  "recordedAt": "2026-12-19T06:08:32.674Z"
+ },
+ {
+  "signature": "eonet.gsfc.nasa.gov/api/v3/events?days=30&limit=500&status=open",
+  "url": "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30&limit=500",
+  "status": 200,
+  "file": "beb9f1bb3c1d.json",
+  "recordedAt": "2026-12-19T06:10:32.687Z"
+ },
+ {
+  "signature": "geocoding-api.open-meteo.com/v1/search?count=6&format=json&language=en",
+  "url": "https://api.weatherwitch.app/om/geocoding-api/v1/search?name=Denver&count=6&language=en&format=json",
+  "status": 200,
+  "file": "ae490e9c9135.json",
+  "recordedAt": "2026-12-19T06:54:28.208Z"
+ },
+ {
+  "signature": "mapservices.weather.noaa.gov/eventdriven/rest/services/water/riv_gauges/MapServer/*/query?f=geojson&geometryType=esriGeometryEnvelope&inSR=4326&outFields=gaugelid,status,location,waterbody,forecast,units,flood,fcsttime,url&outSR=4326&spatialRel=esriSpatialRelIntersects&where=1=1",
+  "url": "https://mapservices.weather.noaa.gov/eventdriven/rest/services/water/riv_gauges/MapServer/15/query?where=1%3D1&geometry=-119.7437%2C32.852199999999996%2C-116.7437%2C35.2522&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=gaugelid%2Cstatus%2Clocation%2Cwaterbody%2Cforecast%2Cunits%2Cflood%2Cfcsttime%2Curl&outSR=4326&f=geojson",
+  "status": 200,
+  "file": "763e487c5a70.json",
+  "recordedAt": "2026-12-19T06:04:19.478Z"
+ },
+ {
+  "signature": "mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/*/query?f=geojson&geometryPrecision=4&geometryType=esriGeometryEnvelope&inSR=4326&maxAllowableOffset=0.0148&outFields=*&outSR=4326&spatialRel=esriSpatialRelIntersects&where=1=1",
+  "url": "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query?where=1%3D1&geometry=-124.17631718750022%2C29.611188030734567%2C-112.31108281250033%2C38.2722532086467&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&outSR=4326&maxAllowableOffset=0.0148&geometryPrecision=4&f=geojson",
+  "status": 200,
+  "file": "62f3d420d50c.json",
+  "recordedAt": "2026-12-19T06:07:39.634Z"
+ },
+ {
+  "signature": "mapservices.weather.noaa.gov/vector/rest/services/fire_weather/SPC_firewx/MapServer/*/query?f=geojson&geometryPrecision=3&outFields=*&returnGeometry=true&where=1=1",
+  "url": "https://mapservices.weather.noaa.gov/vector/rest/services/fire_weather/SPC_firewx/MapServer/5/query?where=1%3D1&outFields=*&returnGeometry=true&geometryPrecision=3&f=geojson",
+  "status": 200,
+  "file": "359187af7c34.json",
+  "recordedAt": "2026-12-19T06:08:11.968Z"
+ },
+ {
+  "signature": "mapservices.weather.noaa.gov/vector/rest/services/hazards/wpc_precip_hazards/MapServer/*/query?f=geojson&geometryPrecision=3&outFields=*&returnGeometry=true&where=1=1",
+  "url": "https://mapservices.weather.noaa.gov/vector/rest/services/hazards/wpc_precip_hazards/MapServer/0/query?where=1%3D1&outFields=*&returnGeometry=true&geometryPrecision=3&f=geojson",
+  "status": 200,
+  "file": "d4f566b9f3c8.json",
+  "recordedAt": "2026-12-19T06:08:21.969Z"
+ },
+ {
+  "signature": "mapservices.weather.noaa.gov/vector/rest/services/obs/nws_local_storm_reports/MapServer/*/query?f=geojson&geometryPrecision=3&outFields=descript,magnitude,units,loc_desc,state,lsr_validtime,valid_time,remarks,wfo&returnGeometry=true&where=1=1",
+  "url": "https://mapservices.weather.noaa.gov/vector/rest/services/obs/nws_local_storm_reports/MapServer/0/query?where=1%3D1&outFields=descript%2Cmagnitude%2Cunits%2Cloc_desc%2Cstate%2Clsr_validtime%2Cvalid_time%2Cremarks%2Cwfo&returnGeometry=true&geometryPrecision=3&f=geojson",
+  "status": 200,
+  "file": "803c23604cb0.json",
+  "recordedAt": "2026-12-19T06:07:37.106Z"
+ },
+ {
+  "signature": "mapservices.weather.noaa.gov/vector/rest/services/obs/surface_obs/MapServer/*/query?f=geojson&geometryPrecision=3&geometryType=esriGeometryEnvelope&inSR=4326&outFields=stationname,locationname,timeobs,temperature,dewpoint,winddir,windspeed,windgust,sealevelpress,sst,waveheight,tblname&returnGeometry=true&spatialRel=esriSpatialRelIntersects&where=1=1",
+  "url": "https://mapservices.weather.noaa.gov/vector/rest/services/obs/surface_obs/MapServer/30/query?where=1%3D1&geometry=-124.18%2C29.61%2C-112.31%2C38.27&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=stationname%2Clocationname%2Ctimeobs%2Ctemperature%2Cdewpoint%2Cwinddir%2Cwindspeed%2Cwindgust%2Csealevelpress%2Csst%2Cwaveheight%2Ctblname&returnGeometry=true&geometryPrecision=3&f=geojson",
+  "status": 200,
+  "file": "7e7614dc0e9e.json",
+  "recordedAt": "2026-12-19T06:08:34.587Z"
+ },
+ {
+  "signature": "mapservices.weather.noaa.gov/vector/rest/services/outlooks/natl_fcst_wx_chart/MapServer/*/query?f=geojson&outFields=feat,popupconte&returnGeometry=true&where=1=1",
+  "url": "https://mapservices.weather.noaa.gov/vector/rest/services/outlooks/natl_fcst_wx_chart/MapServer/25/query?where=1%3D1&outFields=feat%2Cpopupconte&returnGeometry=true&f=geojson",
+  "status": 200,
+  "file": "9a536de487b7.json",
+  "recordedAt": "2026-12-19T06:07:36.910Z"
+ },
+ {
+  "signature": "mapservices.weather.noaa.gov/vector/rest/services/outlooks/SPC_wx_outlks/MapServer/*/query?f=geojson&geometryPrecision=3&outFields=*&returnGeometry=true&where=1=1",
+  "url": "https://mapservices.weather.noaa.gov/vector/rest/services/outlooks/SPC_wx_outlks/MapServer/1/query?where=1%3D1&outFields=*&returnGeometry=true&geometryPrecision=3&f=geojson",
+  "status": 200,
+  "file": "40832b0b9222.json",
+  "recordedAt": "2026-12-19T06:07:37.005Z"
+ },
+ {
+  "signature": "marine-api.open-meteo.com/v1/marine?forecast_days=5&hourly=wave_height,sea_surface_temperature&timezone=auto",
+  "url": "https://api.weatherwitch.app/om/marine-api/v1/marine?latitude=34.052&longitude=-118.244&timezone=auto&forecast_days=5&hourly=wave_height%2Csea_surface_temperature",
+  "status": 200,
+  "file": "0cba9c4a7ff6.json",
+  "recordedAt": "2026-12-19T06:08:22.553Z"
+ },
+ {
+  "signature": "marine-api.open-meteo.com/v1/marine?forecast_days=7&hourly=wave_height,wave_period,swell_wave_height,sea_surface_temperature&length_unit=imperial&temperature_unit=fahrenheit&timezone=auto",
+  "url": "https://api.weatherwitch.app/om/marine-api/v1/marine?latitude=34.05&longitude=-118.24&timezone=auto&forecast_days=7&hourly=wave_height%2Cwave_period%2Cswell_wave_height%2Csea_surface_temperature&length_unit=imperial&temperature_unit=fahrenheit",
+  "status": 200,
+  "file": "10205b54f423.json",
+  "recordedAt": "2026-12-19T06:06:54.350Z"
+ },
+ {
+  "signature": "mesonet.agron.iastate.edu/data/gis/images/*/hrrr/refd_0000.json",
+  "url": "https://mesonet.agron.iastate.edu/data/gis/images/4326/hrrr/refd_0000.json",
+  "status": 200,
+  "file": "35c82304b368.json",
+  "recordedAt": "2026-12-19T06:07:39.240Z"
+ },
+ {
+  "signature": "mesonet.agron.iastate.edu/data/gis/images/*/USCOMP/n0q_0.json",
+  "url": "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json",
+  "status": 200,
+  "file": "095b76919a6e.json",
+  "recordedAt": "2026-12-19T06:07:39.142Z"
+ },
+ {
+  "signature": "services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/*/query?f=geojson&geometryType=esriGeometryEnvelope&inSR=4326&outFields=*&outSR=4326&resultRecordCount=500&spatialRel=esriSpatialRelIntersects&where=1=1",
+  "url": "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=1%3D1&geometry=-121.4937%2C31.5522%2C-114.9937%2C36.5522&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&outSR=4326&resultRecordCount=500&f=geojson",
+  "status": 200,
+  "file": "403356caee2b.json",
+  "recordedAt": "2026-12-19T06:04:20.145Z"
+ },
+ {
+  "signature": "services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/*/query?f=geojson&geometryPrecision=3&maxAllowableOffset=0.005&outFields=*&outSR=4326&where=1=1",
+  "url": "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&geometryPrecision=3&maxAllowableOffset=0.005&f=geojson",
+  "status": 200,
+  "file": "48ed9347bd45.json",
+  "recordedAt": "2026-12-19T06:04:19.559Z"
+ },
+ {
+  "signature": "services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters/FeatureServer/*/query?f=geojson&geometryPrecision=3&geometryType=esriGeometryEnvelope&inSR=4326&maxAllowableOffset=0.004&outFields=*&outSR=4326&resultRecordCount=2000&spatialRel=esriSpatialRelIntersects&where=1=1",
+  "url": "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters/FeatureServer/0/query?where=1%3D1&geometry=-119.7437%2C32.5522%2C-116.7437%2C35.5522&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&outSR=4326&geometryPrecision=3&maxAllowableOffset=0.004&resultRecordCount=2000&f=geojson",
+  "status": 200,
+  "file": "c3117f840e1c.json",
+  "recordedAt": "2026-12-19T06:04:20.422Z"
+ },
+ {
+  "signature": "weather-witch-api/air/now",
+  "url": "https://api.weatherwitch.app/air/now?lat=41.3&lon=-95.9",
+  "status": 200,
+  "file": "aeda3252e131.json",
+  "recordedAt": "2026-12-19T06:05:10.393Z"
+ },
+ {
+  "signature": "weather-witch-api/air/sensors?east=-117.44&north=34.65&south=33.45&west=-119.04",
+  "url": "https://api.weatherwitch.app/air/sensors?south=33.45&west=-119.04&north=34.65&east=-117.44",
+  "status": 200,
+  "file": "8e9821eddd6a.json",
+  "recordedAt": "2026-12-19T06:06:54.352Z"
+ },
+ {
+  "signature": "weather-witch-api/alerts",
+  "url": "https://api.weatherwitch.app/alerts?point=41.2565%2C-95.9345",
+  "status": 200,
+  "file": "5e1689095faa.json",
+  "recordedAt": "2026-12-19T06:05:09.105Z"
+ },
+ {
+  "signature": "weather-witch-api/api/health",
+  "url": "https://api.weatherwitch.app/api/health",
+  "status": 200,
+  "file": "6cf21f19dfd7.json",
+  "recordedAt": "2026-12-19T06:21:09.982Z"
+ },
+ {
+  "signature": "weather-witch-api/co2",
+  "url": "https://api.weatherwitch.app/co2",
+  "status": 200,
+  "file": "0c6dad889378.json",
+  "recordedAt": "2026-12-19T06:06:53.622Z"
+ },
+ {
+  "signature": "weather-witch-api/drought",
+  "url": "https://api.weatherwitch.app/drought",
+  "status": 200,
+  "file": "ca5c39bcbcef.json",
+  "recordedAt": "2026-12-19T06:06:43.873Z"
+ },
+ {
+  "signature": "weather-witch-api/drought/history",
+  "url": "https://api.weatherwitch.app/drought/history?lat=34.052&lon=-118.244",
+  "status": 200,
+  "file": "a1a46274dfdb.json",
+  "recordedAt": "2026-12-19T07:07:19.994Z"
+ },
+ {
+  "signature": "weather-witch-api/enso",
+  "url": "https://api.weatherwitch.app/enso",
+  "status": 200,
+  "file": "899a98660b85.json",
+  "recordedAt": "2026-12-19T06:05:33.296Z"
+ },
+ {
+  "signature": "weather-witch-api/events/on-this-day?day=18&limit=6&month=12&radiusKm=600",
+  "url": "https://api.weatherwitch.app/events/on-this-day?lat=34.052&lon=-118.244&month=12&day=18&radiusKm=600&limit=6",
+  "status": 200,
+  "file": "617e0911c733.json",
+  "recordedAt": "2026-12-19T06:05:43.535Z"
+ },
+ {
+  "signature": "weather-witch-api/fires/archive?days=3&east=-117.8&north=34.4&south=33.9&west=-118.9",
+  "url": "https://api.weatherwitch.app/fires/archive?west=-118.9&south=33.9&east=-117.8&north=34.4&date=2025-01-07&days=3",
+  "status": 200,
+  "file": "8e2cf5dbd31a.json",
+  "recordedAt": "2026-12-19T06:43:41.295Z"
+ },
+ {
+  "signature": "weather-witch-api/fires/hotspots?east=-112.31&north=38.27&south=29.61&west=-124.18",
+  "url": "https://api.weatherwitch.app/fires/hotspots?south=29.61&west=-124.18&north=38.27&east=-112.31",
+  "status": 200,
+  "file": "a0629fc10171.json",
+  "recordedAt": "2026-12-19T06:08:14.730Z"
+ },
+ {
+  "signature": "weather-witch-api/fronts/analysis",
+  "url": "https://api.weatherwitch.app/fronts/analysis",
+  "status": 200,
+  "file": "3a5f3ae849b4.json",
+  "recordedAt": "2026-12-19T06:07:36.861Z"
+ },
+ {
+  "signature": "weather-witch-api/fronts/archive?time=2025-01-07T09:00Z",
+  "url": "https://api.weatherwitch.app/fronts/archive?time=2025-01-07T09:00Z",
+  "status": 200,
+  "file": "e18e17780827.json",
+  "recordedAt": "2026-12-19T06:43:41.328Z"
+ },
+ {
+  "signature": "weather-witch-api/gfs/wind",
+  "url": "https://api.weatherwitch.app/gfs/wind",
+  "status": 200,
+  "file": "d525ac2b6bdb.bin",
+  "recordedAt": "2026-12-19T06:08:02.035Z",
+  "binary": true
+ },
+ {
+  "signature": "weather-witch-api/grids/temperature?set=conus-3",
+  "url": "https://api.weatherwitch.app/grids/temperature?set=conus-3",
+  "status": 200,
+  "file": "cfec46721d3c.json",
+  "recordedAt": "2026-12-19T06:16:48.615Z"
+ },
+ {
+  "signature": "weather-witch-api/grids/temperature?set=socal-1",
+  "url": "https://api.weatherwitch.app/grids/temperature?set=socal-1",
+  "status": 200,
+  "file": "29fdffb6c461.json",
+  "recordedAt": "2026-12-19T06:16:48.577Z"
+ },
+ {
+  "signature": "weather-witch-api/outlook",
+  "url": "https://api.weatherwitch.app/outlook?lat=34.05&lon=-118.24",
+  "status": 200,
+  "file": "b48fb4f6d639.json",
+  "recordedAt": "2026-12-19T06:05:33.295Z"
+ },
+ {
+  "signature": "weather-witch-api/records",
+  "url": "https://api.weatherwitch.app/records?lat=41.257&lon=-95.934",
+  "status": 200,
+  "file": "4e58ad4fccad.json",
+  "recordedAt": "2026-12-19T06:05:10.451Z"
+ },
+ {
+  "signature": "weather-witch-api/verification",
+  "url": "https://api.weatherwitch.app/verification?lat=34.05&lon=-118.24&name=Los+Angeles",
+  "status": 200,
+  "file": "fe0e81de0642.json",
+  "recordedAt": "2026-12-19T06:05:33.310Z"
+ },
+ {
+  "signature": "weather-witch-api/water/flood",
+  "url": "https://api.weatherwitch.app/water/flood?id=SCPC1",
+  "status": 200,
+  "file": "df27017a1514.json",
+  "recordedAt": "2026-12-19T06:08:23.067Z"
+ },
+ {
+  "signature": "weather-witch-api/water/reservoirs",
+  "url": "https://api.weatherwitch.app/water/reservoirs",
+  "status": 200,
+  "file": "0eb971c36cd1.json",
+  "recordedAt": "2026-12-19T06:08:26.298Z"
+ },
+ {
+  "signature": "weather-witch-api/water/rivers?east=-117.44&north=34.65&south=33.45&west=-119.04",
+  "url": "https://api.weatherwitch.app/water/rivers?south=33.45&west=-119.04&north=34.65&east=-117.44",
+  "status": 200,
+  "file": "8ad800443355.json",
+  "recordedAt": "2026-12-19T06:06:45.030Z"
+ },
+ {
+  "signature": "weather-witch-api/water/rivers?east=-117.84&north=34.35&south=33.75&west=-118.64",
+  "url": "https://api.weatherwitch.app/water/rivers?south=33.75&west=-118.64&north=34.35&east=-117.84",
+  "status": 200,
+  "file": "8db9506d9a8a.json",
+  "recordedAt": "2026-12-19T06:06:44.660Z"
+ },
+ {
+  "signature": "weather-witch-api/water/snow",
+  "url": "https://api.weatherwitch.app/water/snow",
+  "status": 200,
+  "file": "81726b0b60eb.json",
+  "recordedAt": "2026-12-19T06:10:32.720Z"
+ }
+]

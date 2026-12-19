@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:live": "VITE_DATA_MODE=live vite",
+    "dev:record": "VITE_DATA_MODE=record vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -12,7 +14,11 @@
     "lint": "eslint .",
     "size": "node scripts/bundle-size.mjs --max=101",
     "typecheck": "tsc -p tsconfig.json",
-    "portfolio": "node scripts/export-portfolio.mjs"
+    "portfolio": "node scripts/export-portfolio.mjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run size",
+    "test:e2e": "playwright test --project=desktop --project=mobile --project=offline",
+    "screenshots": "playwright test --project=screenshots",
+    "deploy:preview": "VITE_API_BASE=https://weather-witch-api-preview.lightmeupwill.workers.dev VITE_DATA_MODE=live vite build && npx wrangler@4.153.0 deploy --config wrangler.site.toml --env preview"
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",
@@ -23,6 +29,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@resvg/resvg-wasm": "^2.6.2",
     "@types/node": "^22.20.8",
     "@vitejs/plugin-react": "^6.2.1",
     "eslint": "^10.17.0",
@@ -31,6 +39,7 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0",
     "vite": "^8.4.4",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "wawoff2": "^2.0.1"
   }
 }

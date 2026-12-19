@@ -9,6 +9,7 @@ import AlertHistory from '../components/AlertHistory.jsx';
 import TodayInHistory from '../components/TodayInHistory.jsx';
 
 const SkyOnDate = lazy(() => import('../components/sky/SkyOnDate.jsx'));
+const StormReplay = lazy(() => import('./past/StormReplay.jsx'));
 import { getArchive } from '../api/openMeteo.js';
 import { describeSource } from '../data/providers/records';
 import { getEventsNear, getEventsOnThisDay, hasBackend } from '../api/backend.js';
@@ -29,6 +30,7 @@ import Chart from '../components/charts/Chart.jsx';
 const VIEWS = [
   { id: 'today', label: 'On this day' },
   { id: 'events', label: 'Major events' },
+  { id: 'replay', label: 'Storm replay' },
   { id: 'extremes', label: 'Records' },
   { id: 'analogs', label: 'Days like today' },
   { id: 'maps', label: 'Disaster history' },
@@ -60,6 +62,11 @@ export default function PastSection({ place, units, weather, colors, theme, regi
       )}
       {view === 'extremes' && <ExtremesView place={place} units={units} weather={weather} colors={colors} theme={theme} />}
       {view === 'events' && <EventsView place={place} units={units} weather={weather} colors={colors} theme={theme} />}
+      {view === 'replay' && (
+        <Suspense fallback={<p className="status">Rewinding the storm…</p>}>
+          <StormReplay units={units} theme={theme} />
+        </Suspense>
+      )}
       {view === 'analogs' && <AnalogsView place={place} units={units} weather={weather} />}
       {view === 'maps' && <HistoryMapsView place={place} theme={theme} colors={colors} region={region} units={units} />}
       {view === 'alerts' && <AlertHistory place={place} region={region} />}

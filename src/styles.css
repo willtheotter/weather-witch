@@ -192,7 +192,7 @@ h3 {
   width: 100%;
   padding: 0.5rem 0.75rem;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-leaf);
   background: none;
   text-align: left;
   cursor: pointer;
@@ -293,18 +293,35 @@ main {
 }
 
 /* A failed data source: quiet, not red (red is for hazards). */
+/* Fixed at the bottom of the screen, so a source failing mid-load never
+   pushes the page down (no layout shift); dismissible. */
 .source-notice {
+  position: fixed;
+  z-index: 1300;
+  left: 50%;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(40rem, calc(100% - 2rem));
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
   align-items: baseline;
   justify-content: space-between;
-  margin: 0 0 1rem;
-  padding: 0.5rem 0.75rem;
+  margin: 0;
+  padding: 0.45rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 8px;
-  color: var(--mist);
-  font-size: 0.9rem;
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.35);
+  color: var(--moonlight);
+  font-size: 0.8rem;
+}
+
+/* Phones: sit just above the bottom bar. */
+@media (max-width: 700px) {
+  .source-notice {
+    bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  }
 }
 
 .source-notice p {
@@ -463,7 +480,7 @@ main {
   padding: 0.5rem 0.75rem;
   background: var(--night);
   border: 1px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-control);
   font-size: 0.9rem;
 }
 
@@ -691,7 +708,7 @@ main {
 .date-row input {
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-control);
   background: var(--surface);
 }
 
@@ -986,7 +1003,8 @@ main {
 }
 
 .confidence-low {
-  color: var(--danger);
+  color: var(--mist);
+  font-style: italic;
 }
 
 .confidence-limited {
@@ -1182,7 +1200,7 @@ main {
   width: 5rem;
   padding: 0.35rem 0.5rem;
   border: 1px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-control);
   background: transparent;
 }
 
@@ -1236,6 +1254,11 @@ main {
   inset: 0 auto 0 0;
   border-radius: 999px;
   background: var(--danger);
+}
+
+/* ENSO odds aren't a hazard: no red. */
+.enso-bar span {
+  background: var(--ember);
 }
 
 .odds-extended .odds-bar span {
@@ -1400,7 +1423,7 @@ main {
 .your-dates input {
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-control);
   background: transparent;
 }
 
@@ -1582,7 +1605,7 @@ main {
 .stripes {
   display: flex;
   height: clamp(5rem, 14vw, 9rem);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-leaf);
   overflow: hidden;
 }
 
@@ -1758,7 +1781,7 @@ main {
   align-items: center;
   gap: 0.6rem;
   padding: 0.45rem 0.6rem;
-  border-radius: 0.4rem;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -1783,7 +1806,7 @@ main {
 }
 
 .quiz-feedback.is-wrong strong {
-  color: var(--danger);
+  color: var(--ember);
 }
 
 .quiz-result {
@@ -2139,4 +2162,12 @@ html[data-sky] .credits {
   fill: none;
   stroke: var(--ink, color-mix(in srgb, var(--moonlight) 55%, transparent));
   stroke-width: 0.8;
+}
+
+/* Phones: the header keeps one row of controls. The language switch is on
+   More → About → Language (and ?lang=es) there. */
+@media (max-width: 600px) {
+  .masthead-controls .lang-switch {
+    display: none;
+  }
 }

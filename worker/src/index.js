@@ -16,9 +16,29 @@ import { handleTropical } from './tropical.js';
 import { handleDisasterHistory } from './disasterHistory.js';
 import { handleFeedback } from './feedback.js';
 import { handleAlerts } from './nws.js';
+import { handleFrontsAnalysis } from './fronts.js';
 import { handleRecords, runRecordsBackfill } from './records.js';
 import { handleDrought } from './drought.js';
 import { handleGfsWind } from './gfs.js';
+import { handleGrids, REFRESH_CRON, runGridRefresh } from './grids.js';
+import { handleFiresArchive, handleFrontsArchive } from './replay.js';
+import { checkBudget, handleHealth, noteSuccess } from './health.js';
+
+// Every upstream answer that comes back OK is noted for /api/health (when it
+// last worked, per source). Installed once per isolate, around the runtime's fetch.
+let current = null;
+let observing = false;
+function observeUpstreams(env, ctx) {
+  current = { env, ctx };
+  if (observing || !env.GRIDS) return;
+  observing = true;
+  const base = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const res = await base(input, init);
+    if (res.ok && current) noteSuccess(current.env, current.ctx, typeof input === 'string' ? input : input?.url ?? String(input));
+    return res;
+  };
+}
 
 const ROUTES = {
   '/co2': handleCo2,
@@ -35,6 +55,9 @@ const ROUTES = {
   '/disasters/history': handleDisasterHistory,
   '/feedback': handleFeedback,
   '/alerts': handleAlerts,
+  '/fronts/analysis': handleFrontsAnalysis,
+  '/fronts/archive': handleFrontsArchive,
+  '/fires/archive': handleFiresArchive,
   '/records': handleRecords,
   '/drought': handleDrought,
   '/gfs/wind': handleGfsWind,
@@ -42,6 +65,8 @@ const ROUTES = {
 
 async function route(request, env, ctx) {
   const { pathname } = new URL(request.url);
+
+  if (pathname === '/api/health' || pathname === '/health') return handleHealth(request, env);
 
   if (pathname === '/') {
     // Health check: which features are configured (never the values).
@@ -65,6 +90,8 @@ async function route(request, env, ctx) {
 
   if (pathname.startsWith('/om/')) return handleProxy(request, env, ctx);
 
+  if (pathname === '/grids' || pathname.startsWith('/grids/')) return handleGrids(request, env, ctx);
+
   if (pathname === '/tropical') return handleTropical(request, env, ctx);
 
   if (pathname.startsWith('/push/')) return handlePush(request, env);
@@ -79,6 +106,7 @@ export default {
   async fetch(request, env, ctx) {
     const cors = corsHeaders(request, env);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    observeUpstreams(env, ctx);
 
     try {
       return withHeaders(await route(request, env, ctx), cors);
@@ -92,18 +120,32 @@ export default {
   },
 
   // Scheduled jobs (see [triggers] in wrangler.toml):
+  //   "0 */2 * * *"   every 2 hours: shared map grids (grids.js)
   //   "0 14 * * *"    daily: scores past forecasts against what happened
-  //   "*/15 * * * *"  every 15 minutes: alerts and air quality for push
+  //   "*/5 * * * *"   every 5 minutes: alerts for push (air quality and the
+  //                   records backfill every 15 minutes)
   //                   notifications (and, on the hour, alert history for
   //                   every tracked place)
   async scheduled(event, env, ctx) {
+    observeUpstreams(env, ctx);
+    // Budget alert: a warning in the logs once a day past 80% of the free tier.
+    ctx.waitUntil(checkBudget(env).catch((err) => console.error('budget check', err)));
+    if (event.cron === REFRESH_CRON || (env.ENVIRONMENT === 'preview' && event.cron === '0 */6 * * *')) {
+      ctx.waitUntil(runGridRefresh(env).then((s) => console.log('grid refresh', JSON.stringify(s))));
+      return;
+    }
+    // The preview copy shares the database with production: it refreshes its
+    // own grids but never sends pushes or writes tracking rows.
+    if (env.ENVIRONMENT === 'preview') return;
     if (event.cron === '0 14 * * *') {
       ctx.waitUntil(runDailyTracking(env));
       return;
     }
-    const onTheHour = new Date(event.scheduledTime).getUTCMinutes() === 0;
-    ctx.waitUntil(runAlertWatch(env, { includeTracked: onTheHour }));
+    // Every 5 minutes: alerts. Every 15: air quality and the records backfill. On the hour: tracked places.
+    const minute = new Date(event.scheduledTime).getUTCMinutes();
+    const quarter = minute % 15 === 0;
+    ctx.waitUntil(runAlertWatch(env, { includeTracked: minute === 0, includeAir: quarter }));
     // Fill in older decades of climate records while the Open-Meteo budget allows.
-    ctx.waitUntil(runRecordsBackfill(env).catch((err) => console.error('records backfill', err)));
+    if (quarter) ctx.waitUntil(runRecordsBackfill(env).catch((err) => console.error('records backfill', err)));
   },
 };

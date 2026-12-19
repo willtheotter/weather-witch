@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[-80.5,28.4]},"properties":{"timeobs":1797602160000,"stationname":"41113","locationname":null,"temperature":null,"dewpoint":null,"winddir":null,"windspeed":null,"windgust":null,"sealevelpress":null,"sst":70.340000000000003,"waveheight":2.9500000000000002,"tblname":"MARITIME"}}]}

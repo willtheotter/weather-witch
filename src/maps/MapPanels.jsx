@@ -14,6 +14,10 @@ import { UNIT_SYSTEMS } from '../config.js';
 import { legendStops } from '../lib/colorScales.js';
 import { cToUser, metersToUserSnow, msToUser } from '../lib/units.js';
 import { round } from '../utils/format.js';
+import { CENTER_TYPES, FRONTS_LESSON, FRONT_TYPES, stepLabel } from './frontTypes.js';
+import { FrontSwatch } from './MapLegend.jsx';
+import { REPORT_KINDS, ago } from './obsStyles.js';
+import { OUTLOOK_LAYERS, outlookDayLabel, outlookPeriod, outlookRows } from './outlookStyles.js';
 
 const NEEDS_BACKEND = 'needs the Weather Witch backend (see the README).';
 
@@ -32,7 +36,7 @@ function Legend({ rows, round: roundKeys = false }) {
 
 function StatusLine({ status, what }) {
   if (status?.loading) return <p className="aside">Sampling {what} across this view…</p>;
-  if (status?.error) return <p className="aside">The {what} layer is unavailable: {status.error.message}.</p>;
+  if (status?.error) return <p className="aside">The {what} layer is unavailable: {friendlyError(status.error)}.</p>;
   return <p className="aside">Pan or zoom to resample this view.</p>;
 }
 
@@ -91,7 +95,7 @@ function WindPanel({ status, units }) {
       </ul>
       <p className="aside">
         {status?.loading && 'Sampling wind across this view…'}
-        {status?.error && `Wind data is unavailable: ${status.error.message}.`}
+        {status?.error && `Wind data is unavailable: ${friendlyError(status.error)}.`}
         {status?.maxSpeed !== undefined &&
           !status.loading &&
           `Strongest wind in view: ${round(msToUser(status.maxSpeed, units))} ${unit}. Pan or zoom to resample.`}
@@ -122,7 +126,7 @@ function FirePanel({ perimeters, hotspotStatus, incidentStatus }) {
       </ul>
       <p className="aside">
         {perimeters.loading && 'Loading active fire perimeters… '}
-        {perimeters.error && `Fire perimeters are unavailable: ${perimeters.error.message}. `}
+        {perimeters.error && `Fire perimeters are unavailable: ${friendlyError(perimeters.error)}. `}
         {count !== undefined && `${count} active ${count === 1 ? 'perimeter' : 'perimeters'} in the US. `}
         {hasBackend && hotspotStatus && `${hotspotStatus.count} heat detections in view. `}
         {incidentStatus?.needsZoom && 'Zoom in to see reported fires. '}
@@ -140,7 +144,7 @@ function DroughtPanel({ drought, place }) {
       <Legend rows={DROUGHT_LEVELS.map((l) => ({ label: l.label, color: l.color }))} />
       <p className="aside">
         {drought.loading && 'Loading the latest drought map… '}
-        {drought.error && `The drought map is unavailable: ${drought.error.message}. `}
+        {drought.error && `The drought map is unavailable: ${friendlyError(drought.error)}. `}
         Updated weekly on Thursdays. Covers the United States only
         {place.countryCode && place.countryCode !== 'US' ? `, so ${place.name} isn’t shaded.` : '.'}
       </p>
@@ -174,7 +178,7 @@ function WaterPanel({ water, setWater, status, place }) {
           <p className="aside">
             Each ring is sized by how much the reservoir can hold; the solid center shows how full it is now.
             {res?.loading && ' Loading reservoir storage…'}
-            {res?.error && ` Reservoir storage is unavailable: ${res.error.message}.`}
+            {res?.error && ` Reservoir storage is unavailable: ${friendlyError(res.error)}.`}
             {res?.count !== undefined && ` ${res.count} reservoirs reporting.`}
           </p>
         </>
@@ -187,7 +191,7 @@ function WaterPanel({ water, setWater, status, place }) {
             River dots compare each gauge’s latest flow with its history for today’s date.
             {riv?.needsZoom && ` Zoom in to level ${RIVER_MIN_ZOOM} or closer to see river gauges.`}
             {!riv?.needsZoom && riv?.loading && ' Checking river gauges in this view…'}
-            {!riv?.needsZoom && riv?.error && ` River gauges are unavailable: ${riv.error.message}.`}
+            {!riv?.needsZoom && riv?.error && ` River gauges are unavailable: ${friendlyError(riv.error)}.`}
             {!riv?.needsZoom && riv?.count !== undefined && ` ${riv.count} gauges in view.`}
             {riv?.truncated && ' Showing the largest rivers; zoom in for smaller streams.'}
           </p>
@@ -202,7 +206,7 @@ function WaterPanel({ water, setWater, status, place }) {
             no flooding expected are small dots.
             {fl?.needsZoom && ` Zoom in to level ${FLOOD_MIN_ZOOM} or closer to see them.`}
             {!fl?.needsZoom && fl?.loading && ' Loading river forecasts…'}
-            {!fl?.needsZoom && fl?.error && ` River forecasts are unavailable: ${fl.error.message}.`}
+            {!fl?.needsZoom && fl?.error && ` River forecasts are unavailable: ${friendlyError(fl.error)}.`}
             {!fl?.needsZoom && fl?.count !== undefined && ` ${fl.count} forecast points in view.`}
           </p>
         </>
@@ -227,6 +231,133 @@ function CloudsPanel() {
   );
 }
 
+function FrontsPanel({ status, step, onLearn }) {
+  const steps = status?.steps ?? [];
+  const now = steps.find((s) => s.step === 'now');
+  return (
+    <>
+      <ul className="legend front-legend">
+        {Object.entries(FRONT_TYPES).map(([type, t]) => (
+          <li key={type}>
+            <FrontSwatch type={type} />
+            <span>
+              <strong>{t.label}:</strong> {t.explainer}
+            </span>
+          </li>
+        ))}
+        {Object.values(CENTER_TYPES).map((c) => (
+          <li key={c.letter}>
+            <span className="key-letter" style={{ color: c.color }} aria-hidden="true">
+              {c.letter}
+            </span>
+            <span>
+              <strong>{c.label}:</strong> {c.explainer}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="aside">
+        {status?.loading && !steps.length && 'Loading fronts… '}
+        {status?.error && !steps.length && `Fronts are unavailable: ${friendlyError(status.error)}. `}
+        {step && `Showing: ${stepLabel(step)}. `}
+        {steps.length > 0 && !now && 'The current analysis didn’t load, so only forecast days are shown. '}
+        Use the time slider for the next three days. The latest analysis gives each high and low’s pressure in hectopascals; forecast days don’t. Red and blue are the standard front colors here, not warnings. Tap a front for what it means. From NOAA’s Weather Prediction Center, which covers North America and nearby oceans.
+      </p>
+      {onLearn && (
+        <p className="aside">
+          <button type="button" className="link-button" onClick={() => onLearn(FRONTS_LESSON)}>
+            Learn how fronts work
+          </button>
+        </p>
+      )}
+    </>
+  );
+}
+
+function OutlookPanel({ id, status, day }) {
+  const style = OUTLOOK_LAYERS[id];
+  const days = status?.steps ?? [];
+  const when = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  return (
+    <>
+      <p className="aside">{style.about}</p>
+      <ul className="legend outlook-legend">
+        {outlookRows(id).map((r) => (
+          <li key={r.code}>
+            <span className="key-swatch" style={{ background: r.color }} />
+            <span>
+              <strong>{r.label}:</strong> {r.meaning}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="aside">
+        {status?.loading && !days.length && 'Loading the outlook… '}
+        {status?.error && !days.length && `The outlook is unavailable: ${friendlyError(status.error)}. `}
+        {day && `Showing ${outlookDayLabel(day)}, ${outlookPeriod(day)}. `}
+        {day && !day.areas.length && 'No risk areas that day. '}
+        {day?.issued && `Issued ${when(day.issued)}. `}
+        Use the time slider for the other days. From the {style.center}; US only.{' '}
+        <a href={style.link(day?.day ?? 1).href} target="_blank" rel="noopener">
+          {style.link(day?.day ?? 1).text}
+        </a>
+      </p>
+    </>
+  );
+}
+
+function ReportsPanel({ status }) {
+  const reports = status?.reports ?? [];
+  const counts = Object.keys(REPORT_KINDS).map((k) => [k, reports.filter((r) => r.kind === k).length]).filter(([, n]) => n);
+  const latest = reports[0];
+  return (
+    <>
+      <ul className="legend">
+        {counts.map(([k, n]) => (
+          <li key={k}>
+            <span className="key-dot" style={{ background: REPORT_KINDS[k].color }} aria-hidden="true">
+              {REPORT_KINDS[k].letter}
+            </span>
+            {REPORT_KINDS[k].label} ({n})
+          </li>
+        ))}
+      </ul>
+      <p className="aside">
+        {status?.loading && !reports.length && 'Loading storm reports… '}
+        {status?.error && !reports.length && `Storm reports are unavailable: ${friendlyError(status.error)}. `}
+        {!status?.loading && !status?.error && !reports.length && 'No storm reports in the last 24 hours. '}
+        {latest && `${reports.length} reports in the last 24 hours; the latest ${ago(latest.time)}. `}
+        What spotters, emergency managers and NWS offices measured or saw: tornadoes, hail, wind, flooding, snow and ice. Preliminary, and US only. Tap a dot for the details.
+      </p>
+    </>
+  );
+}
+
+function TidesPanel({ status }) {
+  return (
+    <p className="aside">
+      {status?.needsZoom && 'Zoom in to a coast to see tide stations. '}
+      {status?.loading && 'Loading tide stations… '}
+      {status?.error && `Tide stations are unavailable: ${friendlyError(status.error)}. `}
+      {status?.count > 0 && `${status.count} tide stations in view. `}
+      {status?.count === 0 && !status?.needsZoom && !status?.loading && 'No tide stations in view. '}
+      NOAA’s tide stations along US coasts and islands. Larger dots have their own predictions; smaller ones are predicted from a nearby station. Tap one for the next high and low tides. US only.
+    </p>
+  );
+}
+
+function StationsPanel({ status }) {
+  return (
+    <p className="aside">
+      {status?.needsZoom && 'Zoom in to see weather stations. '}
+      {status?.loading && 'Loading stations in view… '}
+      {status?.error && `Station observations are unavailable: ${friendlyError(status.error)}. `}
+      {status?.count > 0 && `${status.count} stations in view. `}
+      The latest reading at airports, buoys and ships (from the NWS and NDBC), colored by temperature. Dots ringed in light blue are buoys or ships, showing sea temperature when they don’t report the air. Zoom in for more stations; tap one for wind, pressure and waves.
+    </p>
+  );
+}
+
 function AlertsPanel({ status }) {
   const types = status?.types ?? [];
   return (
@@ -234,7 +365,7 @@ function AlertsPanel({ status }) {
       {types.length > 0 && <Legend rows={types.slice(0, 14).map((t) => ({ label: `${t.type} (${t.count})`, color: t.color }))} />}
       <p className="aside">
         {status?.loading && 'Loading alerts in this view… '}
-        {status?.error && `Alerts are unavailable: ${status.error.message}. `}
+        {status?.error && `Alerts are unavailable: ${friendlyError(status.error)}. `}
         {!status?.loading && !status?.error && !types.length && 'No watches, warnings or advisories in this view. '}
         Click inside an alert to read the full National Weather Service message below. US only.
       </p>
@@ -288,7 +419,7 @@ function QuakesPanel({ status }) {
       <Legend rows={QUAKE_AGES.map((a) => ({ label: a.label, color: a.color }))} round />
       <p className="aside">
         {status?.loading && 'Loading earthquakes… '}
-        {status?.error && `Earthquakes are unavailable: ${status.error.message}. `}
+        {status?.error && `Earthquakes are unavailable: ${friendlyError(status.error)}. `}
         {big && `Strongest in the past day: magnitude ${big.mag.toFixed(1)}, ${big.place}. `}
         Circle size grows with magnitude. Shows every quake from the past day and magnitude 2.5 and up for the past
         week, worldwide, from the USGS. Click a circle for felt reports and details.
@@ -304,7 +435,7 @@ function SnowpackPanel({ status }) {
       <Legend rows={[...SNOW_LEVELS, SNOW_OFF_SEASON].map((l) => ({ label: l.label, color: l.color }))} round />
       <p className="aside">
         {status?.loading && 'Loading snowpack… '}
-        {status?.error && `Snowpack is unavailable: ${status.error.message}. `}
+        {status?.error && `Snowpack is unavailable: ${friendlyError(status.error)}. `}
         {status?.count !== undefined && `${status.count} mountain sites reporting. `}
         Water stored in the snow at NRCS SNOTEL sites, compared with the usual amount for the date. Western US only. Click a
         site to see its whole season.
@@ -321,7 +452,7 @@ function AirPanel({ status }) {
       <p className="aside">
         {status?.needsZoom && `Zoom in to level ${AIR_MIN_ZOOM} or closer to see air monitors. `}
         {!status?.needsZoom && status?.loading && 'Loading air monitors… '}
-        {!status?.needsZoom && status?.error && `Air monitors are unavailable: ${status.error.message}. `}
+        {!status?.needsZoom && status?.error && `Air monitors are unavailable: ${friendlyError(status.error)}. `}
         {!status?.needsZoom && status?.count !== undefined && `${status.count} monitors in view. `}
         Measured AQI from EPA AirNow ground monitors, the worse of PM2.5 and ozone. Compare with the modeled Smoke layer, or
         click a monitor for its past day.
@@ -338,6 +469,18 @@ export default function LayerPanel(props) {
       return <RainPanel rain={rain} />;
     case 'wind':
       return <WindPanel status={st.wind} units={units} />;
+    case 'severe':
+    case 'fireOutlook':
+    case 'floodOutlook':
+      return <OutlookPanel id={layer} status={st[layer]} day={props.steps?.[layer]} />;
+    case 'reports':
+      return <ReportsPanel status={st.reports} />;
+    case 'tides':
+      return <TidesPanel status={st.tides} />;
+    case 'stations':
+      return <StationsPanel status={st.stations} />;
+    case 'fronts':
+      return <FrontsPanel status={st.fronts} step={props.frontStep} onLearn={props.onLearn} />;
     case 'temperature':
       return (
         <>

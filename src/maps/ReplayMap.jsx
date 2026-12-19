@@ -1,3 +1,4 @@
+import { friendlyError } from '../api/errors.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import MiniMap, { ReplayGrid } from './gl/MiniMap.jsx';
 import { getGrid } from '../api/openMeteo.js';
@@ -89,7 +90,7 @@ export default function ReplayMap({ event, units, theme }) {
         <ReplayGrid grid={status?.grid} variable={variableId} scale={variable.scale} frame={frame} />
       </MiniMap>
       {status?.loading && <p className="status">Loading every hour of this event…</p>}
-      {status?.error && <p className="status status-error">The replay is unavailable: {status.error.message}.</p>}
+      {status?.error && <p className="status status-error">The replay is unavailable: {friendlyError(status.error)}.</p>}
       {times.length > 0 && (
         <div className="radar-timeline">
           <button type="button" className="play" onClick={() => setPlaying((p) => !p)}>

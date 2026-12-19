@@ -1,11 +1,19 @@
 {
+  "id": "/",
   "name": "Weather Witch",
   "short_name": "Weather Witch",
   "description": "Current weather, forecasts, maps and weather history.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#211d3d",
   "theme_color": "#211d3d",
+  "categories": [
+    "weather",
+    "education"
+  ],
+  "lang": "en",
   "icons": [
     {
       "src": "/icon.svg",
@@ -30,6 +38,38 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Now",
+      "url": "/?tab=now",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Maps",
+      "url": "/?tab=maps",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Future",
+      "url": "/?tab=forecast",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

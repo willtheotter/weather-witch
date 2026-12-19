@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>APIs &amp; Data — Weather Witch</title>
-<meta name="description" content="How Weather Witch is built on 25 free public APIs: the data flow, every source’s limits and terms, and lessons learned. A Light Me Up Studios case study.">
+<meta name="description" content="How Weather Witch is built on 29 free public APIs: the data flow, every source’s limits and terms, and lessons learned. A Light Me Up Studios case study.">
 <style>
 :root{--night:#0c1430;--surface:#17214a;--moonlight:#f1ece0;--mist:#b9bdd6;--ember:#c7adf5;--amber:#f5b544;--frost:#9ec5e8;--line:rgba(241,236,224,.16);--body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--display:"Iowan Old Style",Georgia,serif;color-scheme:dark}
 @media (prefers-color-scheme:light){:root{--night:#f4f2fa;--surface:#fff;--moonlight:#1c1838;--mist:#4d4970;--ember:#5b2c83;--amber:#8a5a00;--frost:#2f6fa8;--line:rgba(28,24,56,.16);color-scheme:light}}
@@ -68,21 +68,21 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 </header>
 <main id="main">
 <ul class="stats" aria-label="At a glance">
-<li><strong>25</strong> sources from 23 organizations</li>
-<li><strong>5</strong> straight from the browser</li>
-<li><strong>13</strong> through a Cloudflare Worker</li>
+<li><strong>29</strong> sources from 26 organizations</li>
+<li><strong>8</strong> straight from the browser</li>
+<li><strong>14</strong> through a Cloudflare Worker</li>
 <li><strong>6</strong> map tile services, <strong>1</strong> preloaded archive</li>
 <li><strong>2</strong> keyed, with the keys only in the Worker</li>
 </ul>
-<section aria-labelledby="results"><h2 id="results">Results</h2><ul class="results"><li><strong>100</strong> Lighthouse accessibility score on all five main pages (mobile profile)</li><li><strong>96.6 kB</strong> gzipped JavaScript and CSS for the first page, under a 101 kB budget</li><li><strong>102.6 → 21.2 kB</strong> gzipped chart code after replacing Recharts with uPlot, with a table view for every chart</li><li><strong>395</strong> automated tests, with a recorded-response test for every data adapter</li><li><strong>0</strong> API keys in the browser: both keyed sources run through the Worker</li></ul><p class="note">Measured December 17, 2026.</p></section>
+<section aria-labelledby="results"><h2 id="results">Results</h2><ul class="results"><li><strong>100</strong> Lighthouse accessibility score on Now and Maps, phone and desktop (preview deploy)</li><li><strong>100.56 kB</strong> gzipped JavaScript and CSS for the first page, under a 101 kB budget</li><li><strong>102.6 → 21.2 kB</strong> gzipped chart code after replacing Recharts with uPlot, with a table view for every chart</li><li><strong>≈3,660</strong> Open-Meteo calls a day for shared map grids, the same however many people open the map</li><li><strong>530 + 53</strong> unit tests (app and both Workers) and end-to-end tests, the end-to-end ones on recorded data so they spend no API quota</li><li><strong>0</strong> API keys in the browser: every keyed source runs through the Worker</li></ul><p class="note">Measured December 19, 2026.</p></section>
 <section aria-labelledby="flow"><h2 id="flow">How the data flows</h2>
 <figure class="flow"><svg class="df df-wide" viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
 <defs><marker id="df-head-wide" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="df-head-wide" style="fill:var(--mist)"/></marker></defs>
 <rect x="16" y="16" width="170" height="308" rx="10" class="df-box" style="stroke:var(--ember)"/><text x="30" y="40" class="df-title">Your browser</text><text x="30" y="60" class="df-line">Weather Witch</text><text x="30" y="78" class="df-line">page cache per source</text><text x="30" y="96" class="df-line">merges repeat requests</text><text x="30" y="114" class="df-line">“Couldn’t load …”</text><text x="30" y="132" class="df-line">notices</text>
 <rect x="280" y="112" width="200" height="92" rx="10" class="df-box" style="stroke:var(--amber)"/><text x="294" y="136" class="df-title">Our Worker</text><text x="294" y="156" class="df-line">api.weatherwitch.app</text><text x="294" y="174" class="df-line">keys · User-Agent</text><text x="294" y="192" class="df-line">edge cache · budgets</text>
 <rect x="280" y="226" width="200" height="58" rx="10" class="df-box" style="stroke:var(--amber)"/><text x="294" y="250" class="df-title">Worker database</text><text x="294" y="270" class="df-line">storm and hurricane archives</text>
-<rect x="560" y="16" width="184" height="72" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="574" y="40" class="df-title">Open APIs (5)</text><text x="574" y="60" class="df-line">USGS, NASA, NIFC, NOAA…</text>
-<rect x="560" y="112" width="184" height="92" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="574" y="136" class="df-title">Server-side (13)</text><text x="574" y="156" class="df-line">Open-Meteo, NWS, FIRMS,</text><text x="574" y="174" class="df-line">AirNow, ACIS, USGS</text><text x="574" y="192" class="df-line">water…</text>
+<rect x="560" y="16" width="184" height="72" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="574" y="40" class="df-title">Open APIs (8)</text><text x="574" y="60" class="df-line">USGS, NASA, NIFC, NOAA…</text>
+<rect x="560" y="112" width="184" height="92" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="574" y="136" class="df-title">Server-side (14)</text><text x="574" y="156" class="df-line">Open-Meteo, NWS, FIRMS,</text><text x="574" y="174" class="df-line">AirNow, ACIS, USGS</text><text x="574" y="192" class="df-line">water…</text>
 <rect x="560" y="226" width="184" height="58" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="574" y="250" class="df-title">Archives (1)</text><text x="574" y="270" class="df-line">loaded ahead from NOAA</text>
 <rect x="560" y="296" width="184" height="40" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="574" y="320" class="df-title">Map tiles (6)</text>
 <line x1="186" y1="52" x2="556" y2="52" class="df-arrow" marker-end="url(#df-head-wide)"/><text x="371" y="45" class="df-label">direct, cached in the page</text>
@@ -95,12 +95,12 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 <defs><marker id="df-head-tall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="df-head-tall" style="fill:var(--mist)"/></marker></defs>
 <rect x="10" y="10" width="340" height="64" rx="10" class="df-box" style="stroke:var(--ember)"/><text x="24" y="34" class="df-title">Your browser</text><text x="24" y="54" class="df-line">page cache · merged requests</text>
 <line x1="30" y1="74" x2="30" y2="516" class="df-arrow"/>
-<rect x="60" y="92" width="290" height="62" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="74" y="116" class="df-title">Open APIs (5)</text><text x="74" y="136" class="df-line">asked directly: USGS, NASA, NOAA…</text>
+<rect x="60" y="92" width="290" height="62" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="74" y="116" class="df-title">Open APIs (8)</text><text x="74" y="136" class="df-line">asked directly: USGS, NASA, NOAA…</text>
 <line x1="30" y1="123" x2="56" y2="123" class="df-arrow" marker-end="url(#df-head-tall)"/>
 <rect x="60" y="176" width="290" height="62" rx="10" class="df-box" style="stroke:var(--amber)"/><text x="74" y="200" class="df-title">Our Worker</text><text x="74" y="220" class="df-line">keys · User-Agent · budgets · cache</text>
 <line x1="30" y1="207" x2="56" y2="207" class="df-arrow" marker-end="url(#df-head-tall)"/>
 <line x1="84" y1="238" x2="84" y2="368" class="df-arrow"/>
-<rect x="110" y="256" width="240" height="62" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="124" y="280" class="df-title">Through the Worker (13)</text><text x="124" y="300" class="df-line">Open-Meteo, NWS, FIRMS, AirNow…</text>
+<rect x="110" y="256" width="240" height="62" rx="10" class="df-box" style="stroke:var(--frost)"/><text x="124" y="280" class="df-title">Through the Worker (14)</text><text x="124" y="300" class="df-line">Open-Meteo, NWS, FIRMS, AirNow…</text>
 <line x1="84" y1="287" x2="106" y2="287" class="df-arrow" marker-end="url(#df-head-tall)"/>
 <rect x="110" y="338" width="240" height="58" rx="10" class="df-box" style="stroke:var(--amber)"/><text x="124" y="362" class="df-title">Worker database</text><text x="124" y="382" class="df-line">storm and hurricane archives</text>
 <line x1="84" y1="367" x2="106" y2="367" class="df-arrow" marker-end="url(#df-head-tall)"/>
@@ -140,6 +140,20 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 </dl>
 <p class="note">Where a city has an official ThreadEx record (one history joining its stations over time, like Denver’s since 1872), the Worker uses it. Otherwise it picks a station whose record is at least 80% complete, and falls back to the Open-Meteo archive where none is.</p>
 <p class="terms"><a href="https://www.rcc-acis.org/docs_webservices.html">Terms and limits<span class="sr"> for Applied Climate Information System (ACIS)</span></a> · not confirmed (page needed a login or JavaScript)</p>
+</article></li><li><article class="card" aria-labelledby="api-wpc-fronts">
+<h4 id="api-wpc-fronts"><a href="https://www.wpc.ncep.noaa.gov/national_forecast/natfcst.php">WPC surface analysis and forecast fronts</a></h4>
+<p class="org">NOAA Weather Prediction Center</p>
+<p>Warm, cold, stationary and occluded fronts, troughs, and highs and lows on the map: now, for the next three days, and in past storms (Storm replay, from the IEM text archive).</p>
+<dl>
+<div><dt>How it’s reached</dt><dd>Through our Worker</dd></div>
+<div><dt>Key</dt><dd>None</dd></div>
+<div><dt>Free limit</dt><dd>No published limit. The NWS API asks clients to identify themselves with a User-Agent and not to poll faster than products change.</dd></div>
+<div><dt>Cached for</dt><dd>15 minutes at the Worker and 30 in your browser (surface analysis), 2 hours (forecast days); kept for offline use</dd></div>
+<div><dt>License</dt><dd>Public domain (US government)</dd></div>
+<div><dt>Credit</dt><dd>Fronts: NOAA Weather Prediction Center</dd></div>
+</dl>
+<p class="note">Now comes from WPC’s coded surface bulletin (CODSUS) on api.weather.gov, through the Worker for the User-Agent NWS asks for: a new analysis every 3 hours with the pressure of each high and low. Days 1–3 come from the National Forecast Chart map service, which updates about twice a day and has no pressures. Both draw each front so its symbols sit on the left of the line’s direction, which is how the map points them.</p>
+<p class="terms"><a href="https://www.weather.gov/disclaimer">Terms and limits<span class="sr"> for WPC surface analysis and forecast fronts</span></a> · checked December 18, 2026</p>
 </article></li><li><article class="card" aria-labelledby="api-noaa-cpc">
 <h4 id="api-noaa-cpc"><a href="https://www.cpc.ncep.noaa.gov/">Climate Prediction Center outlooks</a></h4>
 <p class="org">NOAA Climate Prediction Center</p>
@@ -172,7 +186,7 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 </article></li><li><article class="card" aria-labelledby="api-iem">
 <h4 id="api-iem"><a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a></h4>
 <p class="org">Iowa State University</p>
-<p>US radar (NEXRAD mosaic), the next three hours of HRRR model radar, satellite clouds, and a drought-map fallback.</p>
+<p>US radar (NEXRAD mosaic), the next three hours of HRRR model radar, satellite clouds, a drought-map fallback, archived radar for Storm replay, and the text archive of past WPC fronts.</p>
 <dl>
 <div><dt>How it’s reached</dt><dd>Map tiles</dd></div>
 <div><dt>Key</dt><dd>None</dd></div>
@@ -212,10 +226,52 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 </dl>
 <p class="note">Browsers won’t let a page set User-Agent, so your alerts go through the Worker, which sends one. The alert shapes on the map come from NOAA’s map service, which needs none.</p>
 <p class="terms"><a href="https://www.weather.gov/documentation/services-web-api">Terms and limits<span class="sr"> for National Weather Service API</span></a> · checked December 17, 2026</p>
+</article></li><li><article class="card" aria-labelledby="api-spc">
+<h4 id="api-spc"><a href="https://www.spc.noaa.gov/">Storm Prediction Center outlooks</a></h4>
+<p class="org">NOAA Storm Prediction Center</p>
+<p>The severe thunderstorm outlook (thunderstorms to high risk) and the fire weather outlook (elevated to extremely critical, and dry thunderstorms) on the map, for the next three and two days.</p>
+<dl>
+<div><dt>How it’s reached</dt><dd>From your browser</dd></div>
+<div><dt>Key</dt><dd>None</dd></div>
+<div><dt>Free limit</dt><dd>No published limit.</dd></div>
+<div><dt>Cached for</dt><dd>30 minutes (severe), 1 hour (fire); kept for offline use</dd></div>
+<div><dt>License</dt><dd>Public domain (US government)</dd></div>
+<div><dt>Credit</dt><dd>Outlooks: NOAA Storm Prediction Center</dd></div>
+</dl>
+<p class="note">Read as GeoJSON from the NWS map services (mapservices.weather.noaa.gov), which mirror SPC’s outlooks soon after each issue. SPC updates the day 1 severe outlook five times a day. US only.</p>
+<p class="terms"><a href="https://www.weather.gov/disclaimer">Terms and limits<span class="sr"> for Storm Prediction Center outlooks</span></a> · checked December 18, 2026</p>
+</article></li><li><article class="card" aria-labelledby="api-wpc-ero">
+<h4 id="api-wpc-ero"><a href="https://www.wpc.ncep.noaa.gov/qpf/excessive_rainfall_outlook_ero.php">WPC excessive rainfall outlook</a></h4>
+<p class="org">NOAA Weather Prediction Center</p>
+<p>The chance of rain heavy enough to cause flash flooding, marginal to high risk, for the next three days on the map.</p>
+<dl>
+<div><dt>How it’s reached</dt><dd>From your browser</dd></div>
+<div><dt>Key</dt><dd>None</dd></div>
+<div><dt>Free limit</dt><dd>No published limit.</dd></div>
+<div><dt>Cached for</dt><dd>1 hour; kept for offline use</dd></div>
+<div><dt>License</dt><dd>Public domain (US government)</dd></div>
+<div><dt>Credit</dt><dd>Flash flood outlook: NOAA Weather Prediction Center</dd></div>
+</dl>
+<p class="note">Read as GeoJSON from the NWS map services. Updated about four times a day. US only.</p>
+<p class="terms"><a href="https://www.weather.gov/disclaimer">Terms and limits<span class="sr"> for WPC excessive rainfall outlook</span></a> · checked December 18, 2026</p>
+</article></li><li><article class="card" aria-labelledby="api-nws-obs">
+<h4 id="api-nws-obs"><a href="https://mapservices.weather.noaa.gov/vector/rest/services/obs">NWS station observations and storm reports</a></h4>
+<p class="org">NOAA National Weather Service and National Data Buoy Center</p>
+<p>The latest reading at airports, buoys and ships (temperature, wind, pressure, sea temperature and waves), and the last 24 hours of storm reports, on the map.</p>
+<dl>
+<div><dt>How it’s reached</dt><dd>From your browser</dd></div>
+<div><dt>Key</dt><dd>None</dd></div>
+<div><dt>Free limit</dt><dd>No published limit.</dd></div>
+<div><dt>Cached for</dt><dd>10 minutes (stations), 5 minutes (storm reports)</dd></div>
+<div><dt>License</dt><dd>Public domain (US government)</dd></div>
+<div><dt>Credit</dt><dd>Observations: NOAA National Weather Service and NDBC</dd></div>
+</dl>
+<p class="note">Read as GeoJSON from the NWS map services. Stations come in six density levels; the map asks the one that suits its zoom, for the view only, so a whole-country view stays a small request. Buoy data is from NOAA’s National Data Buoy Center. Storm reports are preliminary and US only.</p>
+<p class="terms"><a href="https://www.weather.gov/disclaimer">Terms and limits<span class="sr"> for NWS station observations and storm reports</span></a> · checked December 18, 2026</p>
 </article></li><li><article class="card" aria-labelledby="api-firms">
 <h4 id="api-firms"><a href="https://firms.modaps.eosdis.nasa.gov/">FIRMS</a></h4>
 <p class="org">NASA</p>
-<p>Satellite heat detections from active fires in the last day.</p>
+<p>Satellite heat detections from active fires in the last day, and archived detections for past fires in Storm replay.</p>
 <dl>
 <div><dt>How it’s reached</dt><dd>Through our Worker</dd></div>
 <div><dt>Key</dt><dd>Yes, kept in the Worker</dd></div>
@@ -342,17 +398,17 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 </article></li><li><article class="card" aria-labelledby="api-coops">
 <h4 id="api-coops"><a href="https://tidesandcurrents.noaa.gov/">Tides and Currents</a></h4>
 <p class="org">NOAA Center for Operational Oceanographic Products and Services</p>
-<p>High and low tides at the nearest station.</p>
+<p>High and low tides at the nearest station, and tide stations on the map with their next tides.</p>
 <dl>
 <div><dt>How it’s reached</dt><dd>From your browser</dd></div>
 <div><dt>Key</dt><dd>None</dd></div>
 <div><dt>Free limit</dt><dd>Throttled, with no published numbers; NOAA asks for pauses between calls.</dd></div>
 <div><dt>Cached for</dt><dd>6 hours</dd></div>
 <div><dt>License</dt><dd>Public domain (US government)</dd></div>
-
+<div><dt>Credit</dt><dd>Tides: NOAA CO-OPS</dd></div>
 </dl>
 
-<p class="terms"><a href="https://api.tidesandcurrents.noaa.gov/api/prod/">Terms and limits<span class="sr"> for Tides and Currents</span></a> · checked December 17, 2026</p>
+<p class="terms"><a href="https://api.tidesandcurrents.noaa.gov/api/prod/">Terms and limits<span class="sr"> for Tides and Currents</span></a> · checked December 18, 2026</p>
 </article></li><li><article class="card" aria-labelledby="api-nrcs">
 <h4 id="api-nrcs"><a href="https://www.nrcs.usda.gov/">SNOTEL and reservoirs (AWDB)</a></h4>
 <p class="org">USDA Natural Resources Conservation Service</p>

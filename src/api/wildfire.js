@@ -55,7 +55,7 @@ export async function getFireWeather(points, unitSystem) {
       hourly: ['temperature_2m', 'relative_humidity_2m', 'wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m'],
       ...UNIT_SYSTEMS[unitSystem].params,
     },
-    { ttl: 15 * MINUTE }
+    { ttl: 15 * MINUTE, retries: 0, optional: true }
   );
   return Array.isArray(data) ? data : [data];
 }

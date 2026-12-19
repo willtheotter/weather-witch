@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import OfflineNote from '../components/OfflineNote.jsx';
 import { UNIT_SYSTEMS } from '../config.js';
 import { compass, formatClock, round } from '../utils/format.js';
 import { moonPhase } from '../utils/moon.js';
@@ -10,7 +11,12 @@ import { daylight, uvLevel } from '../lib/daylight.js';
 import { localClock } from '../lib/time.js';
 import { readingLine } from '../lib/reading.js';
 import SinceLastVisit from '../components/SinceLastVisit.jsx';
-import NotificationToggle from '../components/NotificationToggle.jsx';
+import { t } from '../i18n/i18n.js';
+
+// Below the fold, and its own chunk: keeps the first page under budget.
+const BestTimePlanner = lazy(() => import('../components/BestTimePlanner.jsx'));
+const WitchAlmanacCard = lazy(() => import('../components/WitchAlmanacCard.jsx'));
+const NotificationToggle = lazy(() => import('../components/NotificationToggle.jsx'));
 
 // The astronomy library loads only when this section appears.
 
@@ -42,22 +48,22 @@ function TimeLinks({ forecast, weather, units, onNavigate }) {
   const u = UNIT_SYSTEMS[units];
   const hottest = weather.context?.records?.hottest;
   return (
-    <nav className="time-links" aria-label="Past and future">
+    <nav className="time-links" aria-label={t('Past and future')}>
       <button type="button" className="time-link time-link-past" onClick={() => onNavigate('past')}>
-        <span className="time-link-label">Past weather</span>
+        <span className="time-link-label">{t('Past weather')}</span>
         <span className="time-link-note">
-          {hottest ? `Record high for today: ${round(hottest.value)}${u.temp} in ${hottest.year}` : 'Records, big events and every day since 1940'}
+          {hottest ? t('Record high for today: {value} in {year}', { value: `${round(hottest.value)}${u.temp}`, year: hottest.year }) : t('Records, big events and every day since 1940')}
         </span>
         <span className="time-link-arrow" aria-hidden="true">
           →
         </span>
       </button>
       <button type="button" className="time-link time-link-future" onClick={() => onNavigate('forecast')}>
-        <span className="time-link-label">Forecast</span>
+        <span className="time-link-label">{t('Forecast')}</span>
         <span className="time-link-note">
           {d.time.length > 1
-            ? `Tomorrow: high ${round(d.temperature_2m_max[1])}°, low ${round(d.temperature_2m_min[1])}°`
-            : 'Hourly, the next two weeks and the season'}
+            ? t('Tomorrow: high {high}°, low {low}°', { high: round(d.temperature_2m_max[1]), low: round(d.temperature_2m_min[1]) })
+            : t('Hourly, the next two weeks and the season')}
         </span>
         <span className="time-link-arrow" aria-hidden="true">
           →
@@ -78,7 +84,7 @@ export default function PresentSection({ place, units, weather, saved, onNavigat
   const u = UNIT_SYSTEMS[units];
 
   if (forecast.error) return <ErrorNote error={forecast.error} what="current weather" />;
-  if (!forecast.data) return <Loading>Reading the sky over {place.name}…</Loading>;
+  if (!forecast.data) return <Loading>{t('Reading the sky over {place}…', { place: place.name })}</Loading>;
 
   const { current: c, daily: d } = forecast.data;
   const moon = moonPhase();
@@ -88,63 +94,65 @@ export default function PresentSection({ place, units, weather, saved, onNavigat
 
   return (
     <div className="now present">
-      {forecast.data.__stale && (
-        <p className="status status-error" role="status">
-          You’re offline. Showing the forecast saved at{' '}
-          {new Date(forecast.data.__staleTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.
-        </p>
-      )}
+      <OfflineNote data={forecast.data} />
 
       <RainNowcast place={place} units={units} refresh={refresh} />
       <SinceLastVisit place={place} forecast={forecast.data} alerts={alerts.data} />
 
       <section className="reading-line" aria-labelledby="reading-line-title">
-        <h2 id="reading-line-title">The witch’s reading</h2>
+        <h2 id="reading-line-title">{t('The witch’s reading')}</h2>
         <p>{readingLine({ forecast: forecast.data, signals, units })}</p>
         <button type="button" className="link-button" onClick={() => onNavigate('forecast')}>
-          Full reading on Future
+          {t('Full reading on Future')}
         </button>
       </section>
 
       <section className="conditions" aria-labelledby="conditions-title">
-        <h2 id="conditions-title">Right now</h2>
+        <h2 id="conditions-title">{t('Right now')}</h2>
         <dl className="readings">
-          <Reading term="Local time" value={<LocalTime offsetSeconds={forecast.data.utc_offset_seconds} />} note={place.name} />
+          <Reading term={t('Local time')} value={<LocalTime offsetSeconds={forecast.data.utc_offset_seconds} />} note={place.name} />
           <Reading
-            term="Wind"
+            term={t('Wind')}
             value={`${round(c.wind_speed_10m)} ${u.wind} ${compass(c.wind_direction_10m)}`}
-            note={`Gusts to ${round(c.wind_gusts_10m)} ${u.wind}`}
+            note={t('Gusts to {n} {unit}', { n: round(c.wind_gusts_10m), unit: u.wind })}
           />
-          <Reading term="Humidity" value={`${round(c.relative_humidity_2m)}%`} note={`Cloud cover ${c.cloud_cover}%`} />
-          <Reading term="Pressure" value={pressure} />
-          <Reading term="Moon" value={moon.label} note={`${moon.illumination}% lit`} />
+          <Reading term={t('Humidity')} value={`${round(c.relative_humidity_2m)}%`} note={t('Cloud cover {n}%', { n: c.cloud_cover })} />
+          <Reading term={t('Pressure')} value={pressure} />
+          <Reading term={t('Moon')} value={t(moon.label)} note={t('{n}% lit', { n: moon.illumination })} />
         </dl>
       </section>
 
       <section className="today-glance" aria-labelledby="today-title">
-        <h2 id="today-title">Today at a glance</h2>
+        <h2 id="today-title">{t('Today at a glance')}</h2>
         <dl className="readings">
-          <Reading term="High and low" value={`${round(d.temperature_2m_max[0])}° / ${round(d.temperature_2m_min[0])}°`} />
+          <Reading term={t('High and low')} value={`${round(d.temperature_2m_max[0])}° / ${round(d.temperature_2m_min[0])}°`} />
           <Reading
-            term="Rain"
-            value={`${d.precipitation_probability_max[0] ?? 0}% chance`}
-            note={`${round(d.precipitation_sum[0], precipDigits(units))} ${u.precip} expected`}
+            term={t('Rain')}
+            value={t('{n}% chance', { n: d.precipitation_probability_max[0] ?? 0 })}
+            note={t('{amount} {unit} expected', { amount: round(d.precipitation_sum[0], precipDigits(units)), unit: u.precip })}
           />
-          <Reading term="Strongest gust" value={`${round(d.wind_gusts_10m_max[0])} ${u.wind}`} />
-          <Reading term="UV index" value={round(d.uv_index_max[0])} note={uv ? `${uv.label}, today’s peak` : 'Today’s peak'} tone={uv && `uv-${uv.tone}`} />
+          <Reading term={t('Strongest gust')} value={`${round(d.wind_gusts_10m_max[0])} ${u.wind}`} />
+          <Reading term={t('UV index')} value={round(d.uv_index_max[0])} note={uv ? t('{level}, today’s peak', { level: t(uv.label) }) : t('Today’s peak')} tone={uv && `uv-${uv.tone}`} />
         </dl>
         {day ? (
           <DaylightArc day={day} />
         ) : (
           <p className="almanac">
-            Sunrise {formatClock(d.sunrise[0])}, sunset {formatClock(d.sunset[0])}.
+            {t('Sunrise {rise}, sunset {set}.', { rise: formatClock(d.sunrise[0]), set: formatClock(d.sunset[0]) })}
           </p>
         )}
       </section>
 
+      <Suspense fallback={null}>
+        <BestTimePlanner forecast={forecast.data} units={units} />
+        <WitchAlmanacCard place={place} forecast={forecast.data} />
+      </Suspense>
+
       <TimeLinks forecast={forecast.data} weather={weather} units={units} onNavigate={onNavigate} />
 
-      <NotificationToggle enabled={notifications} onChange={onNotifications} place={place} savedPlaces={saved?.places ?? []} />
+      <Suspense fallback={null}>
+        <NotificationToggle enabled={notifications} onChange={onNotifications} place={place} savedPlaces={saved?.places ?? []} />
+      </Suspense>
     </div>
   );
 }

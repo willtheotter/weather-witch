@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import Header from './components/Header.jsx';
 import PlaceBar from './components/PlaceBar.jsx';
 import TimeNav, { TimeBar, normalizeTab, timeOf } from './components/TimeNav.jsx';
+import BottomBar from './components/BottomBar.jsx';
 import AlertsBanner from './components/AlertsBanner.jsx';
 import PresentSection from './sections/PresentSection.jsx';
 // Now loads with the app; every other page loads the first time it's opened.
@@ -19,7 +20,8 @@ import { useRecentPlaces } from './places/recent.js';
 import { usePersistentState } from './hooks/usePersistentState.js';
 import { pageColors, useResolvedTheme, useThemeColors } from './hooks/useTheme.js';
 import TimeHeader from './components/TimeHeader.jsx';
-import { Loading } from './components/Status.jsx';
+import { PageSkeleton } from './components/Status.jsx';
+import ViewBoundary from './components/ViewBoundary.jsx';
 import { prefetchForecast, useWeatherData } from './hooks/useWeatherData.js';
 import { useWeatherWatch } from './hooks/useWeatherWatch.js';
 import { useRegion } from './hooks/useRegion.js';
@@ -32,6 +34,7 @@ import SkyHero from './components/SkyHero.jsx';
 import SourceNotices from './components/SourceNotices.jsx';
 import './pages.css';
 import './theme.css';
+import { t } from './i18n/i18n.js';
 
 const REFRESH_MS = 10 * 60 * 1000;
 const fromUrl = readUrlState();
@@ -123,7 +126,15 @@ function WeatherApp({ initialPlace, recent, remember }) {
   };
 
   // Optional second argument opens Learn on a particular view (e.g. 'history').
-  const [learnView, setLearnView] = useState({ view: 'guides', n: 0 });
+  // ?tab=learn&lesson=… opens a lesson (links from map popups); Learn checks the id.
+  const [learnView, setLearnView] = useState(() => {
+    const lesson = new URLSearchParams(window.location.search).get('lesson');
+    return lesson && /^[a-z-]{1,60}$/.test(lesson) ? { view: 'course', lesson, n: 0 } : { view: 'guides', n: 0 };
+  });
+  const openLesson = (lesson) => {
+    setLearnView((v) => ({ view: 'course', lesson, n: v.n + 1 }));
+    navigate('learn');
+  };
   const navigate = (next, view) => {
     if (next === 'learn' && view) setLearnView((v) => ({ view, n: v.n + 1 }));
     if (normalizeTab(next) === 'earth' && view) {
@@ -154,6 +165,18 @@ function WeatherApp({ initialPlace, recent, remember }) {
   return (
     <>
       {themePref === 'sky' && <WeatherScene scene={scene} />}
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          const main = document.getElementById('main');
+          main?.focus({ preventScroll: true });
+          main?.scrollIntoView();
+        }}
+      >
+        {t('Skip to content')}
+      </a>
       <div className="app" data-time={timeOf(tab)}>
         <Header
           onPlace={choosePlace}
@@ -184,9 +207,10 @@ function WeatherApp({ initialPlace, recent, remember }) {
           />
         )}
 
-        <main className="sheet">
+        <main className="sheet" id="main" tabIndex={-1}>
           <SourceNotices />
-          <Suspense fallback={<Loading>Opening the page…</Loading>}>
+          <ViewBoundary name="page" resetKey={tab}>
+          <Suspense fallback={<PageSkeleton />}>
           {tab === 'now' && (
             <PresentSection
               place={place}
@@ -202,7 +226,7 @@ function WeatherApp({ initialPlace, recent, remember }) {
           )}
           {tab === 'forecast' && <ForecastSection place={place} units={units} weather={weather} colors={timeColors} region={region} onOpenTimeline={() => navigate('learn', 'history')} />}
           {tab === 'maps' && (
-            <MapsSection place={place} units={units} theme={theme} colors={colors} saved={saved} savedPlaces={saved.places} onPlace={choosePlace} />
+            <MapsSection place={place} units={units} theme={theme} colors={colors} saved={saved} savedPlaces={saved.places} onPlace={choosePlace} onLearn={openLesson} />
           )}
           {tab === 'hazards' && (
             <HazardsSection
@@ -222,6 +246,7 @@ function WeatherApp({ initialPlace, recent, remember }) {
             <LearnSection
               key={learnView.n}
               initialView={learnView.view}
+              initialLesson={learnView.lesson}
               place={place}
               units={units}
               weather={weather}
@@ -230,23 +255,27 @@ function WeatherApp({ initialPlace, recent, remember }) {
               onOpenMap={openMap}
             />
           )}
-          {tab === 'about' && <AboutSection onNavigate={navigate} />}
+          {tab === 'about' && (
+            <AboutSection onNavigate={navigate} notifications={notifications} onNotifications={setNotifications} place={place} savedPlaces={saved?.places ?? []} />
+          )}
           {tab === 'data' && <DataSection place={place} units={units} />}
           {tab === 'past' && <PastSection place={place} units={units} weather={weather} colors={timeColors} theme={theme} region={region} />}
           </Suspense>
+          </ViewBoundary>
         </main>
 
         <footer className="credits">
-          Weather data by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), alerts from the{' '}
-          <a href="https://www.weather.gov/">National Weather Service</a>, and more from NOAA, USGS, NASA and others.{' '}
+          {t('Weather data by')} <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), {t('alerts from the')}{' '}
+          <a href="https://www.weather.gov/">{t('National Weather Service')}</a>, {t('and more from NOAA, USGS, NASA and others.')}{' '}
           <button type="button" className="link-button" onClick={() => navigate('data')}>
-            Every source and its terms
+            {t('Every source and its terms')}
           </button>{' '}
           ·{' '}
           <button type="button" className="link-button" onClick={() => navigate('about')}>
-            Privacy and accessibility
+            {t('Privacy and accessibility')}
           </button>
         </footer>
+        <BottomBar tab={tab} onTab={navigate} />
       </div>
     </>
   );

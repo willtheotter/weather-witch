@@ -127,9 +127,24 @@ export async function handlePush(request, env) {
     return json({ ok: true, id });
   }
 
+  if (pathname === '/push/prefs') {
+    // Quiet hours for this device: { endpoint, quiet: { start, end, tz } | null }.
+    if (!validEndpoint(body?.endpoint)) throw httpError(400, 'Invalid endpoint');
+    if (!env.PREFS) throw httpError(503, 'Preferences are not set up');
+    const id = await subscriptionId(body.endpoint);
+    const q = body.quiet;
+    const hour = (h) => Number.isInteger(h) && h >= 0 && h <= 23;
+    if (q === null || q === undefined) await env.PREFS.delete(`push:prefs:${id}`);
+    else if (hour(q.start) && hour(q.end) && typeof q.tz === 'string' && q.tz.length < 64) {
+      await env.PREFS.put(`push:prefs:${id}`, JSON.stringify({ quiet: { start: q.start, end: q.end, tz: q.tz } }));
+    } else throw httpError(400, 'Quiet hours need start and end hours (0–23) and a time zone');
+    return json({ ok: true });
+  }
+
   if (pathname === '/push/unsubscribe') {
     if (!validEndpoint(body?.endpoint)) throw httpError(400, 'Invalid endpoint');
     const id = await subscriptionId(body.endpoint);
+    if (env.PREFS) await env.PREFS.delete(`push:prefs:${id}`);
     await env.DB.batch([
       env.DB.prepare('DELETE FROM weather_push_subscriptions WHERE id = ?').bind(id),
       env.DB.prepare('DELETE FROM weather_push_queue WHERE subscription_id = ?').bind(id),

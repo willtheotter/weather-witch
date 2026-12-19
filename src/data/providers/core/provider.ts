@@ -25,7 +25,7 @@ export function createProvider(id: ProviderId, policy: ProviderPolicy): Provider
   return {
     id,
     policy,
-    async get<T>(url: string | URL, params: Params = {}, options: FetchOptions = {}) {
+    async get<T>(url: string | URL, params: Params = {}, { optional = false, ...options }: FetchOptions = {}) {
       try {
         const entry = (await getJSONEntry(url, params, {
           retries: 2,
@@ -37,7 +37,7 @@ export function createProvider(id: ProviderId, policy: ProviderPolicy): Provider
         else recordSuccess(id, entry.time);
         return entry.data;
       } catch (err) {
-        if (!isAbort(err)) recordFailure(id, friendlyError(err));
+        if (!isAbort(err) && !optional) recordFailure(id, friendlyError(err));
         throw err;
       }
     },

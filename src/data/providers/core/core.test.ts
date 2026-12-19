@@ -30,6 +30,13 @@ describe('provider core', () => {
     expect(health(getStatus('noaa-tides'), 60_000)).toBe('down');
   });
 
+  it('throws but records nothing when an optional extra fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('paused', { status: 503 })));
+    const p = createProvider('noaa-tides', { ttl: 0, retries: 0 });
+    await expect(p.get('https://x.test/c', {}, { optional: true })).rejects.toThrow();
+    expect(getStatus('noaa-tides').lastFailure).toBeNull();
+  });
+
   it('does not retry client errors but does retry 5xx', async () => {
     const fetch = vi.fn(async () => new Response('', { status: 404 }));
     vi.stubGlobal('fetch', fetch);

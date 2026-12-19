@@ -11,7 +11,7 @@ export const SOURCES = [
 ];
 
 export const UNITS = [
-  { id: 'atmosphere', title: 'The atmosphere', lessons: ['air-and-layers', 'water-in-the-air', 'wind-and-pressure'] },
+  { id: 'atmosphere', title: 'The atmosphere', lessons: ['air-and-layers', 'water-in-the-air', 'wind-and-pressure', 'fronts-and-air-masses'] },
   { id: 'earth-systems', title: 'Water and oceans', lessons: ['water-cycle', 'oceans'] },
   { id: 'climate', title: 'Climate and change', lessons: ['climate-change'] },
   { id: 'people-and-land', title: 'People, fire and life', lessons: ['air-pollution', 'fire-ecology', 'ecosystems'] },
@@ -193,6 +193,69 @@ export const LESSONS = {
         options: ['Clockwise', 'Counterclockwise', 'Straight inward', 'Randomly'],
         answer: 1,
         why: 'The Coriolis effect turns the inflowing air to the right, producing counterclockwise flow around lows.',
+      },
+    ],
+  },
+
+  'fronts-and-air-masses': {
+    title: 'Fronts, highs and lows',
+    minutes: 8,
+    lab: 'fronts',
+    objectives: [
+      'Describe an air mass and the boundary between two of them',
+      'Read the symbols for cold, warm, stationary and occluded fronts',
+      'Explain the weather that usually comes with highs, lows and passing fronts',
+    ],
+    sections: [
+      {
+        heading: 'Air masses and the lines between them',
+        text: 'An air mass is a huge body of air, often more than 1,000 km (600 miles) across, that has taken on the temperature and moisture of where it formed: cold and dry over northern Canada in winter, warm and humid over the Gulf of Mexico. Where two air masses meet, they don’t mix easily. The boundary is a front, and it’s named for the air that is advancing.',
+      },
+      {
+        heading: 'Reading the symbols',
+        text: 'On a weather map a cold front is a blue line with triangles, a warm front a red line with semicircles. The symbols sit on the side the front is moving toward. A stationary front alternates red and blue, with triangles on one side and semicircles on the other, because neither air mass is pushing the other. An occluded front is purple with both shapes on the same side. A dashed line marks a trough, a stretch of lower pressure without a clear change of air mass.',
+      },
+      {
+        heading: 'What each brings',
+        text: 'Cold air is dense, so a cold front wedges under warm air and shoves it up steeply. The weather changes fast: a line of showers or thunderstorms, a wind shift, then cooler, drier air. A warm front rides up over the cold air on a long, gentle slope, so clouds thicken and lower for many hours ahead of it, often with steady light rain or snow, before milder, more humid air arrives. An occluded front forms when a faster cold front catches a warm front, lifting the warm air off the ground. It marks a mature storm.',
+      },
+      {
+        heading: 'Highs and lows',
+        text: 'An H marks high pressure, where air sinks and warms, which dries it out: usually fair weather and light winds. An L marks low pressure, where air converges and rises, cooling until clouds and precipitation form. In the Northern Hemisphere, wind circles clockwise around a high and counterclockwise around a low. Fronts usually trail from lows, like spokes from the storm’s center. The number beside an H or L is the central pressure in hectopascals (millibars).',
+      },
+    ],
+    terms: [
+      { term: 'Air mass', definition: 'A large body of air with fairly even temperature and humidity, set by where it formed.' },
+      { term: 'Cold front', definition: 'The leading edge of advancing colder air; drawn as a blue line with triangles.' },
+      { term: 'Warm front', definition: 'The leading edge of advancing warmer air; drawn as a red line with semicircles.' },
+      { term: 'Stationary front', definition: 'A boundary between air masses that is barely moving; drawn alternating red and blue.' },
+      { term: 'Occluded front', definition: 'Where a cold front has overtaken a warm front, lifting the warm air aloft; drawn in purple.' },
+      { term: 'Trough', definition: 'An elongated area of relatively low pressure, often with a wind shift; drawn as a dashed line.' },
+    ],
+    quiz: [
+      {
+        q: 'Which way does a cold front move?',
+        options: ['Toward the side with the triangles', 'Away from the triangles', 'Always north', 'It doesn’t move'],
+        answer: 0,
+        why: 'Front symbols point the way the front is moving.',
+      },
+      {
+        q: 'Why does a warm front usually bring a long spell of light rain rather than a short burst?',
+        options: ['Warm air holds less water', 'Warm air rises gently over a long slope of cold air', 'Warm fronts move faster than cold fronts', 'It only rains after the front passes'],
+        answer: 1,
+        why: 'The warm air climbs a shallow slope, so clouds and rain spread far ahead of the front.',
+      },
+      {
+        q: 'What weather does a high-pressure center usually bring?',
+        options: ['Thunderstorms', 'Fair skies and lighter winds', 'Steady rain', 'Strong wind shifts'],
+        answer: 1,
+        why: 'Sinking air in a high warms and dries, which discourages clouds.',
+      },
+      {
+        q: 'An occluded front forms when…',
+        options: ['Two highs meet', 'A cold front catches up with a warm front', 'A front stops moving', 'Ocean air reaches land'],
+        answer: 1,
+        why: 'Cold fronts usually move faster, and when one overtakes the warm front the warm air is lifted off the ground.',
       },
     ],
   },

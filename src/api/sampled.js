@@ -4,9 +4,12 @@
 // on the snapped lattice (maps/lattice.js) and identical views share a cache.
 import { om, OM_URL } from '../data/providers/openMeteo';
 import { colorAt } from '../lib/colorScales.js';
+import { sharedTemperature } from './sharedGrids.js';
 
 const HOURS = 24;
-const TTL = { ttl: 30 * 60 * 1000, timeout: 45000 };
+// Grids cost one call per point, and the proxy pauses them when the day's
+// budget runs low: no retry, and the map says so itself rather than the page.
+const TTL = { ttl: 30 * 60 * 1000, timeout: 45000, retries: 0, optional: true };
 
 async function fetchPoints(kind, points, hourly, extra = {}) {
   const data = await om[kind].get(
@@ -189,8 +192,18 @@ export const FORECAST_GRIDS = {
     label: 'temperature',
     scale: 'temperature',
     async load(points) {
-      const rows = await fetchPoints('forecast', points, ['temperature_2m']);
-      return series(rows, (h, i) => at(h, 'temperature_2m', i));
+      // The Worker's shared grid first (no calls of our own), then a live lattice.
+      const shared = await sharedTemperature(points);
+      if (shared) return shared;
+      try {
+        const rows = await fetchPoints('forecast', points, ['temperature_2m']);
+        return series(rows, (h, i) => at(h, 'temperature_2m', i));
+      } catch (err) {
+        // Live grids paused (the day's budget) or failing: a coarser shared grid beats none.
+        const coarse = await sharedTemperature(points, { loose: true });
+        if (coarse) return coarse;
+        throw err;
+      }
     },
   },
   smoke: {

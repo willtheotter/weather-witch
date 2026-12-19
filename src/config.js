@@ -3,6 +3,11 @@
 // When VITE_API_BASE points at the weather-witch-api Worker, Open-Meteo calls
 // go through it (cached, and keyed for commercial use) and backend-only
 // features switch on: AI readings, NOAA events, fire hotspots.
+// Where data comes from: 'live' (the real APIs), 'mock' (recorded responses
+// served by the dev server, mock/) or 'record' (live, and each answer saved as
+// a recording). Mock is the default for `npm run dev` and tests, live for builds.
+export const DATA_MODE = import.meta.env?.VITE_DATA_MODE || (import.meta.env?.PROD ? 'live' : 'mock');
+
 const API_BASE = (import.meta.env?.VITE_API_BASE ?? '').replace(/\/$/, '');
 export const BACKEND = API_BASE || null;
 const openMeteo = (host, path) =>
