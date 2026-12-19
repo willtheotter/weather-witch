@@ -15,7 +15,9 @@
     "size": "node scripts/bundle-size.mjs --max=101",
     "typecheck": "tsc -p tsconfig.json",
     "portfolio": "node scripts/export-portfolio.mjs",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run size"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run size",
+    "test:e2e": "playwright test --project=desktop --project=mobile",
+    "screenshots": "playwright test --project=screenshots"
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",
@@ -26,6 +28,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.20.8",
     "@vitejs/plugin-react": "^6.2.1",
     "eslint": "^10.17.0",
