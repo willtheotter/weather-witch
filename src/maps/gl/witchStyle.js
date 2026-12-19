@@ -26,14 +26,15 @@ const TONES = {
     ice: '#1a2550',
     water: '#070d22',
     waterLine: '#16224a',
-    road: '#243063',
-    roadMajor: '#33397a',
-    border: '#5b2c83',
-    borderState: '#3b2f6b',
+    road: '#1a2350',
+    roadMajor: '#262d62',
+    border: '#9a7fd1',
+    borderState: '#6c5f9e',
+    coast: '#5a6aa6',
     building: '#141d40',
-    label: '#aeb3cf',
-    labelStrong: '#d8d4ea',
-    halo: '#0c1430',
+    label: '#c3c7df',
+    labelStrong: '#ece9f7',
+    halo: '#0a1129',
     waterLabel: '#55618f',
   },
   light: {
@@ -47,6 +48,7 @@ const TONES = {
     roadMajor: '#d7cfe8',
     border: '#5b2c83',
     borderState: '#a99cc6',
+    coast: '#8c9bc0',
     building: '#dcd8e8',
     label: '#545074',
     labelStrong: '#1c1838',
@@ -82,7 +84,7 @@ function vectorLayers(c) {
         'text-max-width': 8,
         ...(classes.includes('state') ? { 'text-transform': 'uppercase', 'text-letter-spacing': 0.12 } : {}),
       },
-      paint: { 'text-color': color, 'text-halo-color': c.halo, 'text-halo-width': 1.4, 'text-halo-blur': 0.5 },
+      paint: { 'text-color': color, 'text-halo-color': c.halo, 'text-halo-width': 1.8, 'text-halo-blur': 0.4 },
     });
 
   const base = [
@@ -98,6 +100,11 @@ function vectorLayers(c) {
     roads('road-motorway', ['motorway'], 5, c.roadMajor, [0.6, 8]),
   ];
   const above = [
+    // Coastlines stay visible over radar and other weather.
+    v('coastline', 'water', 'line', {
+      filter: ['all', ['!=', ['get', 'brunnel'], 'tunnel'], ['match', ['get', 'class'], ['ocean', 'sea', 'lake'], true, false]],
+      paint: { 'line-color': c.coast, 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.4, 10, 1.2], 'line-opacity': 0.8 },
+    }),
     v('boundary-state', 'boundary', 'line', {
       minzoom: 3,
       filter: ['all', ['==', ['get', 'admin_level'], 4], ['!=', ['get', 'maritime'], 1]],

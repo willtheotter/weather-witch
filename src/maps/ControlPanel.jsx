@@ -4,6 +4,7 @@
 // settings) and Details (the point or feature picked on the map).
 import { useId, useRef } from 'react';
 import { LAYER_GROUPS, NONE } from './layers.js';
+import { PRESETS } from './presets.js';
 
 const TABS = [
   { id: 'layers', label: 'Layers' },
@@ -136,5 +137,25 @@ export function LayerToggles({ layers, onToggle, onNone, fades, opacityOf, onOpa
         {layers.length ? 'Turn all layers off' : `${NONE.label}: no layers on`}
       </button>
     </div>
+  );
+}
+
+/**
+ * One-tap sets of layers. The preset that's on is pressed; layers can still
+ * be turned on and off below it.
+ *   preset: the preset that's on, or null; onPick(preset)
+ */
+export function PresetPicker({ preset, onPick }) {
+  return (
+    <PanelSection title="Presets">
+      <div className="map-presets" role="group" aria-label="Map presets">
+        {PRESETS.map((p) => (
+          <button key={p.id} type="button" className="map-preset" aria-pressed={preset?.id === p.id} onClick={() => onPick(p)} title={p.about}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <p className="map-preset-about">{preset ? preset.about : 'Pick one to start, then add or remove layers below.'}</p>
+    </PanelSection>
   );
 }

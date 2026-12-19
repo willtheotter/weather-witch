@@ -30,7 +30,7 @@ export async function sampleRing(place) {
   const data = await om.forecast.get(
     OM_URL.elevation,
     { latitude: points.map((p) => p.latitude), longitude: points.map((p) => p.longitude) },
-    { ttl: 7 * 24 * 60 * 60 * 1000 }
+    { ttl: 7 * 24 * 60 * 60 * 1000, retries: 0, optional: true }
   );
   const heights = data?.elevation ?? [];
   const all = points.map((p, i) => ({ ...p, elevation: Number.isFinite(heights[i]) ? heights[i] : null }));

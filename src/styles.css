@@ -192,7 +192,7 @@ h3 {
   width: 100%;
   padding: 0.5rem 0.75rem;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-leaf);
   background: none;
   text-align: left;
   cursor: pointer;
@@ -463,7 +463,7 @@ main {
   padding: 0.5rem 0.75rem;
   background: var(--night);
   border: 1px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-control);
   font-size: 0.9rem;
 }
 
@@ -691,7 +691,7 @@ main {
 .date-row input {
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-control);
   background: var(--surface);
 }
 
@@ -986,7 +986,8 @@ main {
 }
 
 .confidence-low {
-  color: var(--danger);
+  color: var(--mist);
+  font-style: italic;
 }
 
 .confidence-limited {
@@ -1182,7 +1183,7 @@ main {
   width: 5rem;
   padding: 0.35rem 0.5rem;
   border: 1px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-control);
   background: transparent;
 }
 
@@ -1236,6 +1237,11 @@ main {
   inset: 0 auto 0 0;
   border-radius: 999px;
   background: var(--danger);
+}
+
+/* ENSO odds aren't a hazard: no red. */
+.enso-bar span {
+  background: var(--ember);
 }
 
 .odds-extended .odds-bar span {
@@ -1400,7 +1406,7 @@ main {
 .your-dates input {
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-control);
   background: transparent;
 }
 
@@ -1582,7 +1588,7 @@ main {
 .stripes {
   display: flex;
   height: clamp(5rem, 14vw, 9rem);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-leaf);
   overflow: hidden;
 }
 
@@ -1758,7 +1764,7 @@ main {
   align-items: center;
   gap: 0.6rem;
   padding: 0.45rem 0.6rem;
-  border-radius: 0.4rem;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -1783,7 +1789,7 @@ main {
 }
 
 .quiz-feedback.is-wrong strong {
-  color: var(--danger);
+  color: var(--ember);
 }
 
 .quiz-result {

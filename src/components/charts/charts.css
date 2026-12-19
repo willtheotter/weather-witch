@@ -26,7 +26,7 @@
   max-width: min(16rem, 90%);
   padding: 0.45rem 0.65rem;
   border: 1px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-control);
   background: var(--night);
   color: var(--moonlight);
   font-size: 0.85rem;
@@ -61,7 +61,7 @@
   margin-top: 0.5rem;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-control);
 }
 
 .wwchart-table table {

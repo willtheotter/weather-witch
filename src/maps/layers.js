@@ -12,13 +12,17 @@ export const LAYER_GROUPS = [
   {
     id: 'wind',
     label: 'Wind & Fronts',
-    layers: [{ id: 'wind', label: 'Wind' }],
+    layers: [
+      { id: 'wind', label: 'Wind' },
+      { id: 'fronts', label: 'Fronts' },
+    ],
   },
   {
     id: 'temperature',
     label: 'Temperature',
     layers: [
       { id: 'temperature', label: 'Temperature' },
+      { id: 'stations', label: 'Stations' },
       { id: 'ocean', label: 'Ocean' },
     ],
   },
@@ -27,9 +31,19 @@ export const LAYER_GROUPS = [
     label: 'Hazards',
     layers: [
       { id: 'alerts', label: 'Alerts' },
+      { id: 'reports', label: 'Storm reports' },
       { id: 'fires', label: 'Fires' },
       { id: 'fireDanger', label: 'Fire danger' },
       { id: 'quakes', label: 'Earthquakes' },
+    ],
+  },
+  {
+    id: 'outlooks',
+    label: 'Outlooks (US)',
+    layers: [
+      { id: 'severe', label: 'Severe storms' },
+      { id: 'fireOutlook', label: 'Fire weather' },
+      { id: 'floodOutlook', label: 'Flash floods' },
     ],
   },
   {
@@ -39,6 +53,7 @@ export const LAYER_GROUPS = [
       { id: 'smoke', label: 'Smoke' },
       { id: 'air', label: 'Air monitors' },
       { id: 'water', label: 'Water' },
+      { id: 'tides', label: 'Tides' },
       { id: 'snowpack', label: 'Snowpack' },
       { id: 'drought', label: 'Drought' },
     ],

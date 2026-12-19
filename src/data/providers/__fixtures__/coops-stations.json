@@ -1,0 +1,53 @@
+{
+ "count": 6,
+ "stations": [
+  {
+   "id": "8516945",
+   "name": "Kings Point",
+   "state": "NY",
+   "lat": 40.810298919677734,
+   "lng": -73.76490020751953,
+   "type": "R"
+  },
+  {
+   "id": "8518750",
+   "name": "NEW YORK (The Battery)",
+   "state": "NY",
+   "lat": 40.70055389404297,
+   "lng": -74.01416778564453,
+   "type": "R"
+  },
+  {
+   "id": "9410170",
+   "name": "SAN DIEGO (Broadway)",
+   "state": "CA",
+   "lat": 32.71555555555555,
+   "lng": -117.1766666666667,
+   "type": "R"
+  },
+  {
+   "id": "9414290",
+   "name": "SAN FRANCISCO (Golden Gate)",
+   "state": "CA",
+   "lat": 37.80630555555555,
+   "lng": -122.4658888888889,
+   "type": "R"
+  },
+  {
+   "id": "9414750",
+   "name": "Alameda",
+   "state": "CA",
+   "lat": 37.77195277777778,
+   "lng": -122.3002611111111,
+   "type": "R"
+  },
+  {
+   "id": "9415020",
+   "name": "Point Reyes",
+   "state": "CA",
+   "lat": 37.9941667,
+   "lng": -122.9736111,
+   "type": "R"
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-# Weather Witch: building a weather app on 25 free APIs
+# Weather Witch: building a weather app on 29 free APIs
 
 *A [Light Me Up Studios](https://lightmeupwill.com/) case study. Live: [weatherwitch.app](https://weatherwitch.app) · [APIs & Data page](https://weatherwitch.app/?tab=data)*
 
@@ -8,8 +8,8 @@ Weather Witch is built entirely on free, public data: government science agencie
 
 Some requests go straight from your browser to the source. The rest, including every forecast, go through a small Cloudflare Worker of ours: it holds the secret keys, sends the identifying User-Agent some services ask for, and caches answers so many readers share one request.
 
-- **25** sources from 23 organizations
-- **5** called straight from the browser, **13** through a Cloudflare Worker, **6** as map tiles, **1** preloaded into the Worker’s database
+- **29** sources from 26 organizations
+- **8** called straight from the browser, **14** through a Cloudflare Worker, **6** as map tiles, **1** preloaded into the Worker’s database
 - **2** need keys, which live only in the Worker’s secrets
 
 ## Results
@@ -47,6 +47,10 @@ Every provider has one adapter with shared timeouts, retries, a cache lifetime s
 | [Open-Meteo](https://open-meteo.com/) | The forecast, model comparisons and ensembles, the daily record since 1940, air quality and pollen, marine and river-flow forecasts, climate projections, place search and elevation. | Through our Worker | Under 10,000 calls a day, 5,000 an hour and 600 a minute, per IP, for non-commercial use. | CC BY 4.0 |
 | [Applied Climate Information System (ACIS)](https://www.rcc-acis.org/) | Weather-station records for this day in history and the climate normals, back to the 1800s where a station has them. | Through our Worker | No published limit that we could confirm. | US government data |
 | [National Weather Service API](https://www.weather.gov/) | Active watches, warnings and advisories for your place, and the alert areas on the map. | Through our Worker | Not public. Requests must carry a User-Agent that identifies the app and a contact. | Public domain (US government) |
+| [WPC surface analysis and forecast fronts](https://www.wpc.ncep.noaa.gov/national_forecast/natfcst.php) | Warm, cold, stationary and occluded fronts, troughs, and highs and lows on the map: now, and for the next three days. | Through our Worker | No published limit. The NWS API asks clients to identify themselves with a User-Agent and not to poll faster than products change. | Public domain (US government) |
+| [Storm Prediction Center outlooks](https://www.spc.noaa.gov/) | The severe thunderstorm outlook (thunderstorms to high risk) and the fire weather outlook (elevated to extremely critical, and dry thunderstorms) on the map, for the next three and two days. | From your browser | No published limit. | Public domain (US government) |
+| [WPC excessive rainfall outlook](https://www.wpc.ncep.noaa.gov/qpf/excessive_rainfall_outlook_ero.php) | The chance of rain heavy enough to cause flash flooding, marginal to high risk, for the next three days on the map. | From your browser | No published limit. | Public domain (US government) |
+| [NWS station observations and storm reports](https://mapservices.weather.noaa.gov/vector/rest/services/obs) | The latest reading at airports, buoys and ships (temperature, wind, pressure, sea temperature and waves), and the last 24 hours of storm reports, on the map. | From your browser | No published limit. | Public domain (US government) |
 | [Climate Prediction Center outlooks](https://www.cpc.ncep.noaa.gov/) | Seasonal temperature and precipitation outlooks, and the El Niño index. | Through our Worker | No published limit that we could confirm. | Public domain (US government) |
 | [GFS model on AWS Open Data](https://registry.opendata.aws/noaa-gfs-bdp-pds/) | The global wind field behind the animated wind on the map. | Through our Worker | No published limit that we could confirm. | Public domain (US government) |
 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) | US radar (NEXRAD mosaic), the next three hours of HRRR model radar, satellite clouds, and a drought-map fallback. | Map tiles | No published limit. | Public domain |
@@ -60,7 +64,7 @@ Every provider has one adapter with shared timeouts, retries, a cache lifetime s
 | [Storm Events Database and IBTrACS](https://www.ncei.noaa.gov/) | Significant storms near you since 2011 (any deaths, injuries or $1M+ damage), and Atlantic and East Pacific hurricane tracks since 1950. | Preloaded archive | Bulk files, downloaded ahead of time. No live calls. | Public domain (US government) |
 | [USGS Water Data](https://waterdata.usgs.gov/) | River and stream gauges: flow now, the past week and the normal range. | Through our Worker | Rate-limited per key; a free key raises the limit. The numbers are on a page we couldn’t read. | Public domain (US government) |
 | [National Water Prediction Service](https://water.noaa.gov/) | River forecasts and flood stages at forecast points. | From your browser | No published limit that we could confirm. | Public domain (US government) |
-| [Tides and Currents](https://tidesandcurrents.noaa.gov/) | High and low tides at the nearest station. | From your browser | Throttled, with no published numbers; NOAA asks for pauses between calls. | Public domain (US government) |
+| [Tides and Currents](https://tidesandcurrents.noaa.gov/) | High and low tides at the nearest station, and tide stations on the map with their next tides. | From your browser | Throttled, with no published numbers; NOAA asks for pauses between calls. | Public domain (US government) |
 | [SNOTEL and reservoirs (AWDB)](https://www.nrcs.usda.gov/) | Snowpack at mountain sites and western reservoir storage. | Through our Worker | No published limit that we could confirm. | Public domain (US government) |
 | [California Data Exchange Center](https://cdec.water.ca.gov/) | California reservoirs and snow, with last year for comparison. | Through our Worker | No published limit that we could confirm. | California state open data |
 | [AirNow](https://www.airnow.gov/) | Measured air quality at the nearest monitor, and every monitor on the map. | Through our Worker | An hourly cap per key, set for each service; AirNow asks apps to cache rather than poll. | Preliminary data, not for regulatory use |

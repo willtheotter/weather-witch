@@ -121,6 +121,22 @@ export default function LiveLab({ lab, place, units, weather, onNavigate, region
         </Lab>
       );
     }
+    case 'fronts': {
+      const hpa = c.pressure_msl;
+      return (
+        <Lab title="fronts near you" {...maps} layer="fronts" mapCta="See today’s fronts on the map">
+          {Number.isFinite(hpa) ? (
+            <p>
+              Sea-level pressure in {place.name} is {Math.round(hpa)} hPa, {hpa >= 1020 ? 'on the high side: fair weather is likely' : hpa <= 1005 ? 'on the low side: watch for clouds and rain' : 'close to the average of about 1013'}. Open the map and find the
+              nearest front. Which air mass is on your side of it?
+            </p>
+          ) : (
+            <p>Open the map and find the front nearest you. Which side of it are you on, and which way are its symbols pointing?</p>
+          )}
+          <p className="aside">Watch the time slider: the fronts move from today’s analysis through three days of forecast.</p>
+        </Lab>
+      );
+    }
     case 'water':
       return (
         <Lab title="is the land gaining or losing water?" onNavigate={onNavigate} tab="earth" cta="Explore water on the Environment page" {...maps} layer={region?.coverage.reservoirs ? 'water' : 'drought'} mapCta={region?.coverage.reservoirs ? 'Find the reservoir most below normal' : 'See the drought map'}>

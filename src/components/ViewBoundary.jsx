@@ -24,14 +24,17 @@ export default class ViewBoundary extends Component {
 
   render() {
     if (!this.state.error) return this.props.children;
+    // After a new version is deployed, an open tab asks for code files that are gone: only a reload helps.
+    const stale = /dynamically imported module|module script failed|Loading chunk/i.test(String(this.state.error?.message ?? ''));
     return (
       <div className="status status-error" role="alert">
         <p>
-          <span aria-hidden="true">✦</span> The {this.props.name ?? 'section'} hit a snag and couldn’t be shown.
+          <span aria-hidden="true">✦</span>{' '}
+          {stale ? 'Weather Witch was updated since this tab opened, so this page needs a reload.' : `The ${this.props.name ?? 'section'} hit a snag and couldn’t be shown.`}
         </p>
-        <p className="aside">{String(this.state.error?.message ?? this.state.error)}</p>
-        <button type="button" className="link-button" onClick={() => this.setState({ error: null })}>
-          Try again
+        {!stale && <p className="aside">{String(this.state.error?.message ?? this.state.error)}</p>}
+        <button type="button" className="link-button" onClick={() => (stale ? window.location.reload() : this.setState({ error: null }))}>
+          {stale ? 'Reload' : 'Try again'}
         </button>
       </div>
     );

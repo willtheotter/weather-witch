@@ -5,7 +5,7 @@ import { haversineKm } from '../lib/geo.js';
 
 const MINUTE = 60 * 1000;
 
-/** Next 48 hours of the variables the map layers show, at one point, in the user's units. */
+/** Next 48 hours of the variables the map layers and the Data Deck show, at one point, in the user's units (one request for every weather card). */
 export function getPointSeries(lat, lon, units) {
   return om.forecast.get(
     OM_URL.forecast,
@@ -26,6 +26,10 @@ export function getPointSeries(lat, lon, units) {
         'cloud_cover_low',
         'cloud_cover_high',
         'snowfall',
+        'dew_point_2m',
+        'pressure_msl',
+        'wind_direction_10m',
+        'uv_index',
       ],
       ...UNIT_SYSTEMS[units].params,
     },
@@ -54,7 +58,7 @@ export async function getElevationProfile(lat, west, east, samples = 90) {
   const data = await om.forecast.get(
     OM_URL.elevation,
     { latitude: lons.map(() => lat.toFixed(4)), longitude: lons.map((lon) => lon.toFixed(4)) },
-    { ttl: 24 * 60 * MINUTE }
+    { ttl: 24 * 60 * MINUTE, retries: 0, optional: true }
   );
   const heights = data?.elevation ?? [];
   return lons.map((lon, i) => ({

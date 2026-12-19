@@ -38,5 +38,9 @@ describe('layer set', () => {
     expect(timeDriver(['rain', 'temperature'], 'temperature')).toBe('temperature');
     expect(timeDriver(['rain', 'alerts'], 'alerts')).toBe('rain');
     expect(timeDriver(['alerts'], 'alerts')).toBe(null);
+    // Fronts step through now and forecast days 1-3; radar still leads when both are on.
+    expect(timeDriver(['fronts', 'alerts'], 'alerts')).toBe('fronts');
+    expect(timeDriver(['rain', 'fronts'], 'fronts')).toBe('fronts');
+    expect(timeDriver(['rain', 'fronts'], 'rain')).toBe('rain');
   });
 });

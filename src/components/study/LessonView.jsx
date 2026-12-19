@@ -17,9 +17,6 @@ export default function LessonView({ lessonId, progress, setProgress, onOpen, on
 
   return (
     <article className="lesson">
-      <button type="button" className="link-button" onClick={onBack}>
-        All lessons
-      </button>
       <p className="lesson-meta">
         {unit.title}, lesson {unit.lessons.indexOf(lessonId) + 1} of {unit.lessons.length}. About {lesson.minutes} minutes.
         {done && ' Completed.'}

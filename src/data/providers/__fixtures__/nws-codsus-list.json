@@ -1,0 +1,58 @@
+{
+ "@graph": [
+  {
+   "@id": "https://api.weather.gov/products/c530237b-0ac0-44ff-bd9c-6a7b54f1b6bb",
+   "id": "c530237b-0ac0-44ff-bd9c-6a7b54f1b6bb",
+   "wmoCollectiveId": "ASUS01",
+   "issuingOffice": "KWBC",
+   "issuanceTime": "2026-12-18T13:31:00+00:00",
+   "productCode": "COD",
+   "productName": "Coded Analysis and Forecasts"
+  },
+  {
+   "@id": "https://api.weather.gov/products/36186ac2-6ab8-436f-9e86-03afb6327d24",
+   "id": "36186ac2-6ab8-436f-9e86-03afb6327d24",
+   "wmoCollectiveId": "ASUS01",
+   "issuingOffice": "KWBC",
+   "issuanceTime": "2026-12-18T13:31:00+00:00",
+   "productCode": "COD",
+   "productName": "Coded Analysis and Forecasts"
+  },
+  {
+   "@id": "https://api.weather.gov/products/fbdbb363-e0bc-448f-80c0-a254eacdd2ce",
+   "id": "fbdbb363-e0bc-448f-80c0-a254eacdd2ce",
+   "wmoCollectiveId": "ASUS02",
+   "issuingOffice": "KWBC",
+   "issuanceTime": "2026-12-18T12:00:00+00:00",
+   "productCode": "COD",
+   "productName": "Coded Analysis and Forecasts"
+  },
+  {
+   "@id": "https://api.weather.gov/products/774f4c6f-f645-4b99-9466-a11c39b7dbba",
+   "id": "774f4c6f-f645-4b99-9466-a11c39b7dbba",
+   "wmoCollectiveId": "ASUS02",
+   "issuingOffice": "KWBC",
+   "issuanceTime": "2026-12-18T12:00:00+00:00",
+   "productCode": "COD",
+   "productName": "Coded Analysis and Forecasts"
+  },
+  {
+   "@id": "https://api.weather.gov/products/be28de99-c663-4490-8bd5-f45f0e83794d",
+   "id": "be28de99-c663-4490-8bd5-f45f0e83794d",
+   "wmoCollectiveId": "ASUS01",
+   "issuingOffice": "KWBC",
+   "issuanceTime": "2026-12-18T10:42:00+00:00",
+   "productCode": "COD",
+   "productName": "Coded Analysis and Forecasts"
+  },
+  {
+   "@id": "https://api.weather.gov/products/d0f1fafe-a849-474c-a169-c582dc5018db",
+   "id": "d0f1fafe-a849-474c-a169-c582dc5018db",
+   "wmoCollectiveId": "ASUS02",
+   "issuingOffice": "KWBC",
+   "issuanceTime": "2026-12-18T09:00:00+00:00",
+   "productCode": "COD",
+   "productName": "Coded Analysis and Forecasts"
+  }
+ ]
+}

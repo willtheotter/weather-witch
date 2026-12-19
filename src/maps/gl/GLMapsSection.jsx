@@ -12,26 +12,32 @@ import PlaceDot from './PlaceDot.jsx';
 import { radarFrameReady, useRadarFrames } from './RadarLayer.jsx';
 import TimeSlider, { describeFrame, usePlayback } from './TimeSlider.jsx';
 import { gridFrames, useGridData } from './GridOverlay.jsx';
+import { frontFrames, useFrontSteps } from './FrontsLayer.jsx';
+import { useOutlookDays } from './OutlookLayer.jsx';
+import { useStormReports } from './ObservationLayers.jsx';
+import { outlookFrames } from '../outlookStyles.js';
 import { NightShade, SavedPlaces, satelliteFor } from './Overlays.jsx';
 import { ProbeMark, SelectionHalo } from './Marks.jsx';
 import LayerPanel from '../MapPanels.jsx';
-import ControlPanel, { LayerToggles, PanelSection } from '../ControlPanel.jsx';
+import ControlPanel, { LayerToggles, PanelSection, PresetPicker } from '../ControlPanel.jsx';
 import { useMediaQuery } from '../useMediaQuery.js';
 import MapLegend from '../MapLegend.jsx';
 import { SwipeHandle } from '../SwipeHandle.jsx';
 import { useShortcuts } from '../useShortcuts.js';
 import { useMapSetting } from '../useMapSetting.js';
-import { readMapLink, writeMapLink } from '../useMapLink.js';
+import { readMapLink, writeMapLink, writeMapMoment } from '../useMapLink.js';
 import { useFullscreen } from '../useFullscreen.js';
 import { ALERTS_EVERY, RADAR_EVERY, agoText, refreshMap, useAutoRefresh, useLastRefresh, useRefreshKey } from '../refresh.js';
 import { useTick } from '../../hooks/useTick.js';
 import { BASEMAPS, basemapById } from '../basemaps.js';
 import { ALL_LAYERS, COMPARE_CHOICES, NONE, isLayer, layerLabel } from '../layers.js';
-import { GRID_LAYERS, focusOf, onlyLayer, timeDriver, toggleLayer } from '../layerSet.js';
+import { uncovered } from '../coverage.js';
+import { GRID_LAYERS, STEPPED_LAYERS, focusOf, onlyLayer, timeDriver, toggleLayer } from '../layerSet.js';
+import { presetById, presetIsOn, presetLayers, presetSaid } from '../presets.js';
 import { CheckIcon, CompareIcon, LinkIcon, OrbitIcon, RecenterIcon } from '../icons.jsx';
 import MapControls from './MapControls.jsx';
 
-const LayerChart = lazy(() => import('../LayerChart.jsx'));
+const DataDeck = lazy(() => import('../deck/DataDeck.jsx'));
 const PointInspector = lazy(() => import('../PointInspector.jsx'));
 const MapDetails = lazy(() => import('../MapDetails.jsx'));
 
@@ -66,7 +72,7 @@ const nearestIndex = (times, target) => {
   return best;
 };
 
-export default function GLMapsSection({ place, units = 'imperial', theme, colors = {}, savedPlaces = [], onPlace }) {
+export default function GLMapsSection({ place, units = 'imperial', theme, colors = {}, savedPlaces = [], onPlace, onLearn }) {
   const tone = theme === 'light' ? 'light' : 'dark';
   const imperial = UNIT_SYSTEMS[units]?.precip === 'in';
 
@@ -80,6 +86,9 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const [layers, setLayers] = useState(() => link?.layers ?? (link && isLayer(link.layer) ? onlyLayer(link.layer) : ['rain']));
   const [picked, setPicked] = useState(() => (link && isLayer(link.layer) ? link.layer : null));
   const layer = focusOf(layers, picked);
+  // The preset picked last; it counts as on while all its layers are.
+  const [presetId, setPresetId] = useState(() => link?.preset ?? null);
+  const preset = presetIsOn(presetById(presetId), layers) ? presetById(presetId) : null;
   const [basemap, setBasemap] = useMapSetting('ww.map.basemap', 'standard', link && BASEMAPS.some((b) => b.id === link.style) ? link.style : undefined);
   const [relief, setRelief] = useMapSetting('ww.map.relief', false);
   const [night, setNight] = useMapSetting('ww.map.night', true);
@@ -100,7 +109,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
 
   const [map, setMap] = useState(null);
   const [view, setView] = useState(null);
-  const [probe, setProbe] = useState(null);
+  const [probe, setProbe] = useState(() => link?.pt ?? null);
   const [selection, setSelection] = useState(null);
   // The panel: a column beside the map on wide screens (which can be hidden), a bottom sheet on phones.
   const panelId = useId();
@@ -129,7 +138,34 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
     },
     [layers, say]
   );
-  /** Just this layer, as the number keys, [ and ] and the phone sheet's swipe do. */
+  // Regional layers looking at a place they don't cover: say so, and offer a global one.
+  const notes = useMemo(
+    () =>
+      Object.fromEntries(
+        uncovered(layers, view).map(({ id, where, instead }) => [
+          id,
+          <>
+            Covers {where} only, so there’s nothing here.{' '}
+            {instead && !layers.includes(instead) && (
+              <button type="button" className="link-button" onClick={() => toggle(instead)}>
+                Show {layerLabel(instead).toLowerCase()} instead
+              </button>
+            )}
+          </>,
+        ])
+      ),
+    [layers, view, toggle]
+  );
+  const choosePreset = useCallback(
+    (p) => {
+      setLayers(presetLayers(p));
+      setPicked(p.focus);
+      setPresetId(p.id);
+      say(presetSaid(p));
+    },
+    [say]
+  );
+    /** Just this layer, as the number keys, [ and ] and the phone sheet's swipe do. */
   const setLayer = useCallback(
     (id) => {
       setLayers(onlyLayer(id));
@@ -160,7 +196,11 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const usesDrought = uses('drought');
   const usesFires = uses('fires');
 
+  // A new place clears the tapped point (but not on first load, so a shared link's point stays).
+  const shownPlace = useRef(placeKey);
   useEffect(() => {
+    if (shownPlace.current === placeKey) return;
+    shownPlace.current = placeKey;
     setProbe(null);
     setSelection(null);
   }, [placeKey]);
@@ -184,6 +224,29 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   const compareGrid = useGridData(compareKind, view, Boolean(compareKind));
   const hours = useMemo(() => gridFrames(grid.data?.times), [grid.data]);
   const hourPlay = usePlayback(hours.length, { startAt: Math.max(hours.findIndex((f) => f.kind === 'now'), 0) });
+  // Layers that step by day: fronts (the surface analysis, then days 1-3)
+  // and the risk outlooks (days 1-3; fire weather 1-2).
+  const fronts = useFrontSteps(layers.includes('fronts'));
+  const severe = useOutlookDays('severe', layers.includes('severe'));
+  const fireOutlook = useOutlookDays('fireOutlook', layers.includes('fireOutlook'));
+  const floodOutlook = useOutlookDays('floodOutlook', layers.includes('floodOutlook'));
+  const reports = useStormReports(layers.includes('reports'));
+  useEffect(() => {
+    if (layers.includes('reports')) statusFor('reports')({ loading: reports.loading, error: reports.error, reports: reports.steps });
+  }, [layers, reports, statusFor]);
+  const stepData = useMemo(() => ({ fronts, severe, fireOutlook, floodOutlook }), [fronts, severe, fireOutlook, floodOutlook]);
+  const stepFrames = useMemo(
+    () => ({
+      fronts: frontFrames(fronts.steps),
+      severe: outlookFrames(severe.steps),
+      fireOutlook: outlookFrames(fireOutlook.steps),
+      floodOutlook: outlookFrames(floodOutlook.steps),
+    }),
+    [fronts.steps, severe.steps, fireOutlook.steps, floodOutlook.steps]
+  );
+  useEffect(() => {
+    for (const [id, st] of Object.entries(stepData)) if (layers.includes(id)) statusFor(id)({ loading: st.loading, error: st.error, steps: st.steps });
+  }, [layers, stepData, statusFor]);
   // The panels and chart read each grid layer's state by layer id.
   useEffect(() => {
     if (gridKind) statusFor(gridLayer)({ loading: grid.loading, error: grid.error, times: grid.data?.times ?? [], grid: grid.data ? { times: grid.data.times } : null });
@@ -227,12 +290,22 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   // One time slider: it shows the driving layer's frames, and the other
   // animated layer (radar or a forecast grid) follows to its nearest frame.
   const driver = timeDriver(layers, layer);
-  const timeFrames = driver === 'rain' ? frames : driver ? hours : [];
-  const play = driver === 'rain' ? radarPlay : hourPlay;
+  const stepped = STEPPED_LAYERS.has(driver);
+  const stepPlay = usePlayback(stepped ? stepFrames[driver].length : 0);
+  const timeFrames = useMemo(() => (driver === 'rain' ? frames : stepped ? stepFrames[driver] : driver ? hours : []), [driver, frames, stepped, stepFrames, hours]);
+  const play = driver === 'rain' ? radarPlay : stepped ? stepPlay : hourPlay;
   const sliderTime = timeFrames[play.index]?.time;
-  const follow = (list, own) => (sliderTime === undefined || !list.length ? own : Math.max(nearestIndex(list.map((f) => f.time), sliderTime), 0));
+  // "Now" on the slider means each layer's own latest (the fronts analysis is a few hours older than radar).
+  const atNow = timeFrames[play.index]?.kind === 'now';
+  const follow = (list, own) => {
+    if (sliderTime === undefined || !list.length) return own;
+    const now = atNow ? list.findIndex((f) => f.kind === 'now') : -1;
+    return now >= 0 ? now : Math.max(nearestIndex(list.map((f) => f.time), sliderTime), 0);
+  };
   const frameIndex = driver === 'rain' ? radarPlay.index : follow(frames, radarPlay.index);
-  const hourIndex = driver === 'rain' ? follow(hours, hourPlay.index) : hourPlay.index;
+  const hourIndex = driver === 'rain' || stepped ? follow(hours, hourPlay.index) : hourPlay.index;
+  // Each stepped layer shows the step the slider is on, or the nearest one.
+  const steps = Object.fromEntries([...STEPPED_LAYERS].map((id) => [id, stepData[id].steps?.[id === driver ? stepPlay.index : follow(stepFrames[id], 0)] ?? null]));
   const ctx = {
     view,
     radar,
@@ -251,6 +324,10 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
     status: statusFor,
     onSelect: select,
     selectedId: selection?.item?.id ?? null,
+    fronts: steps.fronts,
+    steps,
+    reports: reports.steps,
+    onLearn,
   };
   // The compare side shows the latest frame and reports nothing.
   const quiet = useMemo(() => () => undefined, []);
@@ -261,12 +338,13 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
 
   // ----- shareable link -----
   useEffect(() => {
-    if (view) writeMapLink({ layer, layers, style: style.id, lat: view.lat, lon: view.lon, zoom: view.zoom + LINK_ZOOM_OFFSET });
-  }, [layer, layers, style.id, view]);
+    if (view) writeMapLink({ layer, layers, preset: preset?.id, style: style.id, lat: view.lat, lon: view.lon, zoom: view.zoom + LINK_ZOOM_OFFSET });
+  }, [layer, layers, preset, style.id, view]);
   const copyLink = async () => {
     const url = writeMapLink({
       layer,
       layers,
+      preset: preset?.id,
       style: style.id,
       lat: view?.lat ?? place.latitude,
       lon: view?.lon ?? place.longitude,
@@ -298,6 +376,27 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
 
   // ----- chart ↔ map time -----
   const mapTime = timeFrames[play.index] ? timeFrames[play.index].time * 1000 : null;
+  // The tapped point and the slider's time go in the link too (not while playing).
+  // Only a time someone moved to: the frame the slider starts on ("now", or a stepped layer's first) isn't written.
+  const startFrame = Math.max(
+    timeFrames.findIndex((f) => f.kind === 'now'),
+    0
+  );
+  const movedTime = timeFrames.length > 1 && play.index !== startFrame;
+  useEffect(() => {
+    if (!play.playing) writeMapMoment({ pt: probe, t: mapTime && movedTime ? mapTime / 1000 : null });
+  }, [probe, mapTime, movedTime, play.playing]);
+  // A shared link's time: go to its nearest frame once the frames arrive.
+  const restoredTime = useRef(!link?.t);
+  useEffect(() => {
+    if (restoredTime.current || timeFrames.length < 2) return;
+    restoredTime.current = true;
+    const i = nearestIndex(
+      timeFrames.map((f) => f.time),
+      link.t
+    );
+    if (i >= 0) play.setIndex(i);
+  }, [timeFrames, link, play]);
   const onHoverTime = (ms) => {
     if (ms === null || !timeFrames.length) return;
     const i = nearestIndex(
@@ -371,7 +470,7 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
 
   const styleNote = style.usOnly && place.countryCode && place.countryCode !== 'US' ? 'USGS topo covers the United States only, so this area may be blank.' : style.note;
   const focus = probe ? { lat: probe.lat, lon: probe.lon } : { lat: place.latitude, lon: place.longitude };
-  const status = mapStatus(layer, { layers, radar, wind: statuses.wind, grid, terrain: threeD });
+  const status = mapStatus(layer, { layers, radar, wind: statuses.wind, grid, fronts: statuses.fronts, statuses, terrain: threeD });
 
   return (
     <section
@@ -427,7 +526,8 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
                   playing={play.playing}
                   onPlaying={play.setPlaying}
                   what={layerLabel(driver)}
-                  nowText={driver === 'rain' ? 'latest radar' : 'now'}
+                  nowText={driver === 'rain' ? 'latest radar' : driver === 'fronts' ? 'latest analysis' : 'now'}
+                  pastText={driver === 'fronts' ? 'Now' : undefined}
                   waiting={play.waiting}
                 />
               </MapPanel>
@@ -474,7 +574,8 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
                 </button>
                 <span className="panel-updated">{refreshing ? 'Asking each source again' : `Updated ${agoText(lastRefresh)}`}</span>
               </div>
-              <LayerToggles layers={layers} onToggle={toggle} onNone={() => setLayer(NONE.id)} fades={FADES} opacityOf={opacityOf} onOpacity={setLayerOpacity} />
+              <PresetPicker preset={preset} onPick={choosePreset} />
+              <LayerToggles layers={layers} onToggle={toggle} onNone={() => setLayer(NONE.id)} fades={FADES} opacityOf={opacityOf} onOpacity={setLayerOpacity} notes={notes} />
               {timeFrames.length > 1 && (
                 <PanelSection title="Time">
                   <p className="panel-readout">
@@ -605,6 +706,9 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
                     oceanVar={oceanVar}
                     setOceanVar={setOceanVar}
                     palette={palette}
+                    frontStep={ctx.fronts}
+                    steps={ctx.steps}
+                    onLearn={onLearn}
                   />
                 </PanelSection>
               )}
@@ -614,10 +718,11 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
       </div>
 
       <Suspense fallback={<Loading />}>
-        <LayerChart
-          layer={layer}
+        <DataDeck
+          layers={layers}
+          reports={ctx.reports}
           focus={focus}
-          label={probe ? 'the marked point' : place.name}
+          label={probe ? latLonText(probe) : place.name}
           units={units}
           imperial={imperial}
           colors={colors}
@@ -634,18 +739,22 @@ export default function GLMapsSection({ place, units = 'imperial', theme, colors
   );
 }
 
+const latLonText = ({ lat, lon }) => `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
 const whenText = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
 /**
  * One sentence for screen readers: the layer on show and, where it has one,
  * the time its data is for. The frame time itself is the slider's to announce.
  */
-export function mapStatus(layer, { layers = [layer], radar, wind, grid, terrain } = {}) {
+const OUTLOOK_IDS = new Set(['severe', 'fireOutlook', 'floodOutlook']);
+export function mapStatus(layer, { layers = [layer], radar, wind, grid, fronts, statuses, terrain } = {}) {
   const name = layerLabel(layer);
   const others = layers.filter((l) => l !== layer).map(layerLabel);
   let detail = '';
   if (layer === 'rain') detail = radar?.error ? "Radar couldn't load." : radar?.frames ? 'Use the time slider to move through the loop.' : 'Loading radar.';
   if (GRID_LAYERS.has(layer)) detail = grid?.error ? `${name} couldn't load.` : grid?.data ? 'Use the time slider to move through the next 24 hours.' : `Loading ${name.toLowerCase()}.`;
+  if (OUTLOOK_IDS.has(layer)) detail = statuses?.[layer]?.steps ? 'Use the time slider for the next days. Tap an area for its risk level.' : statuses?.[layer]?.error ? `${name} outlook couldn't load.` : `Loading the ${name.toLowerCase()} outlook.`;
+  if (layer === 'fronts') detail = fronts?.steps?.length ? 'Use the time slider for the next three days. Tap a front for what it means.' : fronts?.error ? "Fronts couldn't load." : 'Loading fronts.';
   if (layer === 'wind') detail = wind?.error ? "Wind couldn't load." : wind?.valid ? `Wind for ${whenText(wind.valid)}.` : 'Loading wind.';
   const also = others.length ? ` Also on: ${others.join(', ')}.` : '';
   return `${name} layer.${detail ? ` ${detail}` : ''}${also}${terrain ? ' 3D terrain on.' : ''}`;
