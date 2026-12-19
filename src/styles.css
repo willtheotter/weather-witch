@@ -293,18 +293,35 @@ main {
 }
 
 /* A failed data source: quiet, not red (red is for hazards). */
+/* Fixed at the bottom of the screen, so a source failing mid-load never
+   pushes the page down (no layout shift); dismissible. */
 .source-notice {
+  position: fixed;
+  z-index: 1300;
+  left: 50%;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(40rem, calc(100% - 2rem));
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
   align-items: baseline;
   justify-content: space-between;
-  margin: 0 0 1rem;
-  padding: 0.5rem 0.75rem;
+  margin: 0;
+  padding: 0.6rem 0.85rem;
   border: 1px solid var(--line);
   border-radius: 8px;
-  color: var(--mist);
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.35);
+  color: var(--moonlight);
   font-size: 0.9rem;
+}
+
+/* Phones: sit just above the bottom bar. */
+@media (max-width: 700px) {
+  .source-notice {
+    bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  }
 }
 
 .source-notice p {
