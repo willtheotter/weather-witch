@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:live": "VITE_DATA_MODE=live vite",
+    "dev:record": "VITE_DATA_MODE=record vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -12,7 +14,8 @@
     "lint": "eslint .",
     "size": "node scripts/bundle-size.mjs --max=101",
     "typecheck": "tsc -p tsconfig.json",
-    "portfolio": "node scripts/export-portfolio.mjs"
+    "portfolio": "node scripts/export-portfolio.mjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run size"
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",

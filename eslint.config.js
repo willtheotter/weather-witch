@@ -71,7 +71,7 @@ export default [
 
   // Node scripts and config.
   {
-    files: ['scripts/**/*.mjs', '*.config.js'],
+    files: ['scripts/**/*.mjs', 'mock/**/*.mjs', 'test/**/*.js', 'e2e/**/*.{js,ts}', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
 ];

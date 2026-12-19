@@ -13,6 +13,26 @@ npm test
 It works with no configuration, calling the public APIs straight from the browser. To turn on the
 backend features, copy `.env.example` to `.env.local` and fill it in (see below).
 
+### Mock data (the default for `npm run dev` and tests)
+
+`npm run dev` answers every data request from recordings in `mock/recorded/`, so working on the
+app never spends the APIs' quotas. A yellow **MOCK DATA** badge shows at the top of the page.
+Dates in a recording move forward to today, and coordinates follow the place you pick, so any city
+works. Map tiles (basemap, radar and satellite images) still load live: they're free and keyless.
+
+| Command | Data |
+| --- | --- |
+| `npm run dev` | mock (recordings) |
+| `npm run dev:live` | live APIs |
+| `npm run dev:record` | live, and each new kind of request is saved to `mock/recorded/` |
+| `npm run build` | live (set `VITE_DATA_MODE=mock` to build a mock copy for end-to-end tests) |
+
+To add a recording, run `npm run dev:record` on port 5173 (the Worker only allows that origin),
+visit the page, then `node mock/trim.mjs` to keep files small. `node mock/seed.mjs <url> <file>`
+adds one from a file without going online. Unit tests can't reach the network at all: `test/setup.js`
+fails any request a test didn't stub. `npm run check` runs lint, types, tests, build and the size
+budget.
+
 ## What's in it
 
 **Now**: current conditions, NWS alerts, the witch's reading (a plain-language summary; AI-written when
