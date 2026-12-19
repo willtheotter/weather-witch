@@ -18,6 +18,10 @@ rules = [{ type = "Data", globs = ["**/*.ttf"], fallthrough = true }]
 # Where share cards read current conditions (through the API Worker's counted, cached proxy).
 API_BASE = "https://api.weatherwitch.app"
 
+[[services]]
+binding = "API"
+service = "weather-witch-api"
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"
@@ -33,6 +37,7 @@ name = "weather-witch-preview"
 workers_dev = true
 routes = []
 vars = { API_BASE = "https://weather-witch-api-preview.lightmeupwill.workers.dev" }
+services = [{ binding = "API", service = "weather-witch-api-preview" }]
 rules = [{ type = "Data", globs = ["**/*.ttf"], fallthrough = true }]
 
 [env.preview.assets]

@@ -18,7 +18,11 @@ export function renderPng(svg) {
   return png.asPng();
 }
 
-/** Current conditions through the API Worker (counted and cached there); null if slow or down. */
+/**
+ * Current conditions through the API Worker (counted and cached there); null
+ * if slow or down. Uses the `API` service binding when there is one (Workers
+ * on one account can't fetch each other's workers.dev URLs).
+ */
 async function current(env, lat, lon, units) {
   if (!env.API_BASE || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   const p = new URLSearchParams({
@@ -29,7 +33,8 @@ async function current(env, lat, lon, units) {
   });
   if (units !== 'metric') p.set('temperature_unit', 'fahrenheit');
   try {
-    const r = await fetch(`${env.API_BASE}/om/api/v1/forecast?${p}`, { signal: AbortSignal.timeout(2000) });
+    const get = env.API ? (u, o) => env.API.fetch(u, o) : fetch;
+    const r = await get(`${env.API_BASE}/om/api/v1/forecast?${p}`, { signal: AbortSignal.timeout(2000) });
     return r.ok ? (await r.json()).current : null;
   } catch {
     return null;
