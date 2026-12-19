@@ -17,14 +17,15 @@ function AlertItem({ alert: a }) {
     <details className={`alert-item level-${levelWord(a.event).toLowerCase()}`} style={{ '--alert': alertTone(a.event) }}>
       <summary>
         <Icon name="alert" className="alert-icon" />
-        <strong>{a.event}</strong>
+        <strong lang="en">{a.event}</strong>
         {ends && <span> {t('until {time}', { time: ends })}</span>}
       </summary>
-      {a.headline && <p className="alert-headline">{a.headline}</p>}
-      {a.description && <p className="alert-text">{a.description}</p>}
-      {a.instruction && <p className="alert-text alert-instruction">{a.instruction}</p>}
+      {/* NWS text stays as issued, in English, and is marked so screen readers read it as English. */}
+      {a.headline && <p className="alert-headline" lang="en">{a.headline}</p>}
+      {a.description && <p className="alert-text" lang="en">{a.description}</p>}
+      {a.instruction && <p className="alert-text alert-instruction" lang="en">{a.instruction}</p>}
       {a.senderName && <p className="aside">{t('Issued by {office}.', { office: a.senderName })}</p>}
-      {language() !== 'en' && <p className="aside" lang="en">{t('Alert text is shown as the National Weather Service issued it, in English.')}</p>}
+      {language() !== 'en' && <p className="aside">{t('Alert text is shown as the National Weather Service issued it, in English.')}</p>}
     </details>
   );
 }
