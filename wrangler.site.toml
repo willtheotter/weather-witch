@@ -11,10 +11,32 @@ routes = [
   { pattern = "www.weatherwitch.app", custom_domain = true }
 ]
 
+# Share cards: fonts are bundled as data (resvg's WebAssembly comes along as a module).
+rules = [{ type = "Data", globs = ["**/*.ttf"], fallthrough = true }]
+
+[vars]
+# Where share cards read current conditions (through the API Worker's counted, cached proxy).
+API_BASE = "https://api.weatherwitch.app"
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 # Only the page itself goes through the Worker; every other file is served
 # straight from the assets.
-run_worker_first = ["/", "/index.html"]
+run_worker_first = ["/", "/index.html", "/compare", "/og/*"]
+
+# Preview deploy: `npm run deploy:preview` (builds against the preview API).
+# workers.dev only, no custom domains; never touches weatherwitch.app.
+[env.preview]
+name = "weather-witch-preview"
+workers_dev = true
+routes = []
+vars = { API_BASE = "https://weather-witch-api-preview.lightmeupwill.workers.dev" }
+rules = [{ type = "Data", globs = ["**/*.ttf"], fallthrough = true }]
+
+[env.preview.assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/", "/index.html", "/compare", "/og/*"]

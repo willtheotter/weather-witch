@@ -33,4 +33,28 @@ describe('previewFor', () => {
     expect(m.title).toBe('Now · /titlescriptBad — Weather Witch');
     expect(m.url).not.toMatch(/%3C|%3E|%22/);
   });
+
+  it('points at a share card for the place and page', () => {
+    const m = previewFor(link('name=Denver&admin1=Colorado&country=United+States&lat=39.7392&lon=-104.9847&tab=forecast'));
+    const card = new URL(m.image);
+    expect(card.origin + card.pathname).toBe('https://weatherwitch.app/og/card.png');
+    expect(card.searchParams.get('name')).toBe('Denver');
+    expect(card.searchParams.get('tab')).toBe('forecast');
+    expect(card.searchParams.get('region')).toBe('Colorado, United States');
+    expect(m.imageAlt).toBe('Denver: Future on Weather Witch');
+  });
+
+  it('uses the host that served the page for the card (preview deploys)', () => {
+    const m = previewFor(new URL('https://weather-witch-preview.example.workers.dev/?name=Oslo&lat=59.91&lon=10.75'));
+    expect(m.image.startsWith('https://weather-witch-preview.example.workers.dev/og/card.png?')).toBe(true);
+    expect(m.url.startsWith('https://weatherwitch.app/')).toBe(true);
+  });
+
+  it('previews /compare links with coordinates', () => {
+    const m = previewFor(new URL('https://weatherwitch.app/compare?a=34.05,-118.24,Los+Angeles&b=39.74,-104.99,Denver&utm=x'));
+    expect(m.title).toBe('Los Angeles vs Denver — Weather Witch');
+    expect(m.url).toBe('https://weatherwitch.app/compare?a=34.0500%2C-118.2400%2CLos+Angeles&b=39.7400%2C-104.9900%2CDenver');
+    expect(new URL(m.image).searchParams.get('a')).toBe('Los Angeles');
+    expect(previewFor(new URL('https://weatherwitch.app/compare?a=Denver&b=Paris'))).toBeNull();
+  });
 });
