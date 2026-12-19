@@ -5,6 +5,7 @@ import { useAsync } from '../hooks/useAsync.js';
 import { describeWeather } from '../utils/weatherCodes.js';
 import { round } from '../utils/format.js';
 import Icon from './icons/Icon.jsx';
+import { compareHref } from '../compare/compareUrl.js';
 
 const MAX = 4;
 
@@ -87,6 +88,11 @@ export default function ComparePlaces({ place, saved, units, onPlace }) {
           </li>
         ))}
       </ul>
+      <p>
+        <a href={compareHref(place, others[0], units)}>
+          Compare {place.name} and {others[0].name} hour by hour and through the week
+        </a>
+      </p>
       <p className="aside">Your first {MAX - 1} saved places. Save more with “Save place” next to the place name.</p>
     </section>
   );

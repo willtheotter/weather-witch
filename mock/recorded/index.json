@@ -189,6 +189,13 @@
   "recordedAt": "2026-12-19T06:10:32.687Z"
  },
  {
+  "signature": "geocoding-api.open-meteo.com/v1/search?count=6&format=json&language=en",
+  "url": "https://api.weatherwitch.app/om/geocoding-api/v1/search?name=Denver&count=6&language=en&format=json",
+  "status": 200,
+  "file": "ae490e9c9135.json",
+  "recordedAt": "2026-12-19T06:54:28.208Z"
+ },
+ {
   "signature": "mapservices.weather.noaa.gov/eventdriven/rest/services/water/riv_gauges/MapServer/*/query?f=geojson&geometryType=esriGeometryEnvelope&inSR=4326&outFields=gaugelid,status,location,waterbody,forecast,units,flood,fcsttime,url&outSR=4326&spatialRel=esriSpatialRelIntersects&where=1=1",
   "url": "https://mapservices.weather.noaa.gov/eventdriven/rest/services/water/riv_gauges/MapServer/15/query?where=1%3D1&geometry=-119.7437%2C32.852199999999996%2C-116.7437%2C35.2522&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=gaugelid%2Cstatus%2Clocation%2Cwaterbody%2Cforecast%2Cunits%2Cflood%2Cfcsttime%2Curl&outSR=4326&f=geojson",
   "status": 200,

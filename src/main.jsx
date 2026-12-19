@@ -5,11 +5,16 @@ import './scene.css';
 import App from './App.jsx';
 import { BACKEND, DATA_MODE } from './config.js';
 
+// /compare is its own small page, loaded only there.
+const page = window.location.pathname.replace(/\/+$/, '') === '/compare' ? import('./compare/ComparePage.jsx').then((m) => m.default) : Promise.resolve(App);
+
 const render = () =>
-  ReactDOM.createRoot(document.getElementById('root')).render(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>
+  page.then((Page) =>
+    ReactDOM.createRoot(document.getElementById('root')).render(
+      <React.StrictMode>
+        <Page />
+      </React.StrictMode>
+    )
   );
 
 // Mock and record modes swap in their fetch before the first request goes out.

@@ -1,0 +1,97 @@
+.compare-page {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 3rem;
+  color: var(--moonlight);
+}
+
+.cmp-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cmp-home {
+  font-family: var(--font-display, serif);
+  font-size: 1.2rem;
+  color: var(--moonlight);
+  text-decoration: none;
+}
+
+.cmp-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+.cmp-actions a,
+.cmp-home {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.compare-page a {
+  color: var(--moonlight);
+}
+
+.cmp-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 2rem;
+}
+
+.cmp-now {
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--cmp);
+  border-radius: 0.9rem;
+  padding: 1rem 1.25rem;
+}
+
+.cmp-now h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.cmp-now p {
+  margin: 0.25rem 0;
+}
+
+.cmp-temp {
+  font-size: 2.6rem;
+  line-height: 1.1;
+}
+
+.cmp-detail,
+.cmp-rain {
+  color: var(--mist);
+  font-size: 0.9rem;
+}
+
+.cmp-rain {
+  display: block;
+}
+
+.cmp-table-wrap {
+  overflow-x: auto;
+}
+
+.cmp-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cmp-table th,
+.cmp-table td {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.cmp-table thead th {
+  color: var(--mist);
+  font-weight: 600;
+}
