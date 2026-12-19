@@ -38,3 +38,22 @@ test('the bottom bar stays off on desktop', async ({ page, isMobile }) => {
   await open(page);
   await expect(page.getByRole('navigation', { name: 'Pages', exact: true })).toBeHidden();
 });
+
+test('install card appears when the browser offers it, and Not now keeps it away', async ({ page }) => {
+  await open(page);
+  const fire = () =>
+    page.evaluate(() => {
+      const e = new Event('beforeinstallprompt', { cancelable: true });
+      e.prompt = () => {};
+      e.userChoice = Promise.resolve({ outcome: 'dismissed' });
+      window.dispatchEvent(e);
+    });
+  await fire();
+  const card = page.getByRole('dialog', { name: 'Install Weather Witch' });
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Not now' }).click();
+  await expect(card).toHaveCount(0);
+  await fire();
+  await page.waitForTimeout(500);
+  await expect(card).toHaveCount(0);
+});

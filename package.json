@@ -16,7 +16,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "portfolio": "node scripts/export-portfolio.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run size",
-    "test:e2e": "playwright test --project=desktop --project=mobile",
+    "test:e2e": "playwright test --project=desktop --project=mobile --project=offline",
     "screenshots": "playwright test --project=screenshots"
   },
   "dependencies": {

@@ -1,15 +1,18 @@
 // Weather Witch service worker.
 //  - Offline: the app shell and built assets, recent map tiles, and the last
-//    API answers stay available without a connection.
+//    forecast for each region stay available without a connection. Other API
+//    answers are reused only while their Cache-Control max-age lasts.
 //  - Push: alerts arrive even when the app is closed. Pushes carry no data;
 //    they wake this worker, which fetches the queued messages from the API.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL = `ww-shell-${VERSION}`;
 const ASSETS = `ww-assets-${VERSION}`;
 const TILES = 'ww-tiles';
 const DATA = 'ww-data';
 const CONFIG = 'ww-config';
-const KEEP = [SHELL, ASSETS, TILES, DATA, CONFIG];
+const FORECAST = 'ww-forecast';
+const KEEP = [SHELL, ASSETS, TILES, DATA, CONFIG, FORECAST];
+const MAX_REGIONS = 20;
 
 const TILE_HOSTS = ['server.arcgisonline.com', 'tile.opentopomap.org', 'basemap.nationalmap.gov', 'mesonet.agron.iastate.edu', 'tilecache.rainviewer.com'];
 const DATA_HOSTS = ['api.weatherwitch.app', 'api.open-meteo.com', 'api.weather.gov'];
@@ -80,6 +83,58 @@ async function staleWhileRevalidate(request, cacheName, max) {
   return hit ?? refresh;
 }
 
+/* ---------- API answers ---------- */
+
+const maxAgeOf = (response) => Number(/max-age=(\d+)/.exec(response.headers.get('Cache-Control') ?? '')?.[1] ?? 0);
+const fetchedAt = (response) => Number(response.headers.get('sw-fetched-at') ?? 0);
+
+/** True while a saved answer is within its own max-age. */
+function isFresh(response, now = Date.now()) {
+  const age = maxAgeOf(response);
+  return age > 0 && now - fetchedAt(response) <= age * 1000;
+}
+
+// The page's main forecast for one place (current + hourly + daily).
+const isForecast = (url) => /\/v1\/forecast$/.test(url.pathname) && url.searchParams.has('current') && !(url.searchParams.get('latitude') ?? '').includes(',');
+const regionOf = (url) => `${Number(url.searchParams.get('latitude')).toFixed(1)},${Number(url.searchParams.get('longitude')).toFixed(1)}`;
+
+async function stamped(response) {
+  const headers = new Headers(response.headers);
+  headers.set('sw-fetched-at', String(Date.now()));
+  return new Response(await response.blob(), { status: response.status, statusText: response.statusText, headers });
+}
+
+/** Keeps one forecast per region: the newest replaces any older one for the same place. */
+async function keepForecast(request, response) {
+  const cache = await caches.open(FORECAST);
+  const region = regionOf(new URL(request.url));
+  const keys = await cache.keys();
+  await Promise.all(keys.filter((k) => k.url !== request.url && regionOf(new URL(k.url)) === region).map((k) => cache.delete(k)));
+  await cache.put(request, response);
+  const left = await cache.keys();
+  for (let i = 0; i < left.length - MAX_REGIONS; i++) await cache.delete(left[i]);
+}
+
+async function apiRequest(request) {
+  const url = new URL(request.url);
+  const forecast = isForecast(url);
+  try {
+    const response = await fetch(request);
+    if (response.ok && response.type !== 'opaque') {
+      const copy = await stamped(response.clone());
+      if (forecast) await keepForecast(request, copy);
+      else if (maxAgeOf(copy) > 0) await caches.open(DATA).then((c) => c.put(request, copy)).then(() => trim(DATA, MAX_DATA));
+    }
+    return response;
+  } catch {
+    // Offline: the region's last forecast (the page says how old it is), or
+    // another answer only while it's still fresh.
+    const hit = await caches.match(request, { cacheName: forecast ? FORECAST : DATA });
+    if (hit && (forecast || isFresh(hit))) return hit;
+    return Response.error();
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -96,7 +151,7 @@ self.addEventListener('fetch', (event) => {
   }
   // API answers: never the push routes, never anything signed in.
   if (DATA_HOSTS.includes(url.hostname) && !url.pathname.startsWith('/push/') && !url.pathname.startsWith('/places') && !request.headers.has('Authorization')) {
-    event.respondWith(networkFirst(request, DATA, MAX_DATA));
+    event.respondWith(apiRequest(request));
   }
 });
 

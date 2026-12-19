@@ -7,7 +7,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default [
-  { ignores: ['dist/', 'worker/', '.storm-events/', '.wrangler/'] },
+  { ignores: ['dist/', 'dist-e2e/', 'test-results/', 'worker/', '.storm-events/', '.wrangler/'] },
 
   js.configs.recommended,
 

@@ -12,3 +12,4 @@ worker/*.sql
 !.env.example
 test-results
 playwright-report
+dist-e2e

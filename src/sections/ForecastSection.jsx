@@ -1,4 +1,5 @@
 import { Suspense, lazy, useState } from 'react';
+import OfflineNote from '../components/OfflineNote.jsx';
 import { UNIT_SYSTEMS } from '../config.js';
 import { describeWeather } from '../utils/weatherCodes.js';
 import { dayName, formatClock, formatHour, round, shortDate } from '../utils/format.js';
@@ -98,6 +99,7 @@ export default function ForecastSection({ place, units, weather, colors, onOpenT
 
   return (
     <section className="forecast" aria-label="Forecast">
+      <OfflineNote data={forecast.data} />
       <WitchReading place={place} weather={weather} units={units} />
 
       <div className="segmented future-views" role="group" aria-label="Forecast view">

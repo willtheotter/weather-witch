@@ -22,6 +22,12 @@ const ready =
       });
 ready.then(render);
 
+// The install card loads only when the browser offers to install the app.
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  import('./pwa/installPrompt.js').then(({ showInstallPrompt }) => showInstallPrompt(event));
+});
+
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
 }

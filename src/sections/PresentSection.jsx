@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import OfflineNote from '../components/OfflineNote.jsx';
 import { UNIT_SYSTEMS } from '../config.js';
 import { compass, formatClock, round } from '../utils/format.js';
 import { moonPhase } from '../utils/moon.js';
@@ -88,12 +89,7 @@ export default function PresentSection({ place, units, weather, saved, onNavigat
 
   return (
     <div className="now present">
-      {forecast.data.__stale && (
-        <p className="status status-error" role="status">
-          You’re offline. Showing the forecast saved at{' '}
-          {new Date(forecast.data.__staleTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.
-        </p>
-      )}
+      <OfflineNote data={forecast.data} />
 
       <RainNowcast place={place} units={units} refresh={refresh} />
       <SinceLastVisit place={place} forecast={forecast.data} alerts={alerts.data} />
