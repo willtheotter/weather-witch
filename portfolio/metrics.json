@@ -1,11 +1,30 @@
 {
-  "measured": "2026-12-17",
+  "measured": "2026-12-19",
   "results": [
-    { "value": "100", "label": "Lighthouse accessibility score on all five main pages (mobile profile)" },
-    { "value": "96.6 kB", "label": "gzipped JavaScript and CSS for the first page, under a 101 kB budget" },
-    { "value": "102.6 → 21.2 kB", "label": "gzipped chart code after replacing Recharts with uPlot, with a table view for every chart" },
-    { "value": "395", "label": "automated tests, with a recorded-response test for every data adapter" },
-    { "value": "0", "label": "API keys in the browser: both keyed sources run through the Worker" }
+    {
+      "value": "100",
+      "label": "Lighthouse accessibility score on Now and Maps, phone and desktop (preview deploy)"
+    },
+    {
+      "value": "100.56 kB",
+      "label": "gzipped JavaScript and CSS for the first page, under a 101 kB budget"
+    },
+    {
+      "value": "102.6 → 21.2 kB",
+      "label": "gzipped chart code after replacing Recharts with uPlot, with a table view for every chart"
+    },
+    {
+      "value": "≈3,660",
+      "label": "Open-Meteo calls a day for shared map grids, the same however many people open the map"
+    },
+    {
+      "value": "530 + 53",
+      "label": "unit tests (app and both Workers) and end-to-end tests, the end-to-end ones on recorded data so they spend no API quota"
+    },
+    {
+      "value": "0",
+      "label": "API keys in the browser: every keyed source runs through the Worker"
+    }
   ],
   "stack": [
     "React 18 and Vite 8, with self-hosted fonts",

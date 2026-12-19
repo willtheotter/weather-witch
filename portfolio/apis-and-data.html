@@ -74,7 +74,7 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 <li><strong>6</strong> map tile services, <strong>1</strong> preloaded archive</li>
 <li><strong>2</strong> keyed, with the keys only in the Worker</li>
 </ul>
-<section aria-labelledby="results"><h2 id="results">Results</h2><ul class="results"><li><strong>100</strong> Lighthouse accessibility score on all five main pages (mobile profile)</li><li><strong>96.6 kB</strong> gzipped JavaScript and CSS for the first page, under a 101 kB budget</li><li><strong>102.6 → 21.2 kB</strong> gzipped chart code after replacing Recharts with uPlot, with a table view for every chart</li><li><strong>395</strong> automated tests, with a recorded-response test for every data adapter</li><li><strong>0</strong> API keys in the browser: both keyed sources run through the Worker</li></ul><p class="note">Measured December 17, 2026.</p></section>
+<section aria-labelledby="results"><h2 id="results">Results</h2><ul class="results"><li><strong>100</strong> Lighthouse accessibility score on Now and Maps, phone and desktop (preview deploy)</li><li><strong>100.56 kB</strong> gzipped JavaScript and CSS for the first page, under a 101 kB budget</li><li><strong>102.6 → 21.2 kB</strong> gzipped chart code after replacing Recharts with uPlot, with a table view for every chart</li><li><strong>≈3,660</strong> Open-Meteo calls a day for shared map grids, the same however many people open the map</li><li><strong>530 + 53</strong> unit tests (app and both Workers) and end-to-end tests, the end-to-end ones on recorded data so they spend no API quota</li><li><strong>0</strong> API keys in the browser: every keyed source runs through the Worker</li></ul><p class="note">Measured December 19, 2026.</p></section>
 <section aria-labelledby="flow"><h2 id="flow">How the data flows</h2>
 <figure class="flow"><svg class="df df-wide" viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
 <defs><marker id="df-head-wide" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="df-head-wide" style="fill:var(--mist)"/></marker></defs>
@@ -143,7 +143,7 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 </article></li><li><article class="card" aria-labelledby="api-wpc-fronts">
 <h4 id="api-wpc-fronts"><a href="https://www.wpc.ncep.noaa.gov/national_forecast/natfcst.php">WPC surface analysis and forecast fronts</a></h4>
 <p class="org">NOAA Weather Prediction Center</p>
-<p>Warm, cold, stationary and occluded fronts, troughs, and highs and lows on the map: now, and for the next three days.</p>
+<p>Warm, cold, stationary and occluded fronts, troughs, and highs and lows on the map: now, for the next three days, and in past storms (Storm replay, from the IEM text archive).</p>
 <dl>
 <div><dt>How it’s reached</dt><dd>Through our Worker</dd></div>
 <div><dt>Key</dt><dd>None</dd></div>
@@ -186,7 +186,7 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 </article></li><li><article class="card" aria-labelledby="api-iem">
 <h4 id="api-iem"><a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a></h4>
 <p class="org">Iowa State University</p>
-<p>US radar (NEXRAD mosaic), the next three hours of HRRR model radar, satellite clouds, and a drought-map fallback.</p>
+<p>US radar (NEXRAD mosaic), the next three hours of HRRR model radar, satellite clouds, a drought-map fallback, archived radar for Storm replay, and the text archive of past WPC fronts.</p>
 <dl>
 <div><dt>How it’s reached</dt><dd>Map tiles</dd></div>
 <div><dt>Key</dt><dd>None</dd></div>
@@ -271,7 +271,7 @@ footer{padding:3rem 1.25rem;color:var(--mist)}
 </article></li><li><article class="card" aria-labelledby="api-firms">
 <h4 id="api-firms"><a href="https://firms.modaps.eosdis.nasa.gov/">FIRMS</a></h4>
 <p class="org">NASA</p>
-<p>Satellite heat detections from active fires in the last day.</p>
+<p>Satellite heat detections from active fires in the last day, and archived detections for past fires in Storm replay.</p>
 <dl>
 <div><dt>How it’s reached</dt><dd>Through our Worker</dd></div>
 <div><dt>Key</dt><dd>Yes, kept in the Worker</dd></div>

@@ -14,13 +14,14 @@ Some requests go straight from your browser to the source. The rest, including e
 
 ## Results
 
-- **100** Lighthouse accessibility score on all five main pages (mobile profile)
-- **96.6 kB** gzipped JavaScript and CSS for the first page, under a 101 kB budget
+- **100** Lighthouse accessibility score on Now and Maps, phone and desktop (preview deploy)
+- **100.56 kB** gzipped JavaScript and CSS for the first page, under a 101 kB budget
 - **102.6 → 21.2 kB** gzipped chart code after replacing Recharts with uPlot, with a table view for every chart
-- **395** automated tests, with a recorded-response test for every data adapter
-- **0** API keys in the browser: both keyed sources run through the Worker
+- **≈3,660** Open-Meteo calls a day for shared map grids, the same however many people open the map
+- **530 + 53** unit tests (app and both Workers) and end-to-end tests, the end-to-end ones on recorded data so they spend no API quota
+- **0** API keys in the browser: every keyed source runs through the Worker
 
-*Measured December 17, 2026.*
+*Measured December 19, 2026.*
 
 ## Stack
 
@@ -47,15 +48,15 @@ Every provider has one adapter with shared timeouts, retries, a cache lifetime s
 | [Open-Meteo](https://open-meteo.com/) | The forecast, model comparisons and ensembles, the daily record since 1940, air quality and pollen, marine and river-flow forecasts, climate projections, place search and elevation. | Through our Worker | Under 10,000 calls a day, 5,000 an hour and 600 a minute, per IP, for non-commercial use. | CC BY 4.0 |
 | [Applied Climate Information System (ACIS)](https://www.rcc-acis.org/) | Weather-station records for this day in history and the climate normals, back to the 1800s where a station has them. | Through our Worker | No published limit that we could confirm. | US government data |
 | [National Weather Service API](https://www.weather.gov/) | Active watches, warnings and advisories for your place, and the alert areas on the map. | Through our Worker | Not public. Requests must carry a User-Agent that identifies the app and a contact. | Public domain (US government) |
-| [WPC surface analysis and forecast fronts](https://www.wpc.ncep.noaa.gov/national_forecast/natfcst.php) | Warm, cold, stationary and occluded fronts, troughs, and highs and lows on the map: now, and for the next three days. | Through our Worker | No published limit. The NWS API asks clients to identify themselves with a User-Agent and not to poll faster than products change. | Public domain (US government) |
+| [WPC surface analysis and forecast fronts](https://www.wpc.ncep.noaa.gov/national_forecast/natfcst.php) | Warm, cold, stationary and occluded fronts, troughs, and highs and lows on the map: now, for the next three days, and in past storms (Storm replay, from the IEM text archive). | Through our Worker | No published limit. The NWS API asks clients to identify themselves with a User-Agent and not to poll faster than products change. | Public domain (US government) |
 | [Storm Prediction Center outlooks](https://www.spc.noaa.gov/) | The severe thunderstorm outlook (thunderstorms to high risk) and the fire weather outlook (elevated to extremely critical, and dry thunderstorms) on the map, for the next three and two days. | From your browser | No published limit. | Public domain (US government) |
 | [WPC excessive rainfall outlook](https://www.wpc.ncep.noaa.gov/qpf/excessive_rainfall_outlook_ero.php) | The chance of rain heavy enough to cause flash flooding, marginal to high risk, for the next three days on the map. | From your browser | No published limit. | Public domain (US government) |
 | [NWS station observations and storm reports](https://mapservices.weather.noaa.gov/vector/rest/services/obs) | The latest reading at airports, buoys and ships (temperature, wind, pressure, sea temperature and waves), and the last 24 hours of storm reports, on the map. | From your browser | No published limit. | Public domain (US government) |
 | [Climate Prediction Center outlooks](https://www.cpc.ncep.noaa.gov/) | Seasonal temperature and precipitation outlooks, and the El Niño index. | Through our Worker | No published limit that we could confirm. | Public domain (US government) |
 | [GFS model on AWS Open Data](https://registry.opendata.aws/noaa-gfs-bdp-pds/) | The global wind field behind the animated wind on the map. | Through our Worker | No published limit that we could confirm. | Public domain (US government) |
-| [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) | US radar (NEXRAD mosaic), the next three hours of HRRR model radar, satellite clouds, and a drought-map fallback. | Map tiles | No published limit. | Public domain |
+| [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) | US radar (NEXRAD mosaic), the next three hours of HRRR model radar, satellite clouds, a drought-map fallback, archived radar for Storm replay, and the text archive of past WPC fronts. | Map tiles | No published limit. | Public domain |
 | [RainViewer](https://www.rainviewer.com/) | Radar outside the United States: the last two hours, in 10-minute steps. | Map tiles | 100 requests a minute per IP, map zoom up to 7, past frames only (since January 2026). Personal, educational and small-scale community use. | Free API with attribution |
-| [FIRMS](https://firms.modaps.eosdis.nasa.gov/) | Satellite heat detections from active fires in the last day. | Through our Worker | 5,000 transactions every 10 minutes per MAP_KEY. | NASA open data |
+| [FIRMS](https://firms.modaps.eosdis.nasa.gov/) | Satellite heat detections from active fires in the last day, and archived detections for past fires in Storm replay. | Through our Worker | 5,000 transactions every 10 minutes per MAP_KEY. | NASA open data |
 | [Wildland Fire Interagency Geospatial Services (WFIGS)](https://data-nifc.opendata.arcgis.com/) | Wildfire incidents and their mapped perimeters, now and back to 2021. | From your browser | No published limit that we could confirm. | US government open data |
 | [Earthquake feeds](https://earthquake.usgs.gov/) | Earthquakes from the past week, worldwide. | From your browser | No published limit. The feeds are static files, refreshed every minute. | Public domain (US government) |
 | [EONET](https://eonet.gsfc.nasa.gov/) | Natural events around the world: volcanoes, storms, dust and more. | From your browser | No published limit. | NASA open data (for information, not official) |
