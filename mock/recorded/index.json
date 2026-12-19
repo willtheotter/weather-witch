@@ -358,6 +358,20 @@
   "binary": true
  },
  {
+  "signature": "weather-witch-api/grids/temperature?set=conus-3",
+  "url": "https://api.weatherwitch.app/grids/temperature?set=conus-3",
+  "status": 200,
+  "file": "cfec46721d3c.json",
+  "recordedAt": "2026-12-19T06:16:48.615Z"
+ },
+ {
+  "signature": "weather-witch-api/grids/temperature?set=socal-1",
+  "url": "https://api.weatherwitch.app/grids/temperature?set=socal-1",
+  "status": 200,
+  "file": "29fdffb6c461.json",
+  "recordedAt": "2026-12-19T06:16:48.577Z"
+ },
+ {
   "signature": "weather-witch-api/outlook",
   "url": "https://api.weatherwitch.app/outlook?lat=34.05&lon=-118.24",
   "status": 200,

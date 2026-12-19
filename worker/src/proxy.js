@@ -26,6 +26,14 @@ async function spent(env, now) {
   return { day: day.results[0]?.used ?? 0, hour: hour.results[0]?.used ?? 0 };
 }
 
+/** Weighted Open-Meteo calls spent today by everything (forecasts, grids, records). */
+export async function spentToday(env, now = Date.now()) {
+  return (await spent(env, now)).day;
+}
+
+/** Adds `cost` to today's and this hour's shared counters (the cron's grids use it too). */
+export const recordOpenMeteo = (env, cost, now = Date.now()) => record(env, cost, now);
+
 async function record(env, cost, now) {
   await env.DB.batch([
     env.DB.prepare('INSERT INTO weather_om_budget (day, used) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET used = used + excluded.used').bind(dayOf(now), cost),

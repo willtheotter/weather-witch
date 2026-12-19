@@ -24,15 +24,49 @@ migrations_dir = "migrations"
 # Weather Witch tracks its own migrations; lightmeup-db is shared with other apps.
 migrations_table = "weather_witch_migrations"
 
+# Shared map grids (src/grids.js), refreshed by the cron, read by every visitor.
+[[kv_namespaces]]
+binding = "GRIDS"
+id = "99f0bd858f7e4b579e4e4a72cd0b8767"
+
 # Scheduled jobs (handled in src/index.js → scheduled):
+#   "0 */2 * * *"   shared temperature grids for the maps
 #   "0 14 * * *"    daily forecast tracking
 #   "*/15 * * * *"  alerts and air quality for push notifications, plus
 #                   hourly alert history for tracked places
 [triggers]
-crons = ["0 14 * * *", "*/15 * * * *"]
+crons = ["0 */2 * * *", "0 14 * * *", "*/15 * * * *"]
 
 # Secrets are set with Wrangler, never written here:
 #   FIRMS_MAP_KEY, AIRNOW_API_KEY, USGS_API_KEY (optional),
 #   OPEN_METEO_API_KEY,
 #   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (from `npx web-push generate-vapid-keys`)
 #   npx wrangler secret put NAME
+
+# Preview copy for review: `npx wrangler deploy --env preview` serves it at
+# weather-witch-api-preview.<account>.workers.dev. It shares the database with
+# production, so its cron only refreshes its own grids (index.js skips pushes,
+# tracking and backfills when ENVIRONMENT is "preview").
+[env.preview]
+name = "weather-witch-api-preview"
+workers_dev = true
+routes = []
+
+[env.preview.vars]
+ENVIRONMENT = "preview"
+ALLOWED_ORIGINS = "https://weather-witch-preview.lightmeup.workers.dev,http://localhost:5173,http://localhost:4173"
+VAPID_SUBJECT = "https://weatherwitch.app"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "lightmeup-db"
+database_id = "62f070a2-8340-4e58-9fad-618b0a60e16b"
+migrations_dir = "migrations"
+migrations_table = "weather_witch_migrations"
+
+[[env.preview.kv_namespaces]]
+binding = "GRIDS"
+id = "6955aea3cd0b4ae5a3f76717ec52c754"
+
+[env.preview.triggers]
+crons = ["0 */6 * * *"]

@@ -20,6 +20,7 @@ import { handleFrontsAnalysis } from './fronts.js';
 import { handleRecords, runRecordsBackfill } from './records.js';
 import { handleDrought } from './drought.js';
 import { handleGfsWind } from './gfs.js';
+import { handleGrids, REFRESH_CRON, runGridRefresh } from './grids.js';
 
 const ROUTES = {
   '/co2': handleCo2,
@@ -67,6 +68,8 @@ async function route(request, env, ctx) {
 
   if (pathname.startsWith('/om/')) return handleProxy(request, env, ctx);
 
+  if (pathname === '/grids' || pathname.startsWith('/grids/')) return handleGrids(request, env, ctx);
+
   if (pathname === '/tropical') return handleTropical(request, env, ctx);
 
   if (pathname.startsWith('/push/')) return handlePush(request, env);
@@ -94,11 +97,19 @@ export default {
   },
 
   // Scheduled jobs (see [triggers] in wrangler.toml):
+  //   "0 */2 * * *"   every 2 hours: shared map grids (grids.js)
   //   "0 14 * * *"    daily: scores past forecasts against what happened
   //   "*/15 * * * *"  every 15 minutes: alerts and air quality for push
   //                   notifications (and, on the hour, alert history for
   //                   every tracked place)
   async scheduled(event, env, ctx) {
+    if (event.cron === REFRESH_CRON) {
+      ctx.waitUntil(runGridRefresh(env).then((s) => console.log('grid refresh', JSON.stringify(s))));
+      return;
+    }
+    // The preview copy shares the database with production: it refreshes its
+    // own grids but never sends pushes or writes tracking rows.
+    if (env.ENVIRONMENT === 'preview') return;
     if (event.cron === '0 14 * * *') {
       ctx.waitUntil(runDailyTracking(env));
       return;
