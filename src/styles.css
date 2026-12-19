@@ -308,13 +308,13 @@ main {
   align-items: baseline;
   justify-content: space-between;
   margin: 0;
-  padding: 0.6rem 0.85rem;
+  padding: 0.45rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.35);
   color: var(--moonlight);
-  font-size: 0.9rem;
+  font-size: 0.8rem;
 }
 
 /* Phones: sit just above the bottom bar. */

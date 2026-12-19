@@ -2,6 +2,9 @@
 // can be installed (Chrome, Edge, Android; Safari has no such event). Shown
 // once per visit at most, never again after "Not now" for 30 days or after
 // installing. Plain DOM, loaded only when the browser fires its event.
+// It waits for the reader's first tap, key or scroll: a card popping up
+// before anyone has touched the page is pushy, and it would also count as
+// the page's largest paint (LCP) on a slow phone.
 const KEY = 'ww-install-dismissed';
 const QUIET_DAYS = 30;
 
@@ -64,7 +67,19 @@ const CSS = `.install-card {
   }
 }`;
 
+const FIRST_INPUT = ['pointerdown', 'keydown', 'scroll'];
+
 export function showInstallPrompt(event) {
+  if (dismissedRecently() || document.querySelector('.install-card')) return;
+  if (navigator.userActivation?.hasBeenActive) return showCard(event);
+  const go = () => {
+    for (const type of FIRST_INPUT) window.removeEventListener(type, go, true);
+    showCard(event);
+  };
+  for (const type of FIRST_INPUT) window.addEventListener(type, go, { capture: true, passive: true });
+}
+
+function showCard(event) {
   if (dismissedRecently() || document.querySelector('.install-card')) return;
   if (!document.getElementById('install-card-css')) {
     const style = document.createElement('style');

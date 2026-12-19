@@ -24,9 +24,9 @@ export default function SourceNotices() {
     <div className="source-notice" role="status">
       <p>
         <span aria-hidden="true">✦ </span>
-        {failed.length > 0 && <>Couldn’t load {listWords(failed)} just now. </>}
+        {failed.length > 0 && <>Couldn’t load {listWords(failed)}. </>}
         {saved.length > 0 && <>Showing a saved copy of {listWords(saved)}. </>}
-        Everything else is fine; switching pages or searching again will retry.
+        The rest is fine; changing pages retries.
       </p>
       <button type="button" className="link-button" onClick={dismiss}>
         Dismiss

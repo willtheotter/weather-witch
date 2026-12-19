@@ -50,6 +50,9 @@ test('install card appears when the browser offers it, and Not now keeps it away
     });
   await fire();
   const card = page.getByRole('dialog', { name: 'Install Weather Witch' });
+  // The card waits for the reader's first input; Playwright's evaluate already
+  // counts as one, so it may show at once here. A key press covers both cases.
+  await page.keyboard.press('Shift');
   await expect(card).toBeVisible();
   await card.getByRole('button', { name: 'Not now' }).click();
   await expect(card).toHaveCount(0);
