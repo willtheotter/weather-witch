@@ -15,6 +15,7 @@ import NotificationToggle from '../components/NotificationToggle.jsx';
 
 // Below the fold, and its own chunk: keeps the first page under budget.
 const BestTimePlanner = lazy(() => import('../components/BestTimePlanner.jsx'));
+const WitchAlmanacCard = lazy(() => import('../components/WitchAlmanacCard.jsx'));
 
 // The astronomy library loads only when this section appears.
 
@@ -143,6 +144,7 @@ export default function PresentSection({ place, units, weather, saved, onNavigat
 
       <Suspense fallback={null}>
         <BestTimePlanner forecast={forecast.data} units={units} />
+        <WitchAlmanacCard place={place} forecast={forecast.data} />
       </Suspense>
 
       <TimeLinks forecast={forecast.data} weather={weather} units={units} onNavigate={onNavigate} />

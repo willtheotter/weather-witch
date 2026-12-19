@@ -14,3 +14,12 @@ for (const tab of ['now', 'forecast']) {
     if (tab === 'forecast') await expect(planner.getByRole('heading', { name: 'Best days this week' }).or(planner.getByText('No great window'))).toBeVisible();
   });
 }
+
+test("the Witch's Almanac card on Now", async ({ page }) => {
+  await open(page, 'tab=now');
+  const card = page.getByRole('region', { name: /The Witch’s Almanac/ });
+  await expect(card).toBeVisible();
+  await expect(card.getByText(/% lit/)).toBeVisible();
+  await expect(card.getByText(/Golden hour/i)).toBeVisible();
+  await expect(card.getByText(/than yesterday|same as yesterday/)).toBeVisible();
+});

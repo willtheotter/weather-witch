@@ -1,0 +1,35 @@
+.witch-almanac {
+  margin: 2rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+}
+
+.witch-almanac h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+}
+
+.witch-almanac dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+}
+
+.witch-almanac dt {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mist);
+}
+
+.witch-almanac dd {
+  margin: 0.15rem 0 0;
+}
+
+.witch-almanac-change {
+  display: block;
+  color: var(--mist);
+  font-size: 0.88rem;
+}
