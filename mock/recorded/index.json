@@ -140,6 +140,13 @@
   "recordedAt": "2026-12-19T06:02:59.215Z"
  },
  {
+  "signature": "archive-api.open-meteo.com/v1/archive?hourly=precipitation,wind_gusts_10m,relative_humidity_2m,temperature_2m&timeformat=unixtime&timezone=GMT&wind_speed_unit=ms",
+  "url": "https://api.weatherwitch.app/om/archive-api/v1/archive?latitude=34.05&longitude=-118.53&start_date=2025-01-07&end_date=2025-01-10&hourly=precipitation%2Cwind_gusts_10m%2Crelative_humidity_2m%2Ctemperature_2m&timezone=GMT&timeformat=unixtime&wind_speed_unit=ms",
+  "status": 200,
+  "file": "8d1406c3aeb3.json",
+  "recordedAt": "2026-12-19T06:43:41.260Z"
+ },
+ {
   "signature": "earthquake.usgs.gov/earthquakes/feed/v1.0/summary/*",
   "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson",
   "status": 200,
@@ -343,6 +350,13 @@
   "recordedAt": "2026-12-19T06:05:43.535Z"
  },
  {
+  "signature": "weather-witch-api/fires/archive?days=3&east=-117.8&north=34.4&south=33.9&west=-118.9",
+  "url": "https://api.weatherwitch.app/fires/archive?west=-118.9&south=33.9&east=-117.8&north=34.4&date=2025-01-07&days=3",
+  "status": 200,
+  "file": "8e2cf5dbd31a.json",
+  "recordedAt": "2026-12-19T06:43:41.295Z"
+ },
+ {
   "signature": "weather-witch-api/fires/hotspots?east=-112.31&north=38.27&south=29.61&west=-124.18",
   "url": "https://api.weatherwitch.app/fires/hotspots?south=29.61&west=-124.18&north=38.27&east=-112.31",
   "status": 200,
@@ -355,6 +369,13 @@
   "status": 200,
   "file": "3a5f3ae849b4.json",
   "recordedAt": "2026-12-19T06:07:36.861Z"
+ },
+ {
+  "signature": "weather-witch-api/fronts/archive?time=2025-01-07T09:00Z",
+  "url": "https://api.weatherwitch.app/fronts/archive?time=2025-01-07T09:00Z",
+  "status": 200,
+  "file": "e18e17780827.json",
+  "recordedAt": "2026-12-19T06:43:41.328Z"
  },
  {
   "signature": "weather-witch-api/gfs/wind",

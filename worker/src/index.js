@@ -21,6 +21,7 @@ import { handleRecords, runRecordsBackfill } from './records.js';
 import { handleDrought } from './drought.js';
 import { handleGfsWind } from './gfs.js';
 import { handleGrids, REFRESH_CRON, runGridRefresh } from './grids.js';
+import { handleFiresArchive, handleFrontsArchive } from './replay.js';
 import { checkBudget, handleHealth, noteSuccess } from './health.js';
 
 // Every upstream answer that comes back OK is noted for /api/health (when it
@@ -55,6 +56,8 @@ const ROUTES = {
   '/feedback': handleFeedback,
   '/alerts': handleAlerts,
   '/fronts/analysis': handleFrontsAnalysis,
+  '/fronts/archive': handleFrontsArchive,
+  '/fires/archive': handleFiresArchive,
   '/records': handleRecords,
   '/drought': handleDrought,
   '/gfs/wind': handleGfsWind,

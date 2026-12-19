@@ -21,7 +21,7 @@ const TILE_HOSTS = [
   'tiles.openfreemap.org', 'tilecache.rainviewer.com', 'server.arcgisonline.com', 'tile.opentopomap.org',
   'basemap.nationalmap.gov', 'a.tile.openstreetmap.org', 'b.tile.openstreetmap.org', 'c.tile.openstreetmap.org',
 ];
-const TILE_PATH = /\.(png|jpe?g|webp|pbf|mvt|gif|svg|woff2?|ttf)(\?|$)|\/tiles?\/|\/tile\.py|\/cache\/tile|\/fonts\/|\/sprites?\//i;
+const TILE_PATH = /\.(png|jpe?g|webp|pbf|mvt|gif|svg|woff2?|ttf)(\?|$)|\/tiles?\/|\/tile\.py|\/cache\/tile|\/fonts\/|\/sprites?\/|\/cgi-bin\/wms\//i;
 
 /** True when mock mode should let this URL go to the network as-is (map tiles, glyphs, sprites). */
 export function isPassthrough(url) {
@@ -170,7 +170,8 @@ export function present(entry, body, url, now = new Date()) {
   const want = canonical(url).params;
   const have = canonical(entry.url).params;
   // A date-range request (the archive, a Past page) lines the recording up with the dates asked for.
-  const from = have.start_date ?? entry.recordedAt;
-  const to = want.start_date ?? now;
+  // Archive routes keyed by one date or time (fires, fronts) line up the same way.
+  const from = have.start_date ?? have.date ?? have.time ?? entry.recordedAt;
+  const to = want.start_date ?? want.date ?? want.time ?? now;
   return fitLocations(shiftTimes(body, dayDelta(from, to)), url);
 }
